@@ -35,6 +35,13 @@ class Label:
     approval_status: str
     candidate_scope: str
     candidate_secondary: tuple[dict[str, Any], ...]
+    priority: int = 0
+    department_basis: str = ""
+    source_ref: str = ""
+    inclusion_criteria: str = ""
+    exclusion_criteria: str = ""
+    adjacent_distinction: str = ""
+    example_status: str = "unspecified"
 
 
 @dataclass(frozen=True)
@@ -152,6 +159,13 @@ class Taxonomy:
                 "approval_status": label.approval_status,
                 "definition_status": label.definition_status,
                 "candidate_scope": label.candidate_scope,
+                "priority": label.priority,
+                "department_basis": label.department_basis,
+                "source_ref": label.source_ref,
+                "inclusion_criteria": label.inclusion_criteria,
+                "exclusion_criteria": label.exclusion_criteria,
+                "adjacent_distinction": label.adjacent_distinction,
+                "example_status": label.example_status,
                 "is_gold": False,
             })
             for secondary in label.candidate_secondary:

@@ -1,0 +1,2265 @@
+schema_version: '1.1'
+taxonomy_version: phase3-candidate-1.0.0
+taxonomy_status: candidate
+approval_status: pending_approval
+effective_date: '2026-12-03'
+owner: phase3-classification
+language: zh-CN
+provenance:
+  source_documents:
+  - name: 1.主题标签与问题清单(1).pdf
+    sha256: 151cdc102c40e91e2c370e54a71ae85faca30452bc45d3ab6bf57b8652843608
+    pages: 5
+    role: 18 level-one labels, departments and candidate level-two issue list
+  - name: 2.研究报告体例-2026-06-02(1).pdf
+    sha256: b246c68c3f2353e412b1aa9e7a18a300bc3fef5f533ea746648ddcb14c3ab3f8
+    pages: 5
+    role: report structure and research requirement reference
+  extracted_text: _phase26_quality_closure/prd_reference_review/
+  baseline_taxonomy: configs/taxonomy.yaml (phase1-candidate-0.1.0)
+  user_instruction: 18 individual level-one names and order supplied by the user on 2026-12-01
+  warning: 除18个一级名称与顺序外，所有定义、纳入/排除边界、示例、优先级解释、二级标签和迁移映射均为候选，非甲方正式口径，不得用于正式全国分类或对外报告。
+primary_label_policy: single_label_with_secondary_candidates
+secondary_label_status: pending_approval
+review_status_values:
+- weak_labeled
+- pending_review
+- approved
+- rejected
+discrepancy_15_vs_18:
+  status: open_pending_client_confirmation
+  observation: 《1.主题标签与问题清单》正文写“topic_l1 一级类目标签（15 类,见附件主题体系）”，但同文件第4-5页的附件主题体系表实际列出1-18共18行。
+  decision: 保留18个一级标签，不删除、不合并；15与18的差异记录为待甲方确认事项。
+  possible_explanations:
+  - 正文“15类”为旧版口径，附件表已扩展为18类但正文未同步。
+  - “15类”指某一历史统计口径，18类为当前问题清单口径。
+  - 附件表将部分辅助或兜底类别计入，正文只统计核心业务类别。
+open_questions:
+- 15类与18类的正式口径需甲方书面确认；确认前不得对外宣称标签体系已定稿。
+- 二级议题名称来自问题清单，但合并/拆分规则、互斥边界和示例需甲方与业务部门确认。
+- 各部门名称来自问题清单，具体到城市的承办部门映射需另行确认。
+- 优先级当前按问题清单序号解释，仅表示清单顺序，不代表业务严重性或统计权重。
+- 候选补充二级标签（c11s07、c12s08、c18s01、c18s02）不在PDF原文中，需甲方确认是否保留。
+- 正负示例全部为合成示例，不是真实居民留言；正式标注前需替换为脱敏真实样本并复核。
+labels:
+- label_id: c01_housing
+  name: 住房
+  label_name: 住房
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 房屋居住、开发商与物业、公积金、拆迁安置等住房议题候选范围
+  candidate_secondary:
+  - label_id: c01s01
+    name: 商品房买卖与交付
+    label_name: 商品房买卖与交付
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：商品房买卖与交付；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c01s02
+    name: 物业服务
+    label_name: 物业服务
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：物业服务；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c01s03
+    name: 业主维权
+    label_name: 业主维权
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：业主维权；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c01s04
+    name: 房屋质量
+    label_name: 房屋质量
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：房屋质量；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c01s05
+    name: 产权办理
+    label_name: 产权办理
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：产权办理；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c01s06
+    name: 维修基金
+    label_name: 维修基金
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：维修基金；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c01s07
+    name: 住房租赁
+    label_name: 住房租赁
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：住房租赁；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  - label_id: c01s08
+    name: 公积金
+    label_name: 公积金
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：公积金；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 8
+    source: pdf_issue_list
+  definition: 围绕居民居住条件以及住房交易、持有、使用形成的诉求，涵盖商品房买卖与交付、物业服务、业主自治与维权、房屋质量、产权办理、维修基金、住房租赁和公积金等事项。
+  include_examples:
+  - 合成示例：某小区业主反映开发商延期交房，要求按合同支付违约金并明确交付时间。
+  - 合成示例：某业主咨询住宅专项维修基金的申请和使用流程。
+  exclude_examples:
+  - 合成示例：某片区棚户区改造项目居民咨询征收补偿方案和安置房选址。
+  - 合成示例：某小区门口流动摊贩占道经营，影响居民出行。
+  ambiguous_labels:
+  - c02_urban_planning_construction_renewal
+  - c03_urban_management
+  - c16_civil_affairs
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 1
+  department_basis: 住建
+  source_ref: 《1.主题标签与问题清单》表1 序号1（PDF第4页）
+  inclusion_criteria: 商品房预售销售、延期交房、交付标准与违约金；物业费、物业服务质量与更换物业；业主委员会成立与业主维权；渗漏、裂缝、空鼓等房屋质量；不动产权证办理；住宅专项维修基金归集与使用；住房租赁、中介与押金纠纷；公积金缴存、提取与贷款；保障性住房资格与分配。
+  exclusion_criteria: 片区开发、棚户区改造、征收拆迁补偿安置归 c02；小区门外占道经营、违章建筑归 c03；房屋交易中的虚假宣传若以消费欺诈为主诉归 c12；社区治理与养老服务归 c16；公积金贷款中的金融诈骗线索可同时标记
+    c11，但主标签仍为住房。
+  adjacent_distinction: c01 管“房子本身和物业服务”；c02 管“片区开发、征收拆迁和市政工程”；c03 管“小区红线外的市容城管”；c16 管“社区治理与民政服务”。同一留言既有物业纠纷又有拆迁诉求时，按主诉和第一责任部门择一主标签，另一领域作为辅助标签保留检索线索。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c02_urban_planning_construction_renewal
+  name: 城市规划建设与更新
+  label_name: 城市规划建设与更新
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 城市规划、基础设施建设、老旧小区改造、市政工程等候选范围
+  candidate_secondary:
+  - label_id: c02s01
+    name: 城市规划
+    label_name: 城市规划
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：城市规划；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c02s02
+    name: 片区开发
+    label_name: 片区开发
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：片区开发；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c02s03
+    name: 棚改动迁
+    label_name: 棚改动迁
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：棚改动迁；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c02s04
+    name: 征收拆迁安置
+    label_name: 征收拆迁安置
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：征收拆迁安置；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c02s05
+    name: 道路桥梁修建
+    label_name: 道路桥梁修建
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：道路桥梁修建；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c02s06
+    name: 工程建设管理
+    label_name: 工程建设管理
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：工程建设管理；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  definition: 围绕城市空间规划、片区开发、棚户区改造与征收拆迁安置、道路桥梁等工程建设以及施工现场管理形成的诉求。
+  include_examples:
+  - 合成示例：某片区控制性详细规划调整公示，居民希望说明绿地调整依据。
+  - 合成示例：某市政道路桥梁工程施工围挡长期占道，居民要求公开工期。
+  exclude_examples:
+  - 合成示例：某小区物业公司未按合同提供服务，业主申请协调。
+  - 合成示例：某路口交通信号灯配时不合理，建议优化。
+  ambiguous_labels:
+  - c01_housing
+  - c03_urban_management
+  - c05_transport
+  - c10_environmental_pollution
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 2
+  department_basis: 住建+自然资源
+  source_ref: 《1.主题标签与问题清单》表1 序号2（PDF第4页）
+  inclusion_criteria: 控制性详细规划与规划调整公示；片区综合开发；棚户区改造；征收拆迁范围、补偿标准与安置房；道路、桥梁、隧道新建改建；市政基础设施工程；施工许可、围挡、工期与施工现场管理。
+  exclusion_criteria: 房屋买卖、物业服务和房屋质量归 c01；道路通行、拥堵、停车和交通信号归 c05；施工扬尘、噪声等污染影响若以环境治理为主诉归 c10；违章建筑和拆违执法归 c03；征收补偿中的行政不作为可同时标记
+    c17，但主标签为 c02。
+  adjacent_distinction: c02 与 c01 的分界是“片区/工程”对“房屋/物业”；与 c05 的分界是“修路建桥”对“道路通行服务”；与 c10 的分界是“施工管理”对“污染影响”；与 c03 的分界是“规划建设审批”对“违建查处”。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c03_urban_management
+  name: 城市管理
+  label_name: 城市管理
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 市容环卫、占道经营、违法建设、城管执法等候选范围
+  candidate_secondary:
+  - label_id: c03s01
+    name: 市容市貌
+    label_name: 市容市貌
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：市容市貌；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c03s02
+    name: 占道经营
+    label_name: 占道经营
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：占道经营；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c03s03
+    name: 流动摊贩
+    label_name: 流动摊贩
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：流动摊贩；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c03s04
+    name: 违章建筑
+    label_name: 违章建筑
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：违章建筑；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c03s05
+    name: 垃圾清运与分类
+    label_name: 垃圾清运与分类
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：垃圾清运与分类；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c03s06
+    name: 乱堆乱放
+    label_name: 乱堆乱放
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：乱堆乱放；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c03s07
+    name: 不文明行为(养犬/广场舞)
+    label_name: 不文明行为(养犬/广场舞)
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：不文明行为(养犬/广场舞)；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  definition: 围绕市容市貌、占道经营、流动摊贩、违章建筑、垃圾清运与分类、乱堆乱放以及养犬、广场舞等不文明行为形成的城市管理执法与服务诉求。
+  include_examples:
+  - 合成示例：某街道流动摊贩长期占道经营，居民要求规范管理。
+  - 合成示例：某小区周边垃圾清运不及时，要求加强分类收运。
+  exclude_examples:
+  - 合成示例：某餐饮店油烟直排影响楼上居民，要求治理。
+  - 合成示例：某业主咨询小区物业服务合同纠纷处理途径。
+  ambiguous_labels:
+  - c01_housing
+  - c10_environmental_pollution
+  - c11_public_safety
+  - c12_market_regulation_consumer
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 3
+  department_basis: 城管
+  source_ref: 《1.主题标签与问题清单》表1 序号3（PDF第4页）
+  inclusion_criteria: 市容秩序与街面环境；占道经营；流动摊贩；违章建筑与拆违；生活垃圾清运、分类和收集点管理；乱堆乱放；养犬管理、广场舞扰民等不文明行为；城管执法方式与协管服务。
+  exclusion_criteria: 物业服务区域内的保洁、秩序和收费归 c01；餐饮油烟、工业废气、噪声等污染归 c10；消费纠纷、产品质量和价格欺诈归 c12；施工围挡和工地管理归 c02；犬只伤人、治安案件归 c11。
+  adjacent_distinction: c03 管“街面秩序和市容执法”；c01 管“小区内部物业服务”；c10 管“污染排放与扰民”；c12 管“消费交易”；c11 管“人身安全和治安案件”。广场舞噪声若主诉是噪声污染归 c10，若主诉是公共场所秩序可归
+    c03，需在标注指南中统一。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c04_public_utilities
+  name: 公用事业
+  label_name: 公用事业
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 供水、供电、燃气、供热、通信等公用事业服务候选范围
+  candidate_secondary:
+  - label_id: c04s01
+    name: 供暖
+    label_name: 供暖
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：供暖；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c04s02
+    name: 供水/停水
+    label_name: 供水/停水
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：供水/停水；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c04s03
+    name: 供电
+    label_name: 供电
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：供电；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c04s04
+    name: 燃气
+    label_name: 燃气
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：燃气；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c04s05
+    name: 排水/下水道
+    label_name: 排水/下水道
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：排水/下水道；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c04s06
+    name: 通信网络(宽带/话费/信号)
+    label_name: 通信网络(宽带/话费/信号)
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：通信网络(宽带/话费/信号)；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c04s07
+    name: 公用事业收费
+    label_name: 公用事业收费
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：公用事业收费；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  definition: 围绕供暖、供水与停水、供电、燃气、排水与下水道、通信网络以及公用事业收费形成的服务保障诉求。
+  include_examples:
+  - 合成示例：某小区连续停水两天，居民要求公布原因和恢复时间。
+  - 合成示例：某住户反映燃气压力不足，影响正常做饭。
+  exclude_examples:
+  - 合成示例：某路段公交线路调整，居民希望增加班次。
+  - 合成示例：某小区物业代收水电费引发争议，要求核查。
+  ambiguous_labels:
+  - c01_housing
+  - c07_healthcare
+  - c11_public_safety
+  - c15_agriculture_rural
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 4
+  department_basis: 住建+水利+能源+工信
+  source_ref: 《1.主题标签与问题清单》表1 序号4（PDF第4页）
+  inclusion_criteria: 集中供暖温度与收费；自来水水质、水压、停水通知；停电、电压和抢修；燃气供应、压力、泄漏和入户安检；排水、下水道堵塞与内涝；宽带、话费、信号和通信基础设施；水电气热等公用事业收费争议。
+  exclusion_criteria: 物业代收水电费引发的物业服务争议归 c01；燃气泄漏引发火灾、爆炸等安全事故归 c11；通信诈骗归 c11；宽带套餐消费纠纷若以消费欺诈为主诉归 c12；农村村路、饮水工程等农村基础设施归 c15。
+  adjacent_distinction: c04 管“公用事业服务本身”；c01 管“物业代收与小区内部服务”；c11 管“已经形成或迫在眉睫的安全事故”；c15 管“农村基础设施建设项目”。供水水质问题归 c04，若造成群体性公共卫生事件则同时标记
+    c07/c11。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c05_transport
+  name: 交通出行
+  label_name: 交通出行
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 道路通行、公共交通、停车、交通秩序等候选范围
+  candidate_secondary:
+  - label_id: c05s01
+    name: 公交地铁
+    label_name: 公交地铁
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：公交地铁；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c05s02
+    name: 道路通行/拥堵
+    label_name: 道路通行/拥堵
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：道路通行/拥堵；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c05s03
+    name: 停车难
+    label_name: 停车难
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：停车难；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c05s04
+    name: 交通信号
+    label_name: 交通信号
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：交通信号；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c05s05
+    name: 驾照车辆管理
+    label_name: 驾照车辆管理
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：驾照车辆管理；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c05s06
+    name: 共享单车
+    label_name: 共享单车
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：共享单车；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c05s07
+    name: 客运班线
+    label_name: 客运班线
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：客运班线；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  definition: 围绕公交地铁、道路通行与拥堵、停车难、交通信号、驾照车辆管理、共享单车和客运班线形成的出行服务诉求。
+  include_examples:
+  - 合成示例：某公交站台线路信息错误，居民要求及时更新。
+  - 合成示例：某学校周边早高峰拥堵，建议优化交通信号配时。
+  exclude_examples:
+  - 合成示例：某道路桥梁施工进度缓慢，居民要求公开工期。
+  - 合成示例：某停车场收费纠纷，消费者要求退还多收费用。
+  ambiguous_labels:
+  - c02_urban_planning_construction_renewal
+  - c12_market_regulation_consumer
+  - c17_government_services
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 5
+  department_basis: 交通运输+公安交管
+  source_ref: 《1.主题标签与问题清单》表1 序号5（PDF第4页）
+  inclusion_criteria: 公交线路、班次、站台和服务；地铁建设运营与站点接驳；道路拥堵、路况和通行组织；停车泊位、停车收费与停车秩序；交通信号灯、标志标线；驾驶证、机动车登记和年检；共享单车停放与调度；长途客运、农村客运班线。
+  exclusion_criteria: 道路桥梁新建改建和施工管理归 c02；交通执法中的行政不作为、乱作为归 c17；车辆买卖、维修和保险消费纠纷归 c12/c13；交通事故引发的治安或刑事责任归 c11。
+  adjacent_distinction: c05 管“出行服务和交通秩序”；c02 管“交通基础设施建设”；c17 管“交管业务办理中的行政效能与作风”；c12 管“车辆消费交易”。驾照换证流程不清归 c05，若投诉窗口不作为则主标签可归
+    c17。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c06_education
+  name: 教育
+  label_name: 教育
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 入学、学区、学校、教师、培训等教育候选范围
+  candidate_secondary:
+  - label_id: c06s01
+    name: 学区入学/招生
+    label_name: 学区入学/招生
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：学区入学/招生；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c06s02
+    name: 义务教育
+    label_name: 义务教育
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：义务教育；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c06s03
+    name: 幼儿园/学前
+    label_name: 幼儿园/学前
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：幼儿园/学前；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c06s04
+    name: 校外培训
+    label_name: 校外培训
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：校外培训；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c06s05
+    name: 校园安全
+    label_name: 校园安全
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：校园安全；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c06s06
+    name: 教师师德
+    label_name: 教师师德
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：教师师德；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c06s07
+    name: 教育收费
+    label_name: 教育收费
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：教育收费；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  - label_id: c06s08
+    name: 毕业生档案
+    label_name: 毕业生档案
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：毕业生档案；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 8
+    source: pdf_issue_list
+  definition: 围绕学区入学与招生、义务教育、幼儿园与学前教育、校外培训、校园安全、教师师德、教育收费和毕业生档案形成的教育服务诉求。
+  include_examples:
+  - 合成示例：某小区业主咨询学区划分和入学报名材料。
+  - 合成示例：某家长反映校外培训机构退费困难，要求协调。
+  exclude_examples:
+  - 合成示例：某学校教师反映工资拖欠，要求劳动保障部门处理。
+  - 合成示例：某校园门口流动摊贩售卖食品，要求加强管理。
+  ambiguous_labels:
+  - c09_labor_employment_income
+  - c11_public_safety
+  - c12_market_regulation_consumer
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 6
+  department_basis: 教育
+  source_ref: 《1.主题标签与问题清单》表1 序号6（PDF第4页）
+  inclusion_criteria: 学区划分、入学报名与招生政策；义务教育阶段学校管理；幼儿园入园、收费与保教质量；校外培训机构资质、收费与退费；校园欺凌、校舍和周边安全；教师师德师风；学费、教辅和课后服务收费；毕业生档案转递。
+  exclusion_criteria: 教师工资拖欠、劳动合同和人事争议归 c09；校园门外交通拥堵归 c05；校园食品药品安全事件归 c11；学校建设项目规划归 c02；教育培训消费欺诈可同时标记 c12，但主标签为 c06。
+  adjacent_distinction: c06 管“教育教学服务”；c09 管“教师劳动权益”；c11 管“校园安全事件中的公共安全责任”；c12 管“培训消费欺诈”。教师师德投诉归 c06，教师欠薪投诉归 c09。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c07_healthcare
+  name: 医疗
+  label_name: 医疗
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 医疗服务、医院、药品、医保等候选范围
+  candidate_secondary:
+  - label_id: c07s01
+    name: 就医/挂号
+    label_name: 就医/挂号
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：就医/挂号；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c07s02
+    name: 医患纠纷
+    label_name: 医患纠纷
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：医患纠纷；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c07s03
+    name: 药品安全
+    label_name: 药品安全
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：药品安全；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c07s04
+    name: 医院服务
+    label_name: 医院服务
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：医院服务；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c07s05
+    name: 医疗费用
+    label_name: 医疗费用
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：医疗费用；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c07s06
+    name: 公共卫生
+    label_name: 公共卫生
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：公共卫生；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  definition: 围绕就医挂号、医患纠纷、药品安全、医院服务、医疗费用和公共卫生形成的医疗卫生诉求。
+  include_examples:
+  - 合成示例：某患者反映医院挂号系统故障，影响正常就诊。
+  - 合成示例：某居民咨询医疗费用结算和收费明细。
+  exclude_examples:
+  - 合成示例：某企业职工咨询养老保险转移接续办理。
+  - 合成示例：某药店销售过期药品，要求查处。
+  ambiguous_labels:
+  - c08_social_security_assistance
+  - c11_public_safety
+  - c12_market_regulation_consumer
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 7
+  department_basis: 卫健
+  source_ref: 《1.主题标签与问题清单》表1 序号7（PDF第4页）
+  inclusion_criteria: 预约挂号、门诊住院流程；医患沟通与医疗纠纷；医疗机构内药品使用安全；医院服务态度、环境和导诊；检查治疗费用与收费明细；传染病防控、疫苗接种和公共卫生服务。
+  exclusion_criteria: 医保参保缴费、社保关系转移归 c08；药品流通环节的质量违法和食品药品安全事件归 c11；医疗美容、保健品消费欺诈可同时标记 c12；医院建设项目归 c02。
+  adjacent_distinction: c07 管“看病就医和医疗费用”；c08 管“医保参保缴费与社保关系”；c11 管“食品药品安全事件和公共卫生应急”；c12 管“医疗消费欺诈”。医保报销政策咨询归 c08，具体医疗费用明细争议归
+    c07。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c08_social_security_assistance
+  name: 社会保障与社会救助
+  label_name: 社会保障与社会救助
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 社会保险、养老、低保、残疾人保障、临时救助等候选范围
+  candidate_secondary:
+  - label_id: c08s01
+    name: 养老保险
+    label_name: 养老保险
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：养老保险；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c08s02
+    name: 医疗保险(参保缴费)
+    label_name: 医疗保险(参保缴费)
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：医疗保险(参保缴费)；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c08s03
+    name: 社保缴纳/补缴/转移
+    label_name: 社保缴纳/补缴/转移
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：社保缴纳/补缴/转移；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c08s04
+    name: 低保/特困救助
+    label_name: 低保/特困救助
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：低保/特困救助；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c08s05
+    name: 残疾人/优抚
+    label_name: 残疾人/优抚
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：残疾人/优抚；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c08s06
+    name: 临时救助
+    label_name: 临时救助
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：临时救助；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  definition: 围绕养老保险、医疗保险参保缴费、社保缴纳补缴转移、低保与特困救助、残疾人优抚和临时救助形成的社会保障诉求。
+  include_examples:
+  - 合成示例：某灵活就业人员咨询社保补缴和转移手续。
+  - 合成示例：某困难家庭申请临时救助，咨询办理条件。
+  exclude_examples:
+  - 合成示例：某患者反映医院医疗费用过高，要求说明收费明细。
+  - 合成示例：某居民咨询社区养老服务设施开放时间。
+  ambiguous_labels:
+  - c07_healthcare
+  - c09_labor_employment_income
+  - c16_civil_affairs
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 8
+  department_basis: 人社(社保口)+医保+民政(救助口)
+  source_ref: 《1.主题标签与问题清单》表1 序号8（PDF第4页）
+  inclusion_criteria: 职工和城乡居民养老保险待遇；医疗保险参保、缴费与关系转移；社保补缴、断缴和转移接续；低保、特困人员供养；残疾人补贴、优抚安置；临时救助申请与发放。
+  exclusion_criteria: 医疗费用和就医服务归 c07；养老服务设施和社区养老归 c16；欠薪、劳动合同和失业登记归 c09；保障性住房资格归 c01；慈善捐赠与社会组织管理归 c16。
+  adjacent_distinction: c08 管“社会保险和救助资金资格”；c07 管“医疗服务与费用”；c16 管“养老服务、婚姻殡葬和社会组织”；c09 管“劳动关系和就业”。医保参保缴费归 c08，医保报销后的医疗费用争议归 c07。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c09_labor_employment_income
+  name: 劳动就业收入
+  label_name: 劳动就业收入
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 欠薪、劳动合同、就业、失业、劳动保障等候选范围
+  candidate_secondary:
+  - label_id: c09s01
+    name: 欠薪/讨薪
+    label_name: 欠薪/讨薪
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：欠薪/讨薪；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c09s02
+    name: 劳动合同
+    label_name: 劳动合同
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：劳动合同；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c09s03
+    name: 加班工时
+    label_name: 加班工时
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：加班工时；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c09s04
+    name: 招聘考试
+    label_name: 招聘考试
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：招聘考试；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c09s05
+    name: 失业
+    label_name: 失业
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：失业；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c09s06
+    name: 劳动争议
+    label_name: 劳动争议
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：劳动争议；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c09s07
+    name: 职业资格
+    label_name: 职业资格
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：职业资格；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  - label_id: c09s08
+    name: 个税
+    label_name: 个税
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：个税；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 8
+    source: pdf_issue_list
+  definition: 围绕欠薪讨薪、劳动合同、加班工时、招聘考试、失业、劳动争议、职业资格和个人所得税形成的劳动就业诉求。
+  include_examples:
+  - 合成示例：某工地工人反映工资拖欠，要求协调发放。
+  - 合成示例：某职工咨询劳动合同解除后的经济补偿规定。
+  exclude_examples:
+  - 合成示例：某居民咨询城乡居民养老保险缴费档次。
+  - 合成示例：某消费者投诉商家虚假宣传，要求退款。
+  ambiguous_labels:
+  - c08_social_security_assistance
+  - c12_market_regulation_consumer
+  - c17_government_services
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 9
+  department_basis: 人社+税务
+  source_ref: 《1.主题标签与问题清单》表1 序号9（PDF第4页）
+  inclusion_criteria: 工资拖欠、克扣和讨薪；劳动合同签订、解除与赔偿；加班工时和休息休假；公务员、事业单位和国企招聘考试；失业登记、失业保险和再就业服务；劳动争议仲裁与监察；职业资格考试与证书；个人所得税申报与扣除。
+  exclusion_criteria: 社保缴纳和养老保险归 c08；企业开办、经营许可和营商服务归 c12；教师师德和学校教学管理归 c06；公务员招录中的行政不作为可同时标记 c17，但主标签为 c09。
+  adjacent_distinction: c09 管“劳动关系、就业和个税”；c08 管“社保和救助”；c12 管“企业经营和市场准入”；c17 管“政务服务效能”。欠薪归 c09，社保欠缴归 c08；个税归 c09，契税和规费归 c17。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c10_environmental_pollution
+  name: 环境污染
+  label_name: 环境污染
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 空气、水、噪声、土壤污染与排放等候选范围
+  candidate_secondary:
+  - label_id: c10s01
+    name: 噪音扰民
+    label_name: 噪音扰民
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：噪音扰民；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c10s02
+    name: 餐饮油烟
+    label_name: 餐饮油烟
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：餐饮油烟；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c10s03
+    name: 废气/大气污染
+    label_name: 废气/大气污染
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：废气/大气污染；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c10s04
+    name: 水污染
+    label_name: 水污染
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：水污染；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c10s05
+    name: 土壤污染
+    label_name: 土壤污染
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：土壤污染；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c10s06
+    name: 异味
+    label_name: 异味
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：异味；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c10s07
+    name: 扬尘
+    label_name: 扬尘
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：扬尘；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  definition: 围绕噪音扰民、餐饮油烟、废气与大气污染、水污染、土壤污染、异味和扬尘形成的生态环境诉求。
+  include_examples:
+  - 合成示例：某小区夜间施工噪声扰民，居民要求查处。
+  - 合成示例：某河道出现黑臭水体，居民要求排查排污口。
+  exclude_examples:
+  - 合成示例：某小区垃圾堆放点清运不及时，要求加强管理。
+  - 合成示例：某工地围挡审批手续不全，居民要求公开施工许可。
+  ambiguous_labels:
+  - c02_urban_planning_construction_renewal
+  - c03_urban_management
+  - c15_agriculture_rural
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 10
+  department_basis: 生态环境
+  source_ref: 《1.主题标签与问题清单》表1 序号10（PDF第5页）
+  inclusion_criteria: 工业、商业、交通和生活噪声；餐饮油烟直排；工业废气、机动车尾气和大气污染；河道、湖泊、地下水污染；土壤污染与修复；异味扰民；施工和道路扬尘。
+  exclusion_criteria: 垃圾清运、分类和乱堆乱放归 c03；施工许可、围挡和工期管理归 c02；食品药品安全归 c11/c12；农村人居环境整治归 c15；噪声引发的治安纠纷可同时标记 c11，但主标签为 c10。
+  adjacent_distinction: c10 管“污染排放和环境影响”；c03 管“环卫和市容秩序”；c02 管“施工审批与工程管理”；c15 管“农村人居环境项目”。施工噪声若主诉是污染扰民归 c10，若主诉是施工许可和工期归 c02。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c11_public_safety
+  name: 公共安全
+  label_name: 公共安全
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 消防、治安、安全生产、灾害风险等候选范围
+  candidate_secondary:
+  - label_id: c11s01
+    name: 社会治安
+    label_name: 社会治安
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：社会治安；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c11s02
+    name: 消防安全
+    label_name: 消防安全
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：消防安全；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c11s03
+    name: 食品药品安全
+    label_name: 食品药品安全
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：食品药品安全；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c11s04
+    name: 诈骗
+    label_name: 诈骗
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：诈骗；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c11s05
+    name: 社会秩序
+    label_name: 社会秩序
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：社会秩序；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c11s06
+    name: 应急防疫
+    label_name: 应急防疫
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：应急防疫；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c11s07
+    name: 安全生产
+    label_name: 安全生产
+    status: pending_approval
+    definition: 候选补充二级议题：安全生产；不在甲方问题清单原文中，来源于历史兼容或分层主题发现，待确认（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: candidate_extension_historical_compat
+  definition: 围绕社会治安、消防安全、食品药品安全、诈骗、社会秩序、应急防疫以及生产经营安全形成的公共安全诉求。
+  include_examples:
+  - 合成示例：某小区消防通道被占用，居民要求消除安全隐患。
+  - 合成示例：某居民接到冒充客服的诈骗电话，要求加强反诈宣传。
+  exclude_examples:
+  - 合成示例：某消费者投诉商家预付卡跑路，要求退款。
+  - 合成示例：某患者反映医院药品收费不透明。
+  ambiguous_labels:
+  - c05_transport
+  - c07_healthcare
+  - c12_market_regulation_consumer
+  - c13_finance
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 11
+  department_basis: 公安+应急管理
+  source_ref: 《1.主题标签与问题清单》表1 序号11（PDF第5页）
+  inclusion_criteria: 盗窃、斗殴、涉黄涉赌等治安问题；消防通道、设施和隐患；食品、药品安全事件；电信网络诈骗和养老诈骗；公共场所秩序和大型活动安全；疫情防控与应急管理；生产经营安全与事故隐患。
+  exclusion_criteria: 一般消费欺诈和预付卡纠纷归 c12；医疗纠纷和医疗机构内药品使用归 c07；居民小区物业服务中的消防通道管理若已形成安全隐患归 c11；交通事故责任认定归 c05，构成犯罪或治安案件归 c11。
+  adjacent_distinction: c11 管“人身、财产和公共安全风险”；c12 管“消费交易纠纷”；c07 管“医疗服务和医疗纠纷”；c05 管“交通出行服务”。诈骗电话和非法集资分别归 c11/c13：电信诈骗归 c11，投资理财骗局归
+    c13；食品药品安全事件归 c11，普通食品消费投诉归 c12。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c12_market_regulation_consumer
+  name: 市场监管与消费维权
+  label_name: 市场监管与消费维权
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 消费纠纷、食品安全、价格、质量、市场准入监管等候选范围
+  candidate_secondary:
+  - label_id: c12s01
+    name: 消费投诉
+    label_name: 消费投诉
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：消费投诉；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c12s02
+    name: 预付式消费/商家跑路
+    label_name: 预付式消费/商家跑路
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：预付式消费/商家跑路；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c12s03
+    name: 虚假宣传
+    label_name: 虚假宣传
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：虚假宣传；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c12s04
+    name: 产品质量
+    label_name: 产品质量
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：产品质量；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c12s05
+    name: 企业经营
+    label_name: 企业经营
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：企业经营；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c12s06
+    name: 营业执照
+    label_name: 营业执照
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：营业执照；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c12s07
+    name: 招商
+    label_name: 招商
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：招商；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  - label_id: c12s08
+    name: 价格与收费监管
+    label_name: 价格与收费监管
+    status: pending_approval
+    definition: 候选补充二级议题：价格与收费监管；不在甲方问题清单原文中，来源于历史兼容或分层主题发现，待确认（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 8
+    source: candidate_extension_historical_compat
+  definition: 围绕消费投诉、预付式消费与商家跑路、虚假宣传、产品质量、企业经营、营业执照、招商以及价格收费监管形成的市场诉求。
+  include_examples:
+  - 合成示例：某消费者办理预付卡后商家关门，要求退还余额。
+  - 合成示例：某网店商品与宣传不符，消费者要求退货退款。
+  exclude_examples:
+  - 合成示例：某居民反映银行理财销售误导，要求核查。
+  - 合成示例：某小区自来水停水，居民要求尽快恢复。
+  ambiguous_labels:
+  - c04_public_utilities
+  - c11_public_safety
+  - c13_finance
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 12
+  department_basis: 市场监管总局+商务部
+  source_ref: 《1.主题标签与问题清单》表1 序号12（PDF第5页）
+  inclusion_criteria: 商品和服务消费投诉；预付卡、会员卡和商家跑路；虚假广告和误导宣传；产品质量与售后；企业开办、变更和经营许可；营业执照办理；招商引资政策；明码标价和价格欺诈。
+  exclusion_criteria: 金融理财、借贷和保险归 c13；食品、药品安全事件归 c11；公用事业收费归 c04；医疗、教育培训等专业服务消费可同时标记对应领域，但主标签按交易纠纷性质选择；企业经营中的劳动用工归 c09。
+  adjacent_distinction: c12 管“市场交易和消费维权”；c13 管“金融产品和借贷”；c11 管“食品药品安全和治安诈骗”；c04 管“公用事业收费”。预付卡跑路归 c12，非法集资和理财骗局归 c13；普通食品过期归
+    c12，群体性食物中毒归 c11。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c13_finance
+  name: 金融理财
+  label_name: 金融理财
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 银行、保险、理财、非法集资等候选范围
+  candidate_secondary:
+  - label_id: c13s01
+    name: 网贷/网络借贷纠纷
+    label_name: 网贷/网络借贷纠纷
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：网贷/网络借贷纠纷；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c13s02
+    name: 非法集资/理财骗局
+    label_name: 非法集资/理财骗局
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：非法集资/理财骗局；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c13s03
+    name: 银行服务与收费
+    label_name: 银行服务与收费
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：银行服务与收费；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c13s04
+    name: 征信问题
+    label_name: 征信问题
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：征信问题；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c13s05
+    name: 保险纠纷
+    label_name: 保险纠纷
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：保险纠纷；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c13s06
+    name: 民间借贷
+    label_name: 民间借贷
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：民间借贷；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  definition: 围绕网贷与网络借贷纠纷、非法集资与理财骗局、银行服务与收费、征信问题、保险纠纷和民间借贷形成的金融诉求。
+  include_examples:
+  - 合成示例：某居民反映网络借贷平台暴力催收，要求核查。
+  - 合成示例：某老人购买理财产品后发现涉嫌非法集资，要求报案。
+  exclude_examples:
+  - 合成示例：某消费者投诉超市商品价格标签错误。
+  - 合成示例：某居民咨询住房公积金贷款额度。
+  ambiguous_labels:
+  - c01_housing
+  - c11_public_safety
+  - c12_market_regulation_consumer
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 13
+  department_basis: 央行+金融监管总局
+  source_ref: 《1.主题标签与问题清单》表1 序号13（PDF第5页）
+  inclusion_criteria: 网络贷款、催收和息费争议；非法集资、非法吸收公众存款和理财骗局；银行账户、服务收费和贷款业务；征信记录异议；保险销售、理赔和退保纠纷；民间借贷利率与还款争议。
+  exclusion_criteria: 一般商品消费和预付卡归 c12；电信网络诈骗归 c11；住房公积金贷款归 c01；房贷政策咨询可归 c01/c13，按主诉选择；企业融资和招商归 c12。
+  adjacent_distinction: c13 管“金融产品、借贷和保险”；c12 管“一般消费交易”；c11 管“诈骗犯罪线索”；c01 管“公积金贷款”。银行理财误导销售归 c13，普通商品虚假宣传归 c12，冒充银行客服诈骗归 c11。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c14_culture_sports_tourism
+  name: 文体旅游
+  label_name: 文体旅游
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 文化、体育、旅游、景区、演出等候选范围
+  candidate_secondary:
+  - label_id: c14s01
+    name: 景区/旅游服务
+    label_name: 景区/旅游服务
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：景区/旅游服务；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c14s02
+    name: 文体设施
+    label_name: 文体设施
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：文体设施；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c14s03
+    name: 文化活动
+    label_name: 文化活动
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：文化活动；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c14s04
+    name: 公园
+    label_name: 公园
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：公园；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c14s05
+    name: 大型演出活动审批
+    label_name: 大型演出活动审批
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：大型演出活动审批；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  definition: 围绕景区与旅游服务、文体设施、文化活动、公园和大型演出活动审批形成的文化旅游体育诉求。
+  include_examples:
+  - 合成示例：某景区门票退改规则不清，游客要求说明。
+  - 合成示例：某社区文体活动场地预约困难，居民建议增加开放时段。
+  exclude_examples:
+  - 合成示例：某公园门口流动摊贩占道，要求城管处理。
+  - 合成示例：某演出票务平台拒绝退票，消费者要求协调。
+  ambiguous_labels:
+  - c03_urban_management
+  - c11_public_safety
+  - c12_market_regulation_consumer
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 14
+  department_basis: 文旅+体育
+  source_ref: 《1.主题标签与问题清单》表1 序号14（PDF第5页）
+  inclusion_criteria: 旅游景区门票、服务、设施和安全；公共体育场馆、健身设施；图书馆、文化馆和社区文化活动；公园开放、管理和设施；大型演出活动的审批、票务和现场秩序。
+  exclusion_criteria: 公园门口流动摊贩和市容秩序归 c03；演出票务消费退款归 c12；大型活动安全和治安归 c11；公园建设项目规划归 c02；旅游消费欺诈可同时标记 c12，但主标签为 c14。
+  adjacent_distinction: c14 管“文化旅游体育服务”；c03 管“公园和景区外围市容”；c12 管“票务和旅游消费纠纷”；c11 管“大型活动安全”。景区服务体验归 c14，景区门票退款争议归 c12，演出审批归 c14，演出票务诈骗归
+    c11/c12。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c15_agriculture_rural
+  name: 农业农村
+  label_name: 农业农村
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 农业生产、农村建设、土地承包、惠农补贴等候选范围
+  candidate_secondary:
+  - label_id: c15s01
+    name: 土地承包/流转
+    label_name: 土地承包/流转
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：土地承包/流转；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c15s02
+    name: 宅基地纠纷
+    label_name: 宅基地纠纷
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：宅基地纠纷；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c15s03
+    name: 惠农补贴
+    label_name: 惠农补贴
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：惠农补贴；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c15s04
+    name: 农村基础设施(村路/饮水)
+    label_name: 农村基础设施(村路/饮水)
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：农村基础设施(村路/饮水)；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c15s05
+    name: 农村人居环境
+    label_name: 农村人居环境
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：农村人居环境；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  definition: 围绕土地承包与流转、宅基地纠纷、惠农补贴、农村基础设施和农村人居环境形成的农业农村诉求。
+  include_examples:
+  - 合成示例：某村土地承包经营权流转合同发生争议，村民要求调解。
+  - 合成示例：某村饮水工程停水，村民要求尽快修复。
+  exclude_examples:
+  - 合成示例：某农户咨询农村低保申请条件。
+  - 合成示例：某村被纳入征收拆迁范围，村民咨询补偿标准。
+  ambiguous_labels:
+  - c02_urban_planning_construction_renewal
+  - c04_public_utilities
+  - c05_transport
+  - c08_social_security_assistance
+  - c10_environmental_pollution
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 15
+  department_basis: 农业农村
+  source_ref: 《1.主题标签与问题清单》表1 序号15（PDF第5页）
+  inclusion_criteria: 农村土地承包、流转和经营权纠纷；宅基地分配、占用和纠纷；种粮补贴、农机补贴等惠农政策；村道、饮水、灌溉等农村基础设施；农村厕所革命、污水垃圾治理和人居环境。
+  exclusion_criteria: 征收拆迁和片区开发归 c02；农村低保、特困救助归 c08；农村供水水质和公用事业服务归 c04；农村治安和消防安全归 c11；农业面源污染若以环境治理为主诉归 c10。
+  adjacent_distinction: c15 管“农业生产、农村土地和农村建设”；c02 管“征收拆迁和城市更新”；c08 管“社会救助”；c04 管“公用事业服务”；c10 管“污染治理”。宅基地纠纷归 c15，征收拆迁中的宅基地补偿归
+    c02；村道建设归 c15，农村客运班线归 c05。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c16_civil_affairs
+  name: 民政与社会事务
+  label_name: 民政与社会事务
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 婚姻登记、殡葬、社会组织、社区事务等候选范围
+  candidate_secondary:
+  - label_id: c16s01
+    name: 婚姻登记
+    label_name: 婚姻登记
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：婚姻登记；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c16s02
+    name: 殡葬服务
+    label_name: 殡葬服务
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：殡葬服务；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c16s03
+    name: 社会组织
+    label_name: 社会组织
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：社会组织；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c16s04
+    name: 社区养老服务
+    label_name: 社区养老服务
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：社区养老服务；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  definition: 围绕婚姻登记、殡葬服务、社会组织和社区养老服务形成的民政与社会事务诉求。
+  include_examples:
+  - 合成示例：某居民咨询婚姻登记所需材料。
+  - 合成示例：某社区养老服务站点减少，居民希望恢复助餐服务。
+  exclude_examples:
+  - 合成示例：某老人咨询养老保险待遇资格认证。
+  - 合成示例：某小区业主委员会换届纠纷，要求物业主管部门指导。
+  ambiguous_labels:
+  - c01_housing
+  - c08_social_security_assistance
+  - c11_public_safety
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 16
+  department_basis: 民政
+  source_ref: 《1.主题标签与问题清单》表1 序号16（PDF第5页）
+  inclusion_criteria: 结婚、离婚登记和婚姻档案；殡仪馆、公墓和殡葬收费；社会团体、基金会和社会服务机构登记监管；社区养老服务设施、助餐和居家养老服务。
+  exclusion_criteria: 养老保险、低保和特困救助归 c08；物业服务、业主委员会归 c01；社区治安和消防归 c11；社区文化活动归 c14；社会组织中的慈善捐赠纠纷可同时标记 c12，但主标签为 c16。
+  adjacent_distinction: c16 管“民政事务和社区养老服务”；c08 管“社会保险和救助资金”；c01 管“物业和业主自治”；c11 管“社区安全”。社区养老服务中心运营归 c16，养老服务补贴资格归 c08；业主委员会换届归
+    c01，社区居委会治理可归 c16。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c17_government_services
+  name: 政务服务
+  label_name: 政务服务
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 行政审批、办事窗口、户籍、政务公开与效能等候选范围
+  candidate_secondary:
+  - label_id: c17s01
+    name: 政策咨询
+    label_name: 政策咨询
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：政策咨询；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: pdf_issue_list
+  - label_id: c17s02
+    name: 办事流程
+    label_name: 办事流程
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：办事流程；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: pdf_issue_list
+  - label_id: c17s03
+    name: 证照办理
+    label_name: 证照办理
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：证照办理；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 3
+    source: pdf_issue_list
+  - label_id: c17s04
+    name: 户籍户政
+    label_name: 户籍户政
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：户籍户政；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 4
+    source: pdf_issue_list
+  - label_id: c17s05
+    name: 政府信息公开
+    label_name: 政府信息公开
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：政府信息公开；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 5
+    source: pdf_issue_list
+  - label_id: c17s06
+    name: 行政效率
+    label_name: 行政效率
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：行政效率；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 6
+    source: pdf_issue_list
+  - label_id: c17s07
+    name: 行政不作为/执法争议
+    label_name: 行政不作为/执法争议
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：行政不作为/执法争议；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 7
+    source: pdf_issue_list
+  - label_id: c17s08
+    name: 税务(契税/各类规费，不含个税)
+    label_name: 税务(契税/各类规费，不含个税)
+    status: pending_approval
+    definition: 甲方问题清单候选二级议题：税务(契税/各类规费，不含个税)；具体边界、示例与互斥规则待人工复核（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 8
+    source: pdf_issue_list
+  definition: 围绕政策咨询、办事流程、证照办理、户籍户政、政府信息公开、行政效率、行政不作为与执法争议以及契税和各类规费形成的政务服务诉求。
+  include_examples:
+  - 合成示例：某企业办理营业执照变更，反映窗口材料要求不明确。
+  - 合成示例：某居民申请政府信息公开，超期未收到答复。
+  exclude_examples:
+  - 合成示例：某驾驶员咨询驾驶证换证流程。
+  - 合成示例：某职工咨询个人所得税专项附加扣除。
+  ambiguous_labels:
+  - c05_transport
+  - c08_social_security_assistance
+  - c09_labor_employment_income
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 17
+  department_basis: 跨部门
+  source_ref: 《1.主题标签与问题清单》表1 序号17（PDF第5页）
+  inclusion_criteria: 政策咨询和办事指南；审批流程、材料和时限；营业执照之外的各类证照办理；户口迁移、登记和身份证业务；政府信息公开申请；窗口效率、服务态度和推诿；行政不作为、乱作为和执法争议；契税、不动产登记费等规费（不含个税）。
+  exclusion_criteria: 具体业务领域的实质问题归对应领域；个人所得税归 c09；驾驶证和机动车登记归 c05；社保经办归 c08；政务网站技术故障若影响办事可归 c17；对具体行政行为的实体争议应优先归对应领域，程序与作风问题归
+    c17。
+  adjacent_distinction: c17 管“办事流程、行政效能和规费”；c09 管“个税和劳动关系”；c05 管“驾照车辆管理”；c08 管“社保经办”。同一个留言既有业务实体问题又有窗口作风问题，按主诉择一主标签，另一领域作为辅助标签。c17
+    不得成为所有跨部门问题的默认兜底。
+  example_status: synthetic_illustrative_not_real_resident_text
+- label_id: c18_other_comprehensive
+  name: 其他/综合
+  label_name: 其他/综合
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 明确指向多领域综合事项或无法归入上述候选域的事项；不等同于空文本拒识
+  candidate_secondary:
+  - label_id: c18s01
+    name: 跨领域综合事项
+    label_name: 跨领域综合事项
+    status: pending_approval
+    definition: 候选补充二级议题：跨领域综合事项；不在甲方问题清单原文中，来源于历史兼容或分层主题发现，待确认（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 1
+    source: candidate_extension_historical_compat
+  - label_id: c18s02
+    name: 其他明确事项
+    label_name: 其他明确事项
+    status: pending_approval
+    definition: 候选补充二级议题：其他明确事项；不在甲方问题清单原文中，来源于历史兼容或分层主题发现，待确认（pending_approval）。
+    include_examples: []
+    exclude_examples: []
+    ambiguous_labels: []
+    version: 1.0.0-candidate
+    approval_status: pending_approval
+    priority: 2
+    source: candidate_extension_historical_compat
+  definition: 无法归入前十七类，或明确跨多个领域且难以拆分主责的兜底类别；不用于空文本、乱码、过短文本、拒识或未分类结果。
+  include_examples:
+  - 合成示例：某居民反映小区周边同时存在交通拥堵、噪声和垃圾清运问题，难以归入单一领域。
+  - 合成示例：某留言同时涉及多个部门职责，要求综合协调。
+  exclude_examples:
+  - 合成示例：内容为空或仅含标点符号。
+  - 合成示例：某小区物业费纠纷，事实清楚。
+  ambiguous_labels:
+  - c01_housing
+  - c17_government_services
+  version: 1.0.0-candidate
+  approval_status: pending_approval
+  priority: 18
+  department_basis: —（兜底）
+  source_ref: 《1.主题标签与问题清单》表1 序号18（PDF第5页）
+  inclusion_criteria: 留言有实质内容但同时涉及多个领域且无法确定主责；事项明确不属于前十七类；历史数据中确有兜底需要且经人工复核确认。
+  exclusion_criteria: 空文本、乱码、仅标点、过短文本归 unclassified/rejected；可判断单一领域归对应一级标签；纯情绪表达无具体事项归 rejected；低置信度模型结果不得直接填为其他/综合。
+  adjacent_distinction: c18 是最后手段，不是默认类别。任何可识别主领域的留言都应进入 c01–c17；模型拒识、低置信度和失败结果必须保留独立状态，不得伪装成 c18。
+  example_status: synthetic_illustrative_not_real_resident_text
+rules:
+  min_text_length: 8
+  max_text_length: 12000
+  default_accept_threshold: 0.25
+  other_label_id: c18_other_comprehensive
+  version_a: rules-a-0.1.0
+  version_b: rules-b-0.1.0
+  keyword_weights:
+    住房: 1.0
+    房屋: 1.0
+    开发商: 1.2
+    物业: 1.0
+    公积金: 1.0
+    拆迁: 0.8
+    安置房: 1.0
+    老旧小区: 1.5
+    城市规划: 1.5
+    市政: 1.2
+    城管: 1.4
+    占道经营: 1.3
+    市容: 1.1
+    违法建设: 1.2
+    环卫: 1.1
+    供水: 1.2
+    停水: 1.5
+    供电: 1.1
+    燃气: 1.2
+    供热: 1.2
+    公交: 1.2
+    地铁: 1.2
+    停车: 1.0
+    交通拥堵: 1.5
+    红绿灯: 1.2
+    学校: 1.0
+    入学: 1.3
+    学区: 1.5
+    教师: 1.0
+    医院: 1.1
+    医疗: 1.1
+    看病: 1.0
+    医保: 1.0
+    药品: 1.0
+    社保: 1.1
+    养老: 1.2
+    低保: 1.4
+    救助: 1.1
+    残疾: 1.1
+    欠薪: 1.6
+    工资: 1.1
+    劳动合同: 1.3
+    就业: 1.1
+    失业: 1.1
+    污染: 1.3
+    污水: 1.3
+    废气: 1.4
+    排放: 1.0
+    噪声: 1.1
+    噪音: 1.1
+    消防: 1.5
+    安全: 0.8
+    治安: 1.2
+    消费: 1.0
+    退款: 1.2
+    商家: 0.9
+    食品: 1.0
+    价格: 0.8
+    欺诈: 1.2
+    银行: 1.0
+    保险: 0.8
+    理财: 1.3
+    非法集资: 1.6
+    旅游: 1.1
+    景区: 1.2
+    文体: 1.2
+    演出: 1.0
+    农业: 1.1
+    农村: 1.1
+    惠农: 1.4
+    土地承包: 1.4
+    婚姻: 1.2
+    殡葬: 1.4
+    社会组织: 1.2
+    社区: 0.8
+    办证: 1.2
+    审批: 1.2
+    政务: 1.2
+    窗口: 0.8
+    户口: 1.1
+    不作为: 1.0
+    综合事项: 1.0
+  phrase_rules_b:
+  - label_id: c01_housing
+    patterns:
+    - 房屋质量
+    - 延期交房
+    - 开发商.*(违约|纠纷)
+    - 物业.*(服务|收费)
+    - 公积金.*(贷款|提取)
+    - 拆迁.*(补偿|安置)
+    exclude_patterns:
+    - (?<!小)区.*学校
+    weight: 1.5
+  - label_id: c02_urban_planning_construction_renewal
+    patterns:
+    - 老旧小区.*改造
+    - 市政.*(工程|设施)
+    - 城市规划
+    - 基础设施.*(建设|损坏)
+    - 道路.*(建设|维修)
+    exclude_patterns:
+    - 道路.*(拥堵|停车|红绿灯)
+    weight: 1.5
+  - label_id: c03_urban_management
+    patterns:
+    - 占道经营
+    - 流动摊贩
+    - 违法建设
+    - 城管.*(执法|服务)
+    - 市容环卫
+    - 乱堆乱放
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c04_public_utilities
+    patterns:
+    - (供水|停水|水压)
+    - (供电|停电|电压)
+    - 燃气.*(泄漏|供应|收费)
+    - 供热.*(不热|收费)
+    - 通信.*(中断|收费)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c05_transport
+    patterns:
+    - 公交.*(线路|站台|服务)
+    - 地铁.*(建设|运营|站)
+    - 停车.*(难|收费|秩序)
+    - 交通拥堵
+    - 红绿灯.*(故障|设置)
+    - 道路.*(拥堵|损坏|停车)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c06_education
+    patterns:
+    - (入学|学区|划片).*(问题|咨询|申请|安排)
+    - 学校.*(招生|收费|师资|安全)
+    - 教师.*(待遇|师德|编制)
+    - 培训机构.*(退费|收费|资质)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c07_healthcare
+    patterns:
+    - 医院.*(服务|收费|挂号|诊疗)
+    - 医保.*(报销|结算|参保)
+    - 药品.*(价格|质量|供应)
+    - 看病.*(难|贵)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c08_social_security_assistance
+    patterns:
+    - (社保|养老保险).*(缴纳|领取|转移|待遇)
+    - 低保.*(申请|资格|补助)
+    - 临时救助
+    - 残疾人.*(补贴|保障|服务)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c09_labor_employment_income
+    patterns:
+    - (拖欠|克扣).*(工资|薪水)
+    - 欠薪
+    - 劳动合同.*(解除|签订|违法)
+    - (就业|失业).*(登记|补贴|培训|政策)
+    exclude_patterns: []
+    weight: 1.6
+  - label_id: c10_environmental_pollution
+    patterns:
+    - (废气|废水|污水|噪声|噪音|粉尘|异味).*(排放|扰民|污染|治理)
+    - 河道.*(污染|黑臭|垃圾)
+    - 空气.*污染
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c11_public_safety
+    patterns:
+    - 消防.*(隐患|通道|设施|救援)
+    - 安全生产.*(隐患|事故|检查)
+    - 治安.*(问题|案件|隐患)
+    - (火灾|坍塌|爆炸|泄漏).*(风险|隐患|事故)
+    exclude_patterns: []
+    weight: 1.6
+  - label_id: c12_market_regulation_consumer
+    patterns:
+    - (消费|购物|网购).*(纠纷|维权|退款|欺诈)
+    - 食品.*(安全|质量|过期)
+    - (价格|收费).*(欺诈|违规|投诉)
+    - 商家.*(违约|欺诈|退货)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c13_finance
+    patterns:
+    - 银行.*(服务|收费|账户|贷款)
+    - 保险.*(理赔|销售|退保)
+    - 理财.*(亏损|纠纷|宣传)
+    - 非法集资
+    exclude_patterns: []
+    weight: 1.5
+  - label_id: c14_culture_sports_tourism
+    patterns:
+    - 旅游.*(投诉|服务|价格|安全)
+    - 景区.*(门票|服务|设施|收费)
+    - 演出.*(票务|秩序|内容)
+    - 文体.*(设施|活动|场馆)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c15_agriculture_rural
+    patterns:
+    - 农业.*(生产|补贴|技术|设施)
+    - 农村.*(道路|环境|建设|治理)
+    - 土地承包.*(纠纷|经营|确权)
+    - 惠农.*(补贴|政策)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c16_civil_affairs
+    patterns:
+    - 婚姻.*(登记|纠纷|服务)
+    - 殡葬.*(服务|收费|管理)
+    - 社会组织.*(登记|监管|服务)
+    - 社区.*(事务|服务|治理)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c17_government_services
+    patterns:
+    - (办证|审批|办事).*(材料|窗口|效率|进度|政策)
+    - 户籍.*(迁移|登记|办理)
+    - 政务.*(公开|服务|效能)
+    - 工作人员.*(态度|不作为|推诿)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c18_other_comprehensive
+    patterns:
+    - 综合事项
+    - 多方面问题
+    - 跨部门.*(协调|事项)
+    - 其他事项
+    exclude_patterns: []
+    weight: 1.0
+suzhou_mapping:
+  mapping_version: suzhou13-to-candidate18-0.1.0
+  mapping_status: candidate_pending_approval
+  source_taxonomy: Suzhou upstream TOPIC_RULES 12 topics + fallback 其他
+  source_evidence: _upstream/Resident-Appeal-Analysis-Agent/app/services/classification.py:6-54,73-77
+  mappings:
+  - source_topic: 住房建设
+    target_label_ids:
+    - c01_housing
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 交通出行
+    target_label_ids:
+    - c05_transport
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 城市管理
+    target_label_ids:
+    - c03_urban_management
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 环境保护
+    target_label_ids:
+    - c10_environmental_pollution
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 教育服务
+    target_label_ids:
+    - c06_education
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 医疗卫生
+    target_label_ids:
+    - c07_healthcare
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 社会保障
+    target_label_ids:
+    - c08_social_security_assistance
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 劳动就业
+    target_label_ids:
+    - c09_labor_employment_income
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 市场监管
+    target_label_ids:
+    - c12_market_regulation_consumer
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 公共安全
+    target_label_ids:
+    - c11_public_safety
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 政务服务
+    target_label_ids:
+    - c17_government_services
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 文旅消费
+    target_label_ids:
+    - c14_culture_sports_tourism
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 其他
+    target_label_ids:
+    - c18_other_comprehensive
+    mapping_type: fallback_many_to_one
+    status: candidate
+  notes:
+  - 苏州上游规则结果不是金标准；映射仅用于兼容和迁移测试。
+  - 原始raw_category不得自动等同于苏州source_topic，需source_taxonomy确认。
+  - 住房建设可能跨c01/c02，公共安全可能跨c11/c12，边界需人工确认。
