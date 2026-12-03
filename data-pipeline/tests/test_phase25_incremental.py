@@ -155,7 +155,7 @@ def _strict_import(paths, input_path, snapshot_dir, output_path):
     input_path.write_text("".join(json.dumps(dict(
         row, **context, source_content_hash=row["content_hash"], classification_input_hash="b" * 64,
     )) + "\n" for row in rows), encoding="utf-8")
-    identity_path = output_path.with_suffix(".identity.jsonl")
+    identity_path = output_path.with_suffix(f".identity.{os.getpid()}.jsonl")
     identity_path.write_text("".join(json.dumps({
         "message_id": row["message_id"], "source_content_hash": row["content_hash"],
         "classification_input_hash": "b" * 64,
