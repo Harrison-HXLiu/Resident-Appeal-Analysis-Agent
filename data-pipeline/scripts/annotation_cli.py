@@ -109,7 +109,9 @@ def agreement_command(args: argparse.Namespace) -> None:
 
 def freeze_command(args: argparse.Namespace) -> None:
     taxonomy = Taxonomy.load(args.taxonomy)
-    manifest = freeze_golden_test(args.release, args.adjudication, args.output, taxonomy)
+    manifest = freeze_golden_test(
+        args.release, args.adjudication, args.output, taxonomy, args.annotators,
+    )
     _print(manifest)
 
 
@@ -165,6 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     freeze = subparsers.add_parser("freeze-golden", help="freeze golden test only after full human adjudication")
     freeze.add_argument("--release", default=str(DEFAULT_RELEASE))
     freeze.add_argument("--adjudication", required=True)
+    freeze.add_argument("--annotators", nargs="+", required=True, help="two or more independent annotator CSV files")
     freeze.add_argument("--output", default=str(DEFAULT_RELEASE / "golden_test.parquet"))
     freeze.add_argument("--taxonomy", default=str(DEFAULT_TAXONOMY))
     freeze.set_defaults(func=freeze_command)

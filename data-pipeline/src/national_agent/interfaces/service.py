@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -35,6 +36,23 @@ DEFAULT_STATS = PHASE3 / "statistics_results"
 TASKS = PHASE3 / "interface_tasks"
 EXPORTS = PHASE3 / "interface_exports"
 RESULTS = PHASE3 / "interface_results"
+
+TASK_ID_PATTERN = re.compile(r"^[0-9a-f]{16}$")
+EXPORT_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.parquet$")
+PUBLIC_METRIC_IDS = {
+    "current_message_identities",
+    "distinct_message_ids",
+    "valid_text_messages",
+    "valid_dated_messages",
+    "future_date_messages",
+    "within_cutoff_dated_messages",
+    "valid_source_city_messages",
+    "reply_information_messages",
+    "reply_information_coverage",
+    "classified_messages",
+    "city_count",
+    "province_count",
+}
 
 ERROR_CODES = {
     "INVALID_REQUEST": "Request does not satisfy the interface schema.",
@@ -122,6 +140,8 @@ def register_incremental_batch(request: Mapping[str, Any], root: Path | str | No
 
 
 def clean_and_validate_batch(task_id: str, root: Path | str | None = None) -> dict[str, Any]:
+    if not TASK_ID_PATTERN.fullmatch(str(task_id)):
+        return _error("INVALID_REQUEST", "task_id must be a 16-character hex identifier")
     base = _root(root)
     path = _task_path(base, task_id)
     if not path.is_file():
@@ -158,6 +178,8 @@ def export_classification_inputs(
 ) -> dict[str, Any]:
     if limit <= 0:
         return _error("INVALID_REQUEST", "limit must be positive")
+    if not EXPORT_NAME_PATTERN.fullmatch(str(output_name)) or ".." in str(output_name):
+        return _error("INVALID_REQUEST", "output_name must be a plain .parquet filename")
     base = _root(root)
     overlay = base / "_phase26_recovery_v2" / "overlay" / "rads_phase2_overlay_v2"
     if not overlay.is_dir():
@@ -239,13 +261,15 @@ def query_metric(
     denominator = None
     status = "NOT_AVAILABLE"
     unavailable_reason = None
-    if metric_id in summary:
+    if metric_id in PUBLIC_METRIC_IDS and metric_id in summary:
         value = summary[metric_id]
         denominator = summary.get("current_message_identities")
         status = "AVAILABLE"
     elif metric_id in {"platform", "department", "reply_interval"}:
         unavailable_reason = summary.get("unavailable_metrics", {}).get(metric_id, "NOT_AVAILABLE")
         status = "NOT_AVAILABLE"
+    elif metric_id not in PUBLIC_METRIC_IDS:
+        unavailable_reason = "METRIC_NOT_PUBLIC_OR_UNKNOWN"
     if metric_id == "current_message_identities":
         if region_type == "city" and region_id:
             frame = pl.read_csv(stats / "city_quarter_counts.csv", schema_overrides={"city_key": pl.Utf8, "quarter": pl.Utf8})
@@ -329,6 +353,8 @@ def get_national_fact_pack(root: Path | str | None = None) -> dict[str, Any]:
 
 
 def get_task_status(task_id: str, root: Path | str | None = None) -> dict[str, Any]:
+    if not TASK_ID_PATTERN.fullmatch(str(task_id)):
+        return _error("INVALID_REQUEST", "task_id must be a 16-character hex identifier")
     base = _root(root)
     path = _task_path(base, task_id)
     if not path.is_file():

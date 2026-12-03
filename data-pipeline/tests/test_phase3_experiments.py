@@ -65,6 +65,9 @@ def test_experiment_writes_reports_and_models(tmp_path: Path) -> None:
         "rule_a", "rule_b", "tfidf_logreg", "tfidf_linearsvc",
     }
     assert (tmp_path / "model_comparison.csv").is_file()
+    comparison = pd.read_csv(tmp_path / "model_comparison.csv")
+    assert set(comparison["evaluation_status"]) == {"weak_label_proxy_not_human_accuracy"}
+    assert comparison["human_accuracy_claimed"].eq(False).all()
     assert (tmp_path / "classification_metrics.json").is_file()
     assert (tmp_path / "CLASSIFICATION_EXPERIMENT_REPORT.md").is_file()
     assert (tmp_path / "tfidf_logreg.pkl").is_file()

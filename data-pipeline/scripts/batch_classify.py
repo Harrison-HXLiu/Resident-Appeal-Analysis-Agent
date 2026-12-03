@@ -81,6 +81,18 @@ def _load_predictor(args: argparse.Namespace, taxonomy: Taxonomy):
     return model
 
 
+def _input_fingerprint(path: Path, limit: int | None) -> str:
+    digest = hashlib.sha256()
+    digest.update(f"limit={limit}|columns={','.join(REQUIRED_COLUMNS)}".encode("utf-8"))
+    if path.is_file():
+        digest.update(path.read_bytes())
+        return digest.hexdigest()
+    for item in sorted(path.rglob("*.parquet")):
+        stat = item.stat()
+        digest.update(f"{item.relative_to(path).as_posix()}|{stat.st_size}|{stat.st_mtime_ns}\n".encode("utf-8"))
+    return digest.hexdigest()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default=str(DEFAULT_OVERLAY), help="masked parquet file or overlay directory")
@@ -114,6 +126,7 @@ def main() -> int:
     manifest = runner.run(
         _parquet_batches(input_path, args.batch_size, args.limit),
         args.output, run_id=run_id,
+        input_fingerprint=_input_fingerprint(input_path, args.limit),
     )
     print(json.dumps({
         "run_id": run_id,

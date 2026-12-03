@@ -34,12 +34,14 @@ def _overlay_frame() -> pl.DataFrame:
 def test_normalize_and_compute_reconciliations() -> None:
     frame = normalize_facts(_overlay_frame())
     assert set(frame["province_name"].to_list()) == {"江苏省", "西藏自治区", "UNKNOWN_PROVINCE"}
-    result = compute_statistics(frame, min_cell=2, distinct_message_ids=7, text_valid_count=6, reply_count=3)
-    assert result["national"]["current_message_identities"] == 8
+    result = compute_statistics(frame, min_cell=2, text_valid_count=6, reply_count=2)
+    assert result["national"]["current_message_identities"] == 7
     assert result["national"]["distinct_message_ids"] == 7
     assert result["national"]["message_id_unique"] is False
-    assert result["national"]["valid_dated_messages"] == 7
-    assert result["national"]["valid_source_city_messages"] == 6
+    assert result["national"]["valid_dated_messages"] == 6
+    assert result["national"]["valid_source_city_messages"] == 5
+    assert result["quality"]["total_rows"] == 8
+    assert result["quality"]["duplicate_message_rows"] == 1
     for key in ("province_reconciles", "city_reconciles", "year_reconciles", "quarter_reconciles", "month_reconciles"):
         assert result["validation"][key] is True
     unknown = result["quality"]
@@ -63,9 +65,10 @@ def test_run_statistics_writes_aggregate_outputs(tmp_path: Path) -> None:
     assert result["validation"]["city_reconciles"] is True
     assert result["validation"]["message_id_unique"] is False
     summary = json.loads((output / "national_summary.json").read_text(encoding="utf-8"))
-    assert summary["current_message_identities"] == 8
-    assert summary["valid_text_messages"] == 7
-    assert summary["reply_information_messages"] == 3
+    assert summary["current_message_identities"] == 7
+    assert summary["valid_text_messages"] == 6
+    assert summary["reply_information_messages"] == 2
+    assert summary["quality"]["duplicate_message_rows"] == 1
     assert summary["formal_publication_authorized"] is False
     registry = pl.read_csv(output / "STATS_METRIC_REGISTRY.csv")
     assert "official_observations" not in set(registry["metric_id"].to_list())

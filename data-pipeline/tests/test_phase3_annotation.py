@@ -10,6 +10,7 @@ from national_agent.classification.annotation import (
     AnnotationBuildConfig,
     AnnotationError,
     _group_rows,
+    _leakage_report,
     _simhash_bands,
     build_annotation_release,
     compute_agreement,
@@ -173,9 +174,12 @@ def test_legacy_pilot_is_reconciled_and_stale_text_rebuilt(tmp_path: Path) -> No
     assert manifest["legacy_pilot"]["missing_overlay_rows"] == 0
     assert manifest["legacy_pilot"]["classification_input_hash_present_in_pilot"] is False
     assert manifest["legacy_pilot"]["text_status"]["expired_text_rebuilt"] == 20
-    assert manifest["legacy_pilot"]["final_rows"] == 20
+    assert manifest["legacy_pilot"]["final_rows"] == 19
+    assert manifest["legacy_pilot"]["final_rows_by_split"] == {
+        "dev": 4, "golden_candidate": 5, "review_candidates": 10,
+    }
     reconciliation = pd.read_csv(output / "legacy_pilot_reconciliation.csv", dtype=str, keep_default_na=False)
-    assert len(reconciliation) == 20
+    assert len(reconciliation) == 19
     assert set(reconciliation["legacy_text_status"]) == {"expired_text_rebuilt"}
     assert set(reconciliation["legacy_input_status"]) == {"expired_text_rebuilt"}
     assert set(reconciliation["current_weak_label_id"]) != {""}
@@ -230,22 +234,39 @@ def test_agreement_and_freeze_require_complete_human_adjudication(tmp_path: Path
     label_id = taxonomy.labels[0].label_id
 
     agreement_rows = []
-    for position, item in enumerate(golden.head(3).itertuples()):
+    for position, item in enumerate(golden.itertuples()):
         agreed_label = taxonomy.labels[position % len(taxonomy.labels)].label_id
         for annotator in ("annotator_a", "annotator_b"):
             agreement_rows.append({
                 "message_id": item.message_id, "annotator_id": annotator,
                 "primary_l1_id": agreed_label,
             })
-    agreement = compute_agreement(pd.DataFrame(agreement_rows), taxonomy)
+    agreement_frame = pd.DataFrame(agreement_rows)
+    agreement = compute_agreement(agreement_frame, taxonomy)
     assert agreement["status"] == "COMPUTED"
     assert agreement["observed_agreement"] == 1.0
     assert agreement["cohen_kappa_primary_l1"] == 1.0
+    single = compute_agreement(pd.DataFrame([
+        {"message_id": "m1", "annotator_id": "annotator_a", "primary_l1_id": label_id},
+    ]), taxonomy)
+    assert single["status"] == "INSUFFICIENT_ANNOTATORS"
+    duplicate = compute_agreement(pd.DataFrame([
+        {"message_id": "m1", "annotator_id": "annotator_a", "primary_l1_id": label_id},
+        {"message_id": "m1", "annotator_id": "annotator_b", "primary_l1_id": label_id},
+        {"message_id": "m2", "annotator_id": "annotator_a", "primary_l1_id": label_id},
+    ]), taxonomy)
+    assert duplicate["status"] == "COMPUTED"
+    assert duplicate["n"] == 1
+    assert duplicate["skipped_single_annotation"] == 1
+    annotator_a_path = tmp_path / "annotator_a.csv"
+    annotator_b_path = tmp_path / "annotator_b.csv"
+    agreement_frame[agreement_frame["annotator_id"] == "annotator_a"].to_csv(annotator_a_path, index=False)
+    agreement_frame[agreement_frame["annotator_id"] == "annotator_b"].to_csv(annotator_b_path, index=False)
 
     def adjudication_frame(rows: pd.DataFrame) -> pd.DataFrame:
         values = rows[["message_id", "classification_input_hash", "privacy_version"]].copy()
         values = values.rename(columns={"classification_input_hash": "source_input_hash"})
-        values["annotator_id"] = "adjudicator_1"
+        values["annotator_id"] = "annotator_a"
         values["adjudicator_id"] = "adjudicator_1"
         values["annotation_version"] = "v1"
         values["primary_l1_id"] = label_id
@@ -260,16 +281,65 @@ def test_agreement_and_freeze_require_complete_human_adjudication(tmp_path: Path
     partial_path = tmp_path / "partial.csv"
     adjudication_frame(golden.head(2)).to_csv(partial_path, index=False)
     with pytest.raises(AnnotationError):
-        freeze_golden_test(output, partial_path, tmp_path / "golden_test.parquet", taxonomy)
+        freeze_golden_test(
+            output, partial_path, tmp_path / "golden_test.parquet", taxonomy,
+            [annotator_a_path, annotator_b_path],
+        )
 
     complete_path = tmp_path / "complete.csv"
     adjudication_frame(golden).to_csv(complete_path, index=False)
-    frozen = freeze_golden_test(output, complete_path, tmp_path / "golden_test.parquet", taxonomy)
+    with pytest.raises(AnnotationError):
+        freeze_golden_test(output, complete_path, tmp_path / "golden_test.parquet", taxonomy, [annotator_a_path])
+    self_adjudicated = adjudication_frame(golden)
+    self_adjudicated["adjudicator_id"] = "annotator_b"
+    self_path = tmp_path / "self_adjudicated.csv"
+    self_adjudicated.to_csv(self_path, index=False)
+    with pytest.raises(AnnotationError):
+        freeze_golden_test(
+            output, self_path, tmp_path / "golden_test.parquet", taxonomy,
+            [annotator_a_path, annotator_b_path],
+        )
+    frozen = freeze_golden_test(
+        output, complete_path, tmp_path / "golden_test.parquet", taxonomy,
+        [annotator_a_path, annotator_b_path],
+    )
     assert frozen["status"] == "FROZEN"
     assert frozen["rows"] == len(golden)
     frozen_frame = pd.read_parquet(tmp_path / "golden_test.parquet")
     assert set(frozen_frame["gold_status"]) == {"human_adjudicated"}
     assert set(frozen_frame["is_gold"]) == {True}
+
+
+def test_leakage_report_rejects_holdout_rows_in_tuning_splits() -> None:
+    def row(message_id: str, city: str, post_date: str) -> dict:
+        return {
+            "message_id": message_id, "content_hash": f"content-{message_id}",
+            "classification_input_hash": f"input-{message_id}",
+            "normalized_text_hash": f"text-{message_id}",
+            "simhash64": "", "simhash_bands": [], "city_code": city,
+            "post_date": post_date, "title_masked": message_id,
+            "content_masked": f"内容{message_id}",
+        }
+
+    clean = _leakage_report(
+        {
+            "dev": [row("a", "110000", "2024-06-15")],
+            "validation": [row("b", "110000", "2024-10-15")],
+            "golden_candidate": [row("c", "320500", "2024-08-15")],
+        },
+        ["320500"], "2024Q3",
+    )
+    assert clean["status"] == "PASS"
+    leaked = _leakage_report(
+        {
+            "dev": [row("a", "320500", "2024-06-15")],
+            "validation": [row("b", "110000", "2024-08-15")],
+            "golden_candidate": [row("c", "320500", "2024-08-15")],
+        },
+        ["320500"], "2024Q3",
+    )
+    assert leaked["status"] == "FAIL"
+    assert leaked["holdout_tuning_rows"] == {"dev": 1, "validation": 1}
 
 
 def test_low_frequency_targets_exist_in_candidate_taxonomy() -> None:

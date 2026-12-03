@@ -115,6 +115,7 @@ def test_privacy_version_change_invalidates_cache(tmp_path: Path) -> None:
         privacy_version="phase2-privacy-v9.9.9",
         preprocessing_version="title-content-v1",
         inference_config_version="tfidf-rule-pilot-1.0.0",
+        max_text_chars=4000,
     )
     assert expected in {item["cache_key"] for item in items}
 
@@ -140,3 +141,41 @@ def test_oom_degrades_to_single_row_batches(tmp_path: Path) -> None:
     assert manifest["degraded_batches"] == 3
     frame = pd.read_parquet(tmp_path / "shards" / "part-000000.parquet")
     assert len(frame) == 4
+
+
+def test_input_fingerprint_change_discards_stale_shards(tmp_path: Path) -> None:
+    taxonomy = Taxonomy.load(TAXONOMY)
+    runner = ClassificationBatchRunner(FakePredictor(taxonomy), taxonomy, BatchInferenceConfig(batch_size=2))
+    runner.run(_batches(_rows(4), 2), tmp_path, run_id="run-e", input_fingerprint="input-a")
+    assert len(list((tmp_path / "shards").glob("part-*.parquet"))) == 2
+    replacement = _rows(2)
+    replacement[0]["message_id"] = "replacement-0"
+    replacement[1]["message_id"] = "replacement-1"
+    manifest = runner.run(
+        _batches(replacement, 2), tmp_path, run_id="run-e", input_fingerprint="input-b",
+    )
+    assert manifest["processed_rows"] == 2
+    shards = sorted((tmp_path / "shards").glob("part-*.parquet"))
+    assert len(shards) == 1
+    frame = pd.read_parquet(shards[0])
+    assert set(frame["message_id"]) == {"replacement-0", "replacement-1"}
+
+
+class ShortPredictor(FakePredictor):
+    def predict(self, texts: Sequence[str]) -> list[ClassificationResult]:
+        return super().predict(texts)[:-1]
+
+
+def test_predictor_output_mismatch_is_not_silently_accepted(tmp_path: Path) -> None:
+    taxonomy = Taxonomy.load(TAXONOMY)
+    runner = ClassificationBatchRunner(ShortPredictor(taxonomy), taxonomy, BatchInferenceConfig(batch_size=2))
+    with pytest.raises(ValueError, match="predictor returned"):
+        runner.run(_batches(_rows(2), 2), tmp_path, run_id="run-f")
+
+
+def test_cache_key_includes_text_truncation_and_schema() -> None:
+    values = dict(
+        model_input_hash="hash", model_version="m1", taxonomy_version="t1",
+        privacy_version="p1", preprocessing_version="prep", inference_config_version="cfg",
+    )
+    assert cache_key(**values, max_text_chars=4000) != cache_key(**values, max_text_chars=2000)

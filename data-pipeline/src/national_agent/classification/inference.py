@@ -62,14 +62,17 @@ def cache_key(
     privacy_version: str,
     preprocessing_version: str,
     inference_config_version: str,
+    max_text_chars: int,
 ) -> str:
     return _sha256(json.dumps({
+        "cache_schema_version": CACHE_SCHEMA_VERSION,
         "model_input_hash": model_input_hash,
         "model_version": model_version,
         "taxonomy_version": taxonomy_version,
         "privacy_version": privacy_version,
         "preprocessing_version": preprocessing_version,
         "inference_config_version": inference_config_version,
+        "max_text_chars": max_text_chars,
     }, ensure_ascii=False, sort_keys=True))
 
 
@@ -122,13 +125,14 @@ class ClassificationBatchRunner:
         self.device_used = "cpu"
         self.degraded_batches = 0
 
-    def _context(self, privacy_version: str) -> dict[str, str]:
+    def _context(self, privacy_version: str) -> dict[str, Any]:
         return {
             "model_version": str(self.predictor.model_version),
             "taxonomy_version": str(self.taxonomy.version),
             "privacy_version": str(privacy_version),
             "preprocessing_version": self.config.preprocessing_version,
             "inference_config_version": self.config.inference_config_version,
+            "max_text_chars": self.config.max_text_chars,
         }
 
     def _load_cache(self, path: Path) -> dict[str, dict[str, Any]]:
@@ -160,7 +164,12 @@ class ClassificationBatchRunner:
 
     def _predict_batch(self, texts: Sequence[str]) -> list[ClassificationResult]:
         try:
-            return self.predictor.predict(texts)
+            results = self.predictor.predict(texts)
+            if len(results) != len(texts):
+                raise ValueError(
+                    f"predictor returned {len(results)} results for {len(texts)} texts"
+                )
+            return results
         except (MemoryError, RuntimeError) as exc:
             if "out of memory" not in str(exc).lower() and not isinstance(exc, MemoryError):
                 raise
@@ -180,6 +189,7 @@ class ClassificationBatchRunner:
         run_id: str,
         cache_path: str | Path | None = None,
         checkpoint_path: str | Path | None = None,
+        input_fingerprint: str | None = None,
     ) -> dict[str, Any]:
         output = Path(output_dir)
         shards = output / "shards"
@@ -190,14 +200,20 @@ class ClassificationBatchRunner:
         cache_hits = 0
         shard_files: list[str] = []
         started = time.perf_counter()
-        checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": _sha256(run_id)}
+        state_id = _sha256(f"{run_id}|{input_fingerprint or ''}")
+        checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": state_id, "run_id": run_id, "input_fingerprint": input_fingerprint}
         if checkpoint_file.is_file():
             try:
                 checkpoint = json.loads(checkpoint_file.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
-                checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": _sha256(run_id)}
-        if checkpoint.get("input_digest") != _sha256(run_id):
-            checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": _sha256(run_id)}
+                checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": state_id, "run_id": run_id, "input_fingerprint": input_fingerprint}
+        if checkpoint.get("input_digest") != state_id:
+            for stale in shards.glob("part-*.parquet"):
+                stale.unlink()
+            checkpoint = {"next_batch": 0, "processed_rows": 0, "input_digest": state_id, "run_id": run_id, "input_fingerprint": input_fingerprint}
+        elif not checkpoint_file.is_file():
+            for stale in shards.glob("part-*.parquet"):
+                stale.unlink()
         processed = int(checkpoint.get("processed_rows", 0))
         for batch_index, rows in enumerate(batches):
             if batch_index < int(checkpoint.get("next_batch", 0)):
@@ -264,7 +280,7 @@ class ClassificationBatchRunner:
             pd.DataFrame(output_rows).to_parquet(shard, index=False)
             shard_files.append(str(shard))
             processed += len(rows)
-            checkpoint = {"next_batch": batch_index + 1, "processed_rows": int(checkpoint.get("processed_rows", 0)) + len(rows), "input_digest": _sha256(run_id)}
+            checkpoint = {"next_batch": batch_index + 1, "processed_rows": int(checkpoint.get("processed_rows", 0)) + len(rows), "input_digest": state_id, "run_id": run_id, "input_fingerprint": input_fingerprint}
             checkpoint_file.write_text(json.dumps(checkpoint, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         elapsed = round(time.perf_counter() - started, 4)
         shard_files = sorted(str(path) for path in shards.glob("part-*.parquet"))
@@ -272,6 +288,8 @@ class ClassificationBatchRunner:
             "schema_version": PIPELINE_VERSION,
             "status": "PILOT_ONLY_NOT_FORMAL_NATIONAL_CLASSIFICATION",
             "run_id": run_id,
+            "input_fingerprint": input_fingerprint,
+            "state_id": state_id,
             "model_version": self.predictor.model_version,
             "taxonomy_version": self.taxonomy.version,
             "privacy_version": sorted({str(item.get("privacy_version")) for item in cache.values() if item.get("privacy_version")}),

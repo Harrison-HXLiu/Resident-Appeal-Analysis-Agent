@@ -52,6 +52,27 @@ def _coverage_status(count: int, min_cell: int) -> str:
     return "PARTIAL_COVERAGE"
 
 
+def _snapshot_id(stats: Path, manifest: Mapping[str, Any], summary: Mapping[str, Any]) -> str:
+    parts = [
+        str(manifest.get("input")),
+        str(manifest.get("dedupe_version")),
+        str(manifest.get("taxonomy_version")),
+        str(manifest.get("rows")),
+        str(summary.get("current_message_identities")),
+        str(summary.get("earliest_post_date")),
+        str(summary.get("latest_post_date")),
+        str(summary.get("city_count")),
+        str(summary.get("province_count")),
+    ]
+    for name in (
+        "city_counts.csv", "quarter_counts.csv", "ctype_counts.csv",
+        "classification_status_counts.csv",
+    ):
+        path = stats / name
+        parts.append(f"{name}:{hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else 'missing'}")
+    return _sha("|".join(parts))
+
+
 def build_city_quarter_fact_pack(
     stats_dir: str | Path,
     city_code: str,
@@ -80,7 +101,7 @@ def build_city_quarter_fact_pack(
     series = counts.filter(pl.col("city_key") == city_code).sort("quarter")
     city_total = int(series["message_count"].sum()) if series.height else 0
     province_name = PROVINCE_BY_PREFIX.get(city_code[:2], "UNKNOWN_PROVINCE") if len(city_code) >= 2 else "UNKNOWN_PROVINCE"
-    snapshot_id = _sha(f"{manifest['input']}|{manifest['dedupe_version']}|{manifest['taxonomy_version']}")
+    snapshot_id = _snapshot_id(stats, manifest, summary)
     fact_pack_id = _sha(f"city|{city_code}|{quarter}|{snapshot_id}|{FACT_PACK_SCHEMA_VERSION}")
     metrics = [
         {
@@ -184,7 +205,7 @@ def build_national_fact_pack(stats_dir: str | Path) -> dict[str, Any]:
     manifest = _read_json(stats / "STATISTICS_ENGINE_MANIFEST.json")
     quarter_counts = pl.read_csv(stats / "quarter_counts.csv", schema_overrides={"quarter": pl.Utf8})
     city_counts = pl.read_csv(stats / "city_counts.csv", schema_overrides={"city_key": pl.Utf8})
-    snapshot_id = _sha(f"{manifest['input']}|{manifest['dedupe_version']}|{manifest['taxonomy_version']}")
+    snapshot_id = _snapshot_id(stats, manifest, summary)
     fact_pack_id = _sha(f"national|{snapshot_id}|{FACT_PACK_SCHEMA_VERSION}")
     metrics = [
         {"metric_id": "current_message_identities", "value": summary["current_message_identities"],

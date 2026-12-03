@@ -17,7 +17,7 @@ import polars as pl
 STATISTICS_ENGINE_VERSION = "phase3-statistics-engine-1.0.0"
 FACT_SCHEMA_VERSION = "phase3-statistics-facts-1.0.0"
 DEDUPE_VERSION = "current-message-identity-s1"
-TAXONOMY_VERSION_PENDING = "taxonomy-v1-candidate-pending"
+TAXONOMY_VERSION_PENDING = "phase3-candidate-1.0.0"
 PROVINCE_MAPPING_VERSION = "province-prefix-gb2260-candidate-1.0.0"
 DEFAULT_MIN_CELL = 50
 OBSERVATION_CUTOFF = "2026-12-01"
@@ -180,18 +180,29 @@ def _unknown_counts(frame: pl.DataFrame) -> dict[str, int]:
     }
 
 
+def _identity_expr() -> pl.Expr:
+    return (
+        pl.col("message_id").is_not_null()
+        & (pl.col("message_id").cast(pl.Utf8).str.strip_chars().str.len_chars() > 0)
+    )
+
+
 def compute_statistics(
     frame: pl.DataFrame,
     *,
     min_cell: int = DEFAULT_MIN_CELL,
     text_valid_count: int | None = None,
     reply_count: int | None = None,
-    distinct_message_ids: int | None = None,
 ) -> dict[str, Any]:
     if frame.height == 0:
         raise ValueError("no rows to aggregate")
+    raw_total = frame.height
+    empty_message_id_rows = int(frame.filter(~_identity_expr()).height)
+    frame = frame.filter(_identity_expr()).unique(subset=["message_id"], keep="first", maintain_order=True)
+    if frame.height == 0:
+        raise ValueError("no rows with a non-empty message_id to aggregate")
     total = frame.height
-    distinct = int(distinct_message_ids if distinct_message_ids is not None else frame.get_column("message_id").n_unique())
+    distinct = total
     tables = {
         "province_counts": _count_table(frame, "province_name", total, "province"),
         "city_counts": _count_table(frame, "city_key", total, "city"),
@@ -232,19 +243,18 @@ def compute_statistics(
     future_date_messages = int(frame.filter(pl.col("post_date_parsed") > cutoff).height)
     quality.update({
         "distinct_message_ids": distinct,
-        "duplicate_message_rows": total - distinct,
-        "message_id_unique": total == distinct,
-        "total_rows": total,
+        "duplicate_message_rows": raw_total - total,
+        "message_id_unique": raw_total == total,
+        "total_rows": raw_total,
+        "current_identity_rows": total,
         "future_date_messages": future_date_messages,
         "observation_cutoff": OBSERVATION_CUTOFF,
-        "empty_message_id_rows": int(frame.filter(
-            pl.col("message_id").is_null() | (pl.col("message_id").cast(pl.Utf8).str.strip_chars().str.len_chars() == 0)
-        ).height),
+        "empty_message_id_rows": empty_message_id_rows,
     })
     national = {
         "current_message_identities": total,
         "distinct_message_ids": distinct,
-        "message_id_unique": total == distinct,
+        "message_id_unique": raw_total == total,
         "valid_text_messages": int(text_valid_count) if text_valid_count is not None else None,
         "valid_dated_messages": int(frame.filter(pl.col("post_date_parsed").is_not_null()).height),
         "future_date_messages": quality["future_date_messages"],
@@ -287,7 +297,7 @@ def compute_statistics(
         "year_reconciles": year_sum == total,
         "quarter_reconciles": quarter_sum == total,
         "month_reconciles": month_sum == total,
-        "message_id_unique": total == distinct,
+        "message_id_unique": raw_total == total,
     }
     unavailable = {
         "original_observations": "UNAVAILABLE_NOT_SEPARABLE_IN_RC2",
@@ -333,21 +343,22 @@ def run_statistics(
     text_frame = (
         pl.scan_parquet(pattern)
         .select([
+            pl.col("message_id").cast(pl.Utf8).alias("message_id"),
             (
                 (pl.col("title_masked").cast(pl.Utf8).fill_null("").str.strip_chars().str.len_chars() > 0)
                 | (pl.col("content_masked").cast(pl.Utf8).fill_null("").str.strip_chars().str.len_chars() > 0)
             ).alias("has_text"),
             (pl.col("reply_masked").cast(pl.Utf8).fill_null("").str.strip_chars().str.len_chars() > 0).alias("has_reply"),
         ])
+        .filter(pl.col("message_id").is_not_null() & (pl.col("message_id").str.strip_chars().str.len_chars() > 0))
+        .group_by("message_id")
+        .agg([pl.col("has_text").max().alias("has_text"), pl.col("has_reply").max().alias("has_reply")])
         .select([pl.col("has_text").sum().alias("text_count"), pl.col("has_reply").sum().alias("reply_count")])
         .collect(engine="streaming")
     )
     text_count = int(text_frame["text_count"][0])
     reply_count = int(text_frame["reply_count"][0])
-    distinct = int(
-        pl.scan_parquet(pattern).select(pl.col("message_id").n_unique().alias("n")).collect(engine="streaming")["n"][0]
-    )
-    result = compute_statistics(frame, min_cell=min_cell, text_valid_count=text_count, reply_count=reply_count, distinct_message_ids=distinct)
+    result = compute_statistics(frame, min_cell=min_cell, text_valid_count=text_count, reply_count=reply_count)
     output.mkdir(parents=True, exist_ok=True)
     for name in ("province_counts", "city_counts", "year_counts", "quarter_counts", "month_counts", "ctype_counts",
                  "classification_status_counts", "privacy_status_counts", "quarter_change",
@@ -422,7 +433,9 @@ def run_statistics(
         "status": "TECHNICAL_READY_PENDING_APPROVAL",
         "input": str(overlay.resolve()),
         "output": str(output.resolve()),
-        "rows": int(frame.height),
+        "rows": result["quality"]["total_rows"],
+        "current_message_identities": result["national"]["current_message_identities"],
+        "duplicate_message_rows": result["quality"]["duplicate_message_rows"],
         "min_cell": min_cell,
         "dedupe_version": DEDUPE_VERSION,
         "taxonomy_version": TAXONOMY_VERSION_PENDING,

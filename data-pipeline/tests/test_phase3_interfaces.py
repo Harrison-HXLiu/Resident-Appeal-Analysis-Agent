@@ -138,6 +138,18 @@ def test_metric_fact_packs_and_status_interfaces(tmp_path: Path) -> None:
     assert city_pack["data"]["fact_pack"]["data_coverage"]["coverage_status"] == "INSUFFICIENT_SAMPLE"
     national_pack = get_national_fact_pack(root=root)
     assert national_pack["data"]["fact_pack"]["region"]["level"] == "national"
+    stats = root / "_phase3_classification_statistics" / "statistics_results"
+    city_counts = pl.read_csv(stats / "city_counts.csv", schema_overrides={"city_key": pl.Utf8})
+    pl.concat([
+        city_counts,
+        pl.DataFrame({"city_key": ["999999"], "message_count": [1], "denominator": [6],
+                      "share": [0.0], "dimension": ["city"],
+                      "share_denominator": ["current_message_identities"],
+                      "dedupe_version": [city_counts["dedupe_version"][0]]}),
+    ]).write_csv(stats / "city_counts.csv")
+    changed_pack = get_national_fact_pack(root=root)["data"]["fact_pack"]
+    assert changed_pack["snapshot_id"] != national_pack["data"]["fact_pack"]["snapshot_id"]
+    assert changed_pack["fact_pack_id"] != national_pack["data"]["fact_pack"]["fact_pack_id"]
 
     candidates = list_candidate_versions(root=root)
     assert candidates["status"] == "ok"
@@ -145,6 +157,22 @@ def test_metric_fact_packs_and_status_interfaces(tmp_path: Path) -> None:
     assert quality["status"] == "ok"
     assert quality["data"]["validation"]["message_id_unique"] is True
     assert "合成标题" not in json.dumps(city_pack, ensure_ascii=False)
+
+
+def test_interface_rejects_path_traversal_and_internal_metrics(tmp_path: Path) -> None:
+    root = _make_root(tmp_path)
+    traversal = get_task_status("../../outside", root=root)
+    assert traversal["status"] == "error"
+    assert traversal["error_code"] == "INVALID_REQUEST"
+    clean_traversal = clean_and_validate_batch("..\\outside", root=root)
+    assert clean_traversal["error_code"] == "INVALID_REQUEST"
+    bad_export = export_classification_inputs(limit=10, root=root, output_name="../escape.parquet")
+    assert bad_export["error_code"] == "INVALID_REQUEST"
+    assert not (root / "_phase3_classification_statistics" / "escape.parquet").exists()
+    leak = query_metric("overlay_path", "national", root=root)
+    assert leak["data"]["status"] == "NOT_AVAILABLE"
+    assert leak["data"]["value"] is None
+    assert "phase26_recovery" not in json.dumps(leak["data"], ensure_ascii=False)
 
 
 def test_cli_contract_and_metric(tmp_path: Path) -> None:

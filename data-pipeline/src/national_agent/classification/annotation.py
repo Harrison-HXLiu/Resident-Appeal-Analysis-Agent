@@ -535,14 +535,17 @@ def _scan_and_collect(
                 priority = _stable_priority(f"row:{message_id}", config.seed)
                 entry = _entry(row, title, content, weak, priority, sequence, l2_hits, config)
                 sequence += 1
-                if weak.classification_status == "unclassified" or entry["weak_ambiguous"]:
-                    ambiguity.add(priority, sequence, entry)
+                # Holdout rows must never enter the ambiguity pool: _select_pool
+                # assigns ambiguity rows to dev, which would leak holdout cities
+                # and quarters into tuning data.
                 if city in holdout_cities:
                     cross_city.add((city, quarter, weak_key, ctype), priority, sequence, {**entry, "intended_split": "golden_candidate", "roles": [CROSS_CITY_ROLE]})
                     continue
                 if quarter == holdout_quarter:
                     cross_time.add((city, weak_key), priority, sequence, {**entry, "intended_split": "golden_candidate", "roles": [CROSS_TIME_ROLE]})
                     continue
+                if weak.classification_status == "unclassified" or entry["weak_ambiguous"]:
+                    ambiguity.add(priority, sequence, entry)
                 if l2_hits:
                     for target_id in l2_hits:
                         low_freq[target_id].add(priority, sequence, {**entry, "target_l2_ids": [target_id]})
@@ -809,15 +812,14 @@ def _choose_group_split(members: Sequence[dict[str, Any]]) -> str:
     # displaced by a new cross-city/time neighbour in the same duplicate group.
     if "historical_review_candidate" in roles or "review_candidates" in intended:
         return "review_candidates"
-    # Historical pilot rows are the reusable 3,000-row sample.  Keep them in
-    # dev unless they are explicitly a holdout overlap; this may sacrifice a
-    # buffered cross-city/time candidate, never the other way round.
-    if LEGACY_ROLE in roles:
-        if "legacy_holdout_overlap" in roles:
-            return "golden_candidate"
-        return "dev"
-    if CROSS_CITY_ROLE in roles or CROSS_TIME_ROLE in roles:
+    # Holdout groups must be isolated from every tuning split.  This rule
+    # outranks legacy reuse so a legacy row that shares a duplicate group with
+    # a cross-city/time candidate moves to golden instead of dragging the
+    # holdout candidate into dev.
+    if CROSS_CITY_ROLE in roles or CROSS_TIME_ROLE in roles or "legacy_holdout_overlap" in roles:
         return "golden_candidate"
+    if LEGACY_ROLE in roles:
+        return "dev"
     if "golden_candidate" in intended:
         return "golden_candidate"
     if "validation" in intended:
@@ -938,17 +940,22 @@ def _finalize(rows: Sequence[dict[str, Any]], config: AnnotationBuildConfig) -> 
         "group_split_counts": dict(sorted(group_counts.items())),
         "reassigned_groups": reassigned,
         "dropped_after_trim": dropped,
-        "group_assignment_policy": "cross-city/time > review > golden > validation > dev > low-frequency; all group members follow one split",
+        "group_assignment_policy": "review > cross-city/time > golden > validation > dev > low-frequency; all group members follow one split",
     }
     return final, report
 
 
-def _leakage_report(final: Mapping[str, list[dict[str, Any]]]) -> dict[str, Any]:
+def _leakage_report(
+    final: Mapping[str, list[dict[str, Any]]],
+    holdout_cities: Sequence[str] = (),
+    holdout_quarter: str | None = None,
+) -> dict[str, Any]:
     all_rows = [item for rows in final.values() for item in rows]
     groups = _group_rows(all_rows)
     group_splits: dict[str, set[str]] = defaultdict(set)
-    for item in all_rows:
-        group_splits[groups[item["message_id"]]].add(item["dataset_split"])
+    for split, rows in final.items():
+        for item in rows:
+            group_splits[groups[item["message_id"]]].add(split)
     overlap = sum(1 for splits in group_splits.values() if len(splits) > 1)
     group_sizes = Counter(groups.values())
     keys = {
@@ -957,14 +964,26 @@ def _leakage_report(final: Mapping[str, list[dict[str, Any]]]) -> dict[str, Any]
         "normalized_text_hash": _key_overlap(final, "normalized_text_hash"),
         "simhash64": _key_overlap(final, "simhash64"),
     }
+    holdout_set = set(holdout_cities)
+    holdout_tuning = {
+        split: sum(
+            1 for item in final.get(split, [])
+            if str(item.get("city_code") or "") in holdout_set
+            or (holdout_quarter is not None and _quarter(item.get("post_date")) == holdout_quarter)
+        )
+        for split in ("dev", "validation")
+    }
     return {
         "cross_split_group_overlaps": overlap,
         "key_overlaps": keys,
+        "holdout_tuning_rows": holdout_tuning,
+        "holdout_cities_checked": sorted(holdout_set),
+        "holdout_quarter_checked": holdout_quarter,
         "simhash_hamming_threshold": SIMHASH_MAX_HAMMING,
         "near_duplicate_min_jaccard": NEAR_DUP_MIN_JACCARD,
         "group_count": len(group_sizes),
         "multi_member_groups": sum(1 for count in group_sizes.values() if count > 1),
-        "status": "PASS" if overlap == 0 and not any(keys.values()) else "FAIL",
+        "status": "PASS" if overlap == 0 and not any(keys.values()) and not any(holdout_tuning.values()) else "FAIL",
     }
 
 
@@ -1071,7 +1090,7 @@ def build_annotation_release(
     for split, items in final.items():
         for item in items:
             item["dataset_split"] = split
-    leakage = _leakage_report(final)
+    leakage = _leakage_report(final, holdouts["cities"], holdouts["quarter"])
     if leakage["status"] != "PASS":
         raise AnnotationError(f"leakage control failed: {json.dumps(leakage, ensure_ascii=False)}")
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -1299,6 +1318,12 @@ def validate_annotation_rows(annotations: pd.DataFrame, release_dir: str | Path,
             errors.append({"row": position, "code": "invalid_annotation_status", "message_id": message_id})
         if _truthy(row.get("is_gold")) and (status != "adjudicated" or str(row.get("annotation_source") or "") != "human"):
             errors.append({"row": position, "code": "gold_requires_human_adjudication", "message_id": message_id})
+        if _truthy(row.get("is_gold")):
+            adjudicator = str(row.get("adjudicator_id") or "").strip()
+            if not adjudicator:
+                errors.append({"row": position, "code": "gold_requires_named_adjudicator", "message_id": message_id})
+            elif adjudicator == annotator:
+                errors.append({"row": position, "code": "adjudicator_must_differ_from_annotator", "message_id": message_id})
     return {
         "status": "PASS" if not errors else "FAIL",
         "rows": len(annotations),
@@ -1320,28 +1345,41 @@ def compute_agreement(annotations: pd.DataFrame, taxonomy: Taxonomy) -> dict[str
     if frame["annotator_id"].nunique() < 2:
         return {"status": "INSUFFICIENT_ANNOTATORS", "annotator_count": int(frame["annotator_id"].nunique())}
     pairs = []
+    skipped_single_annotation = 0
     for message_id, group in frame.groupby("message_id"):
-        first = group.iloc[0]
-        second = group.iloc[1]
-        pairs.append((str(first["primary_l1_id"] or "__abstain__"), str(second["primary_l1_id"] or "__abstain__")))
+        distinct = group.drop_duplicates(subset=["annotator_id"], keep="first")
+        if len(distinct) < 2:
+            skipped_single_annotation += 1
+            continue
+        first = distinct.iloc[0]
+        second = distinct.iloc[1]
+        pairs.append((str(message_id), str(first["primary_l1_id"] or "__abstain__"), str(second["primary_l1_id"] or "__abstain__")))
     n = len(pairs)
-    observed = sum(1 for left, right in pairs if left == right) / n if n else 0.0
-    labels = sorted({value for pair in pairs for value in pair})
+    if n == 0:
+        return {
+            "status": "INSUFFICIENT_OVERLAP",
+            "n": 0,
+            "skipped_single_annotation": skipped_single_annotation,
+            "note": "No message has annotations from two distinct annotators.",
+        }
+    observed = sum(1 for _, left, right in pairs if left == right) / n
+    labels = sorted({value for _, left, right in pairs for value in (left, right)})
     expected = 0.0
     for label in labels:
-        left_rate = sum(1 for left, _ in pairs if left == label) / n
-        right_rate = sum(1 for _, right in pairs if right == label) / n
+        left_rate = sum(1 for _, left, _ in pairs if left == label) / n
+        right_rate = sum(1 for _, _, right in pairs if right == label) / n
         expected += left_rate * right_rate
     kappa = (observed - expected) / (1 - expected) if expected < 1 else None
     kappa_status = "computed" if kappa is not None else "undefined_all_annotations_share_one_label"
     disagreements = [
         {"message_id": message_id, "annotator_a": left, "annotator_b": right}
-        for message_id, (left, right) in zip(frame.groupby("message_id").groups, pairs)
+        for message_id, left, right in pairs
         if left != right
     ]
     return {
         "status": "COMPUTED",
         "n": n,
+        "skipped_single_annotation": skipped_single_annotation,
         "observed_agreement": round(observed, 6),
         "cohen_kappa_primary_l1": round(kappa, 6) if kappa is not None else None,
         "kappa_status": kappa_status,
@@ -1352,10 +1390,32 @@ def compute_agreement(annotations: pd.DataFrame, taxonomy: Taxonomy) -> dict[str
 
 
 def freeze_golden_test(
-    release_dir: str | Path, adjudication_path: str | Path, output_path: str | Path, taxonomy: Taxonomy,
+    release_dir: str | Path,
+    adjudication_path: str | Path,
+    output_path: str | Path,
+    taxonomy: Taxonomy,
+    annotator_paths: Sequence[str | Path] = (),
 ) -> dict[str, Any]:
     release = Path(release_dir)
     golden = pd.read_parquet(release / "golden_candidate.parquet")
+    if len(annotator_paths) < 2:
+        raise AnnotationError("golden test freeze requires at least two independent annotator files")
+    annotator_frames = []
+    for path in annotator_paths:
+        frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+        missing = {"message_id", "annotator_id"} - set(frame.columns)
+        if missing:
+            raise AnnotationError(f"annotator file {path} missing columns: {sorted(missing)}")
+        annotator_frames.append(frame[["message_id", "annotator_id"]])
+    annotation_sources = pd.concat(annotator_frames, ignore_index=True)
+    annotation_sources["message_id"] = annotation_sources["message_id"].astype(str).str.strip()
+    annotation_sources["annotator_id"] = annotation_sources["annotator_id"].astype(str).str.strip()
+    annotation_sources = annotation_sources[(annotation_sources["message_id"] != "") & (annotation_sources["annotator_id"] != "")]
+    annotators_by_message = annotation_sources.groupby("message_id")["annotator_id"].agg(lambda values: sorted(set(values))).to_dict()
+    golden_ids = set(golden["message_id"].astype(str))
+    insufficient = sorted(message_id for message_id in golden_ids if len(annotators_by_message.get(message_id, [])) < 2)
+    if insufficient:
+        raise AnnotationError(f"golden test freeze requires two distinct human annotators per message: {len(insufficient)} missing")
     adjudication = pd.read_csv(adjudication_path, dtype=str, keep_default_na=False)
     validation = validate_annotation_rows(adjudication, release, taxonomy)
     if validation["status"] != "PASS":
@@ -1369,6 +1429,14 @@ def freeze_golden_test(
     missing_ids = set(golden["message_id"].astype(str)) - approved_ids
     if missing_ids:
         raise AnnotationError(f"golden test cannot be frozen: {len(missing_ids)} candidates lack human adjudication")
+    unblinded_adjudicators = sorted(
+        str(row.message_id) for row in approved.itertuples()
+        if str(getattr(row, "adjudicator_id", "") or "") in annotators_by_message.get(str(row.message_id), [])
+    )
+    if unblinded_adjudicators:
+        raise AnnotationError(
+            f"golden test cannot be frozen: {len(unblinded_adjudicators)} adjudicators also annotated the same message"
+        )
     lookup = {str(row.message_id): row for row in approved.itertuples()}
     output_rows = []
     for row in golden.to_dict("records"):
@@ -1394,6 +1462,8 @@ def freeze_golden_test(
         "path": str(path),
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "human_adjudication_verified": True,
+        "independent_annotators_verified": True,
+        "annotator_file_count": len(annotator_paths),
         "note": "Frozen only after a complete adjudication file; this function does not create labels.",
     }
     (path.parent / "golden_test_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

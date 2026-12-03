@@ -251,6 +251,8 @@ def run_weak_supervision_experiment(
             "model_id": item["model_id"], "backend": item["backend"], "model_version": item["model_version"],
             "n": item["n"], "coverage": item["coverage"], "abstention_rate": item["abstention_rate"],
             "accuracy": item["accuracy"], "macro_f1": item["macro_f1"],
+            "evaluation_status": "weak_label_proxy_not_human_accuracy",
+            "human_accuracy_claimed": False,
             "low_frequency_label_count": item["low_frequency_label_count"],
             "low_frequency_macro_f1": item["low_frequency_macro_f1"],
             "predict_seconds": item["predict_seconds"], "rows_per_second": item["rows_per_second"],
