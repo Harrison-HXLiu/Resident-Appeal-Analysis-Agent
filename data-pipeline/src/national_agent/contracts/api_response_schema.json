@@ -1,0 +1,707 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:phase1:api-response-envelopes:1.1.0",
+  "title": "Phase 1 API响应包络契约",
+  "description": "验证health、cities、quarters、data-release与错误示例；报告和地图分别使用专用契约。",
+  "$defs": {
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "service",
+        "data_status",
+        "data_snapshot_id",
+        "read_only",
+        "checks"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "degraded"
+          ]
+        },
+        "service": {
+          "const": "national-appeal-api"
+        },
+        "data_status": {
+          "enum": [
+            "ready",
+            "unavailable"
+          ]
+        },
+        "data_snapshot_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "read_only": {
+          "const": true
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raw_data_scanned",
+            "llm_called",
+            "precomputed_gold_loaded"
+          ],
+          "properties": {
+            "raw_data_scanned": {
+              "const": false
+            },
+            "llm_called": {
+              "const": false
+            },
+            "precomputed_gold_loaded": {
+              "type": "boolean"
+            }
+          }
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "cities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "generated_at",
+        "data_snapshot_id",
+        "cities"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.1.0"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "data_snapshot_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "cities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mapCity"
+          }
+        }
+      }
+    },
+    "quarters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "data_snapshot_id",
+        "city",
+        "quarters",
+        "include_invalid"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.1.0"
+        },
+        "data_snapshot_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "city": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "admin_code",
+            "city_key",
+            "name",
+            "province",
+            "level",
+            "confirmation"
+          ],
+          "properties": {
+            "admin_code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "city_key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "province": {
+              "type": "string"
+            },
+            "level": {
+              "enum": [
+                "prefecture",
+                "municipality",
+                "county",
+                "district",
+                "other",
+                "unknown"
+              ]
+            },
+            "confirmation": {
+              "enum": [
+                "confirmed",
+                "path_claim",
+                "record_field",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "quarters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "quarter",
+              "report_status",
+              "unavailable_reason",
+              "effective_records",
+              "classified_records",
+              "unclassified_records",
+              "classification_coverage",
+              "classification_status",
+              "comparison_reason",
+              "report_url",
+              "temporal_status",
+              "future_date_records",
+              "max_observed_message_date"
+            ],
+            "properties": {
+              "quarter": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+                  },
+                  {
+                    "const": "unknown_quarter"
+                  }
+                ]
+              },
+              "report_status": {
+                "enum": [
+                  "full",
+                  "descriptive",
+                  "unavailable",
+                  "invalid_current"
+                ]
+              },
+              "unavailable_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "effective_records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "classified_records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unclassified_records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "classification_coverage": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "classification_status": {
+                "enum": [
+                  "not_run",
+                  "weak_labeled",
+                  "pending_review",
+                  "reviewed",
+                  "partial",
+                  "unclassified",
+                  "unknown"
+                ]
+              },
+              "comparison_reason": {
+                "enum": [
+                  "comparable",
+                  "taxonomy_unavailable",
+                  "missing_previous_quarter",
+                  "low_volume",
+                  "not_applicable",
+                  "unknown"
+                ]
+              },
+              "report_url": {
+                "type": "string"
+              },
+              "temporal_status": {
+                "enum": [
+                  "within_cutoff",
+                  "contains_future_date_records",
+                  "after_cutoff",
+                  "unknown_quarter"
+                ]
+              },
+              "future_date_records": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max_observed_message_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "include_invalid": {
+          "type": "boolean"
+        }
+      }
+    },
+    "dataRelease": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "schema_version",
+        "data_snapshot_id",
+        "snapshot_kind",
+        "generated_at",
+        "observation_cutoff",
+        "statistics_version",
+        "taxonomy_version",
+        "taxonomy_status",
+        "classification_model_version",
+        "source_inputs",
+        "read_only",
+        "raw_data_scanned",
+        "llm_called"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.1.0"
+        },
+        "data_snapshot_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "snapshot_kind": {
+          "type": "string"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observation_cutoff": {
+          "type": "object"
+        },
+        "statistics_version": {
+          "type": "string"
+        },
+        "taxonomy_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "taxonomy_status": {
+          "enum": [
+            "candidate",
+            "approved",
+            "unknown"
+          ]
+        },
+        "classification_model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_inputs": {
+          "type": "array"
+        },
+        "read_only": {
+          "const": true
+        },
+        "raw_data_scanned": {
+          "const": false
+        },
+        "llm_called": {
+          "const": false
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "code",
+            "message",
+            "data_snapshot_id"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "city_not_found",
+                "quarter_not_found",
+                "gold_unavailable"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "data_snapshot_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "mapCity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "city_code",
+        "admin_code",
+        "name",
+        "province",
+        "level",
+        "confirmation",
+        "record_count",
+        "earliest_message_date",
+        "latest_message_date",
+        "platform_count",
+        "coverage_status",
+        "report_available",
+        "quality_flags",
+        "city_key",
+        "available_quarters",
+        "observed_quarters",
+        "latest_quarter",
+        "latest_available_report_quarter",
+        "latest_report_status",
+        "latest_report_url",
+        "data_snapshot_id",
+        "classified_records",
+        "unclassified_records",
+        "classification_coverage",
+        "classification_status",
+        "report_status",
+        "unavailable_reason",
+        "unknown_date_records",
+        "source_coverage"
+      ],
+      "properties": {
+        "admin_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "province": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "prefecture",
+            "municipality",
+            "county",
+            "district",
+            "other",
+            "unknown"
+          ]
+        },
+        "confirmation": {
+          "enum": [
+            "confirmed",
+            "path_claim",
+            "record_field",
+            "unknown"
+          ]
+        },
+        "record_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "earliest_message_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_message_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "platform_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage_status": {
+          "enum": [
+            "has_data",
+            "scanned_zero",
+            "not_covered",
+            "unreadable",
+            "unknown_time",
+            "unknown"
+          ]
+        },
+        "report_available": {
+          "type": "boolean"
+        },
+        "report_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quality_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "centroid": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "bounds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "city_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable internal key; city_code in gold/API resolves to this or an official admin_code."
+        },
+        "available_quarters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+          },
+          "uniqueItems": true
+        },
+        "observed_quarters": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+              },
+              {
+                "const": "unknown_quarter"
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+        "latest_quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_available_report_quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latest_report_status": {
+          "enum": [
+            "full",
+            "descriptive",
+            "unavailable",
+            "invalid_current",
+            "unknown"
+          ]
+        },
+        "latest_report_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "data_snapshot_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "classified_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unclassified_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classification_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Proportion in [0,1], never a percentage."
+        },
+        "classification_status": {
+          "enum": [
+            "not_run",
+            "weak_labeled",
+            "pending_review",
+            "reviewed",
+            "partial",
+            "unclassified",
+            "unknown"
+          ]
+        },
+        "report_status": {
+          "enum": [
+            "full",
+            "descriptive",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "unavailable_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unknown_date_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_coverage": {
+          "$ref": "#/$defs/sourceCoverage"
+        },
+        "city_code": {
+          "type": "string",
+          "minLength": 1,
+          "description": "API路径使用的稳定城市键；优先官方admin_code，否则为内部hash键。"
+        }
+      }
+    },
+    "sourceCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "city_identity",
+        "coverage_status",
+        "national_frame_available",
+        "source_file_count",
+        "platform_count",
+        "notes"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "city_identity": {
+          "enum": [
+            "confirmed",
+            "path_claim",
+            "record_field",
+            "unknown"
+          ]
+        },
+        "coverage_status": {
+          "enum": [
+            "confirmed",
+            "partial",
+            "unknown",
+            "insufficient",
+            "not_covered"
+          ]
+        },
+        "national_frame_available": {
+          "type": "boolean"
+        },
+        "source_file_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "description": "Coverage evidence for an aggregate; absence is never interpreted as zero appeals."
+    }
+  }
+}

@@ -1,0 +1,55 @@
+# Local raw/protected data and audit evidence (never commit)
+/data/
+/__MACOSX/
+/_phase0_audit/
+/_phase1_evidence/
+/_phase2_data_evidence/
+/_phase26_quality_closure/
+/warehouse/
+/_upstream/
+
+# Local outputs, caches, scratch
+/outputs/
+/output/
+/runs/
+/tmp/
+migration_regression.xml
+national-agent/
+
+# Real dataset formats kept outside the repository
+/*.parquet
+/*.jsonl
+/*.xlsx
+/*.xls
+/*.db
+/*.sqlite
+/*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Local databases, models, logs, secrets
+*.db-*
+instance/
+uploads/
+logs/
+*.log
+models/
+weights/
+*.bin
+*.safetensors
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,26 @@
+﻿prd_field_or_capability,prd_meaning,phase1_source,rads_output,mapping,rule_id,status,prd_verification
+source_id,source/platform identifier,platform_key/source_id,source_id,direct,RADS-V1-R004,candidate,auxiliary_only
+external_id,platform message identifier,platform_message_id,external_id,direct,RADS-V1-R004,candidate,auxiliary_only
+source_url,original message URL,original_link,source_url,normalized_link,RADS-V1-R004,candidate,auxiliary_only
+province,province,source_province_name,province,source_geography,RADS-V1-R004,candidate,auxiliary_only
+city,city,source_city_name,city,source_geography,RADS-V1-R004,candidate,auxiliary_only
+city_code,city administrative code,official_admin_code,city_code,official_only_not_internal,RADS-V1-R004,candidate,auxiliary_only
+post_date,YYYY-MM-DD message date,message_date,post_date,date32_with_status_precision,RADS-V1-R003,candidate,auxiliary_only
+title,title,title,title + title_masked,L2_raw_L3_masked,RADS-V1-R002,candidate,auxiliary_only
+content,appeal body,body,content + content_masked,L2_raw_L3_masked,RADS-V1-R002,candidate,auxiliary_only
+reply_date,reply date,reply_date,reply_date,date32_nullable,RADS-V1-R003,candidate,auxiliary_only
+reply,reply body,reply_body,reply + reply_masked,L2_raw_L3_masked,RADS-V1-R002,candidate,auxiliary_only
+dept,reply department,department,dept + department_masked,L2_raw_L3_masked,RADS-V1-R002,candidate,auxiliary_only
+ctype_raw,raw category reference,raw_category,ctype_raw,reference_only_not_unified_ctype,RADS-V1-R009,candidate,auxiliary_only
+topic_l1,level1 topic,no approved Phase2 label,topic_l1,null_until_classification,RADS-V1-R009,candidate,auxiliary_only
+topic_l2,level2 topic,no approved Phase2 label,topic_l2,null_until_clustering,RADS-V1-R009,candidate,auxiliary_only
+collected_at,collection timestamp,explicit collected_at only,collected_at,unknown_null_shanghai_to_utc,RADS-V1-R010,candidate,auxiliary_only
+region,province-to-region mapping,source_province_name,region,partial_province_mapping_only,RADS-V1-R004,candidate,auxiliary_only
+embedding,content semantic vector,optional embedding + model metadata,embedding,not_built_by_standard_mapping,RADS-V1-R009,candidate,auxiliary_only
+ctype,complaint/consult/suggestion/help/praise/other,not run,ctype,null_until_model_or_rule,RADS-V1-R009,candidate,auxiliary_only
+response_duration,reply duration,reply_date - post_date,derived_at_aggregation,not_a_core_field,RADS-V1-R003,candidate,not_verified_latest_prd
+rural_urban,urban/rural comparison,not available,not_available,missing_geo_dimension,RADS-V1-R004,candidate,not_verified_latest_prd
+city_tier,city tier,not available,not_available,missing_geo_dimension,RADS-V1-R004,candidate,not_verified_latest_prd
+macro_region,east/central/west/northeast,not available,not_available,missing_geo_dimension,RADS-V1-R004,candidate,not_verified_latest_prd
+consensus_suggestions,high-consensus suggestions,not available,not_available,requires_ctype_and_semantic_grouping,RADS-V1-R009,candidate,not_verified_latest_prd
+reply_quality,perfunctory reply semantics,not available,not_available,requires_labeled_model_and_validation,RADS-V1-R009,candidate,not_verified_latest_prd

@@ -1,0 +1,864 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:phase1:city-quarter-report:1.1.0",
+  "title": "城市季度报告契约（Phase 1）",
+  "description": "复用Phase0候选Schema并增加快照、覆盖、分类、报告门禁与分母字段。描述性报告不得冒充完整语义报告；未分类记录不进入议题占比。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "city",
+    "quarter",
+    "data_coverage",
+    "profile",
+    "top_issues",
+    "city_characteristics",
+    "typical_voices",
+    "quarter_changes",
+    "benchmark",
+    "quality",
+    "generated_at",
+    "disclaimer",
+    "report_period",
+    "observation_cutoff",
+    "data_snapshot_id",
+    "source_coverage",
+    "statistics_version",
+    "taxonomy_version",
+    "taxonomy_status",
+    "classification_model_version",
+    "classification_coverage",
+    "classified_records",
+    "unclassified_records",
+    "classification_status",
+    "report_status",
+    "unavailable_reason",
+    "benchmark_denominator",
+    "comparison_reason",
+    "temporal_status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "city": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "admin_code",
+        "name",
+        "province",
+        "level",
+        "confirmation"
+      ],
+      "properties": {
+        "admin_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "province": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "prefecture",
+            "municipality",
+            "county",
+            "district",
+            "other",
+            "unknown"
+          ]
+        },
+        "confirmation": {
+          "enum": [
+            "confirmed",
+            "path_claim",
+            "record_field",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "quarter": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+        },
+        {
+          "const": "unknown_quarter"
+        }
+      ]
+    },
+    "data_coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period_start",
+        "period_end",
+        "raw_records",
+        "effective_records",
+        "platforms",
+        "coverage_status",
+        "volume_grade",
+        "source_file_count",
+        "platform_count"
+      ],
+      "properties": {
+        "period_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "effective_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platforms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coverage_status": {
+          "enum": [
+            "confirmed",
+            "partial",
+            "unknown",
+            "insufficient"
+          ]
+        },
+        "volume_grade": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "source_file_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_messages",
+        "major_departments"
+      ],
+      "properties": {
+        "total_messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "major_departments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "count",
+              "share"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Proportion in [0,1], never a percentage."
+              }
+            }
+          }
+        }
+      }
+    },
+    "top_issues": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "level",
+          "label_id",
+          "label_name",
+          "count",
+          "share",
+          "label_version",
+          "share_denominator",
+          "taxonomy_version"
+        ],
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "level": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "label_id": {
+            "type": "string"
+          },
+          "label_name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Proportion in [0,1], never a percentage."
+          },
+          "label_version": {
+            "type": "string"
+          },
+          "share_denominator": {
+            "enum": [
+              "classified_records",
+              "effective_records"
+            ]
+          },
+          "taxonomy_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "city_characteristics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label_id",
+          "label_name",
+          "city_share",
+          "baseline_share",
+          "delta_pp",
+          "direction"
+        ],
+        "properties": {
+          "label_id": {
+            "type": "string"
+          },
+          "label_name": {
+            "type": "string"
+          },
+          "city_share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Proportion in [0,1], never a percentage."
+          },
+          "baseline_share": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Proportion in [0,1], never a percentage."
+          },
+          "delta_pp": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "description": "Percentage-point change: (current_share - baseline_share) * 100."
+          },
+          "direction": {
+            "enum": [
+              "higher",
+              "lower",
+              "similar"
+            ]
+          }
+        }
+      }
+    },
+    "typical_voices": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record_id",
+          "masked_text",
+          "selection_reason",
+          "source",
+          "review_status"
+        ],
+        "properties": {
+          "record_id": {
+            "type": "string"
+          },
+          "masked_text": {
+            "type": "string"
+          },
+          "selection_reason": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "review_status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      }
+    },
+    "quarter_changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "previous_quarter",
+        "available",
+        "changes",
+        "current_records",
+        "previous_records",
+        "volume_change",
+        "comparison_scope"
+      ],
+      "properties": {
+        "previous_quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label_id",
+              "label_name",
+              "current_share",
+              "previous_share",
+              "delta_pp",
+              "significance_status"
+            ],
+            "properties": {
+              "label_id": {
+                "type": "string"
+              },
+              "label_name": {
+                "type": "string"
+              },
+              "current_share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Proportion in [0,1], never a percentage."
+              },
+              "previous_share": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Proportion in [0,1], never a percentage."
+              },
+              "delta_pp": {
+                "type": "number",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "significance_status": {
+                "enum": [
+                  "not_tested",
+                  "descriptive_only",
+                  "significant",
+                  "not_significant"
+                ]
+              }
+            }
+          }
+        },
+        "current_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "previous_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "volume_change": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "delta_records",
+            "delta_pct",
+            "reliability"
+          ],
+          "properties": {
+            "delta_records": {
+              "type": "integer"
+            },
+            "delta_pct": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Relative change; null when previous count is zero."
+            },
+            "reliability": {
+              "enum": [
+                "descriptive_only",
+                "unreliable_low_volume",
+                "missing_previous_quarter",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "comparison_scope": {
+          "enum": [
+            "semantic_shares",
+            "record_counts",
+            "none"
+          ]
+        }
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "city_count",
+        "population_representative",
+        "notes"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "sample_city_unweighted",
+            "sample_city_weighted",
+            "population_representative",
+            "unknown"
+          ]
+        },
+        "city_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "population_representative": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Must state sample/population basis and limitations."
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warnings",
+        "missing_label_records",
+        "review_required",
+        "future_date_records",
+        "max_observed_message_date"
+      ],
+      "properties": {
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_label_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "future_date_records": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Current canonical records flagged future_message_date; source values are retained."
+        },
+        "max_observed_message_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Latest source message date including confirmed future-date anomalies."
+        }
+      }
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "report_period": {
+      "$ref": "#/$defs/reportPeriod"
+    },
+    "observation_cutoff": {
+      "$ref": "#/$defs/observationCutoff"
+    },
+    "data_snapshot_id": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Immutable content-addressed snapshot identifier."
+    },
+    "source_coverage": {
+      "$ref": "#/$defs/sourceCoverage"
+    },
+    "statistics_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "taxonomy_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "taxonomy_status": {
+      "enum": [
+        "candidate",
+        "approved",
+        "unknown"
+      ]
+    },
+    "classification_model_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "classification_coverage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Proportion in [0,1], never a percentage."
+    },
+    "classified_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unclassified_records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "classification_status": {
+      "enum": [
+        "not_run",
+        "weak_labeled",
+        "pending_review",
+        "reviewed",
+        "partial",
+        "unclassified",
+        "unknown"
+      ]
+    },
+    "report_status": {
+      "enum": [
+        "full",
+        "descriptive",
+        "unavailable",
+        "invalid_current"
+      ]
+    },
+    "unavailable_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "benchmark_denominator": {
+      "$ref": "#/$defs/benchmarkDenominator"
+    },
+    "comparison_reason": {
+      "enum": [
+        "comparable",
+        "taxonomy_unavailable",
+        "missing_previous_quarter",
+        "low_volume",
+        "not_applicable",
+        "unknown"
+      ]
+    },
+    "temporal_status": {
+      "enum": [
+        "within_cutoff",
+        "contains_future_date_records",
+        "after_cutoff",
+        "unknown_quarter"
+      ],
+      "description": "Explicit temporal quality status; future-dated source records are not presented as current-period data."
+    }
+  },
+  "$defs": {
+    "reportPeriod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quarter",
+        "period_start",
+        "period_end",
+        "time_zone"
+      ],
+      "properties": {
+        "quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "const": "unknown_quarter"
+            }
+          ]
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "time_zone": {
+          "const": "Asia/Shanghai"
+        }
+      },
+      "description": "Canonical calendar-quarter reporting period."
+    },
+    "mapReportPeriod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quarter",
+        "period_start",
+        "period_end",
+        "time_zone"
+      ],
+      "properties": {
+        "quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_start": {
+          "type": "string",
+          "format": "date"
+        },
+        "period_end": {
+          "type": "string",
+          "format": "date"
+        },
+        "time_zone": {
+          "const": "Asia/Shanghai"
+        }
+      },
+      "description": "Map-index observation range; quarter is null because the index spans all quarters."
+    },
+    "observationCutoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "as_of",
+        "precision",
+        "time_zone",
+        "basis"
+      ],
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "precision": {
+          "enum": [
+            "date",
+            "datetime"
+          ]
+        },
+        "time_zone": {
+          "const": "Asia/Shanghai"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "Latest observation represented by the immutable snapshot; not the API request time."
+    },
+    "sourceCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "city_identity",
+        "coverage_status",
+        "national_frame_available",
+        "source_file_count",
+        "platform_count",
+        "notes"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "city_identity": {
+          "enum": [
+            "confirmed",
+            "path_claim",
+            "record_field",
+            "unknown"
+          ]
+        },
+        "coverage_status": {
+          "enum": [
+            "confirmed",
+            "partial",
+            "unknown",
+            "insufficient",
+            "not_covered"
+          ]
+        },
+        "national_frame_available": {
+          "type": "boolean"
+        },
+        "source_file_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "description": "Coverage evidence for an aggregate; absence is never interpreted as zero appeals."
+    },
+    "benchmarkDenominator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "count",
+        "inclusion",
+        "population_weighted",
+        "notes"
+      ],
+      "properties": {
+        "unit": {
+          "const": "cities"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inclusion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "population_weighted": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "description": "Explicit denominator for the cross-city benchmark."
+    }
+  }
+}

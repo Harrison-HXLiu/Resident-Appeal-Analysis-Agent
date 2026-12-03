@@ -1,0 +1,715 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:phase1:standard-message:1.1.0",
+  "title": "全国居民留言统一消息契约（Phase 1）",
+  "description": "复用Phase0候选Schema；原始值、标准化值、分类和质量证据分层保存。新增快照/报告期/覆盖与分类状态，拒识单列且不进入议题占比。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "source",
+    "platform",
+    "admin",
+    "message_time",
+    "content",
+    "identifiers",
+    "dedupe",
+    "classification",
+    "quality",
+    "ingest",
+    "data_snapshot_id",
+    "report_period",
+    "observation_cutoff",
+    "source_coverage",
+    "statistics_version",
+    "taxonomy_version",
+    "classification_model_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 16,
+      "description": "稳定ID；由source+platform+强键或原始行哈希生成"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "file_path",
+        "sheet_or_line",
+        "row_no",
+        "file_sha256",
+        "source_role"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "file_path": {
+          "type": "string"
+        },
+        "sheet_or_line": {
+          "type": "string"
+        },
+        "row_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_role": {
+          "enum": [
+            "summary_dataset",
+            "crawler_data",
+            "jsonl_primary",
+            "jsonl_checkpoint",
+            "jsonl_backup",
+            "standalone"
+          ]
+        },
+        "raw_extension": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "name",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "inferred",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "admin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "province",
+        "city",
+        "district",
+        "level",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "province": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "name"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "city": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "name"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "district": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "name"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "province",
+            "prefecture",
+            "municipality",
+            "county",
+            "district",
+            "town",
+            "other",
+            "unknown"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "path_claim",
+            "record_field",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "message_time": {
+      "$ref": "#/$defs/timeField"
+    },
+    "reply_time": {
+      "$ref": "#/$defs/timeField"
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "body",
+        "reply_body",
+        "language"
+      ],
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reply_body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "enum": [
+            "zh",
+            "mixed",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "reply_department": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw",
+        "normalized"
+      ],
+      "properties": {
+        "raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalized": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "identifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "platform_message_id",
+        "original_url",
+        "canonical_url"
+      ],
+      "properties": {
+        "platform_message_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "original_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "canonical_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "dedupe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_hash",
+        "strong_key_type",
+        "strong_key",
+        "duplicate_group_id",
+        "version_no",
+        "supersedes_record_id"
+      ],
+      "properties": {
+        "raw_hash": {
+          "type": "string"
+        },
+        "strong_key_type": {
+          "enum": [
+            "link",
+            "platform_id",
+            "raw"
+          ]
+        },
+        "strong_key": {
+          "type": "string"
+        },
+        "duplicate_group_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supersedes_record_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label_version",
+        "model_version",
+        "results",
+        "rejected",
+        "review_status",
+        "taxonomy_version",
+        "taxonomy_status",
+        "classification_model_version",
+        "classification_status",
+        "classification_coverage",
+        "classified_records",
+        "unclassified_records"
+      ],
+      "properties": {
+        "label_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "level",
+              "label_id",
+              "label_name",
+              "score",
+              "threshold_met"
+            ],
+            "properties": {
+              "level": {
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "label_id": {
+                "type": "string"
+              },
+              "label_name": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "threshold_met": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "rejected": {
+          "type": "boolean"
+        },
+        "reject_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "review_status": {
+          "enum": [
+            "not_run",
+            "pending",
+            "accepted",
+            "rejected",
+            "needs_review"
+          ]
+        },
+        "taxonomy_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "taxonomy_status": {
+          "enum": [
+            "candidate",
+            "approved",
+            "unknown"
+          ]
+        },
+        "classification_model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "classification_status": {
+          "enum": [
+            "not_run",
+            "unclassified",
+            "weak_labeled",
+            "pending_review",
+            "reviewed",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "classification_coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "1 only when this message has an accepted non-rejected label; otherwise 0."
+        },
+        "classified_records": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "unclassified_records": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flags",
+        "pii_detected",
+        "masking_required"
+      ],
+      "properties": {
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pii_detected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "masking_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ingest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pipeline_version",
+        "batch_id",
+        "processed_at"
+      ],
+      "properties": {
+        "pipeline_version": {
+          "type": "string"
+        },
+        "batch_id": {
+          "type": "string"
+        },
+        "processed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "data_snapshot_id": {
+      "type": "string",
+      "minLength": 8
+    },
+    "report_period": {
+      "$ref": "#/$defs/messageReportPeriod"
+    },
+    "observation_cutoff": {
+      "$ref": "#/$defs/observationCutoff"
+    },
+    "source_coverage": {
+      "$ref": "#/$defs/messageSourceCoverage"
+    },
+    "statistics_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "taxonomy_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "classification_model_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {
+    "timeField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw",
+        "parsed",
+        "precision",
+        "status"
+      ],
+      "properties": {
+        "raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parsed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "precision": {
+          "enum": [
+            "date",
+            "datetime",
+            "unknown"
+          ]
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "missing",
+            "invalid",
+            "ambiguous"
+          ]
+        }
+      }
+    },
+    "messageReportPeriod": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quarter",
+        "period_start",
+        "period_end",
+        "time_zone"
+      ],
+      "properties": {
+        "quarter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?!0000-)\\d{4}-Q[1-4]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "time_zone": {
+          "const": "Asia/Shanghai"
+        }
+      }
+    },
+    "observationCutoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "as_of",
+        "precision",
+        "time_zone",
+        "basis"
+      ],
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "precision": {
+          "enum": [
+            "date",
+            "datetime"
+          ]
+        },
+        "time_zone": {
+          "const": "Asia/Shanghai"
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "Latest observation represented by the immutable snapshot; not the API request time."
+    },
+    "messageSourceCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "coverage_status",
+        "notes"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coverage_status": {
+          "enum": [
+            "confirmed",
+            "partial",
+            "unknown",
+            "insufficient",
+            "not_covered"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "pipeline_version": "phase1-v0.5",
+  "mapping_version": "mapping-v0.2",
+  "reader_semantics_version": "xlsx-duplicate-header-first-nonempty-v1",
+  "link_semantics_version": "tracking-param-filter-stable-identity-v1",
+  "taxonomy_version": "phase1-candidate-0.1.0",
+  "batch_size": 5000,
+  "parquet_compression": "zstd",
+  "audit_date": "2026-12-01",
+  "unknown_city_code": "unknown",
+  "unknown_city_name": "unknown",
+  "unknown_platform_key": "unknown",
+  "null_tokens": ["", "null", "none", "nan", "n/a", "na", "undefined", "--", "—"],
+  "source_priority": {
+    "jsonl_primary": 10,
+    "jsonl_checkpoint": 20,
+    "crawler_data": 30,
+    "summary_dataset": 40,
+    "standalone": 50,
+    "jsonl_backup": 60
+  },
+  "dedupe": {
+    "identity_precedence": ["original_link", "platform_message_id", "source_raw_hash"],
+    "candidate_content_group_policy": "content_hash groups are cross-file review candidates only and never define identity or trigger automatic merges",
+    "content_fields": ["title", "body", "reply_body", "department", "message_date", "reply_date", "raw_category"],
+    "keep_all_observations": true,
+    "version_order": "source_rank DESC, source_file_id ASC, source_order ASC",
+    "source_priority_semantics": "lower registry rank is higher priority; higher priority becomes the current version. Same-rank files use stable source_file_id order. This is deterministic source precedence, not temporal latest.",
+    "sqlite_cache_mb": 256,
+    "sqlite_batch_size": 50000
+  },
+  "sample": {
+    "xlsx_files": 2,
+    "jsonl_files": 2,
+    "max_records_per_file": 500
+  },
+  "paths": {
+    "bronze": "warehouse/bronze",
+    "silver": "warehouse/silver/messages",
+    "enriched": "warehouse/enriched/messages",
+    "gold_city_quarter": "warehouse/gold/city_quarter",
+    "gold_map_index": "warehouse/gold/map_index",
+    "releases": "warehouse/releases",
+    "manifests": "warehouse/manifests",
+    "evidence": "_phase1_evidence/pipeline"
+  }
+}
