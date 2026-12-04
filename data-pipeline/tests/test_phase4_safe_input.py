@@ -94,3 +94,11 @@ def test_registry_loader_reads_ids_and_ignores_blank(tmp_path: Path) -> None:
     ids = load_quarantine_registry(path)
     assert ids == frozenset({"msg_x", "msg_y"})
     assert load_quarantine_registry(tmp_path / "missing.jsonl") == frozenset()
+
+
+def test_registry_loader_accepts_json_id_array(tmp_path: Path) -> None:
+    path = tmp_path / "quarantine_ids.json"
+    path.write_text(json.dumps(["msg_a", "msg_b"]) + "\n", encoding="utf-8")
+    assert load_quarantine_registry(path) == frozenset({"msg_a", "msg_b"})
+    path.write_text("[]\n", encoding="utf-8")
+    assert load_quarantine_registry(path) == frozenset()

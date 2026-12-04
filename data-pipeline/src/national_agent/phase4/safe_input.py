@@ -148,20 +148,39 @@ def build_safe_model_input(
 
 
 def load_quarantine_registry(path: str | Path) -> frozenset[str]:
-    """Load message ids that must never enter external model input."""
+    """Load message ids that must never enter external model input.
+
+    Accepts the registry product's JSON id array, a JSONL stream of
+    ``{"message_id": ...}`` objects, or a single object.
+    """
     registry_path = Path(path)
     if not registry_path.exists():
         return frozenset()
+    text = registry_path.read_text(encoding="utf-8").strip()
+    if not text:
+        return frozenset()
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        payload = None
+    if isinstance(payload, list):
+        return frozenset(
+            str(item) if isinstance(item, str) else str(item["message_id"])
+            for item in payload
+            if (isinstance(item, str) and item) or (isinstance(item, Mapping) and item.get("message_id"))
+        )
+    if isinstance(payload, Mapping):
+        message_id = payload.get("message_id")
+        return frozenset([str(message_id)]) if message_id else frozenset()
     ids: set[str] = set()
-    with registry_path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            payload = json.loads(line)
-            message_id = payload.get("message_id")
-            if message_id:
-                ids.add(str(message_id))
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        entry = json.loads(line)
+        message_id = entry.get("message_id") if isinstance(entry, Mapping) else None
+        if message_id:
+            ids.add(str(message_id))
     return frozenset(ids)
 
 
