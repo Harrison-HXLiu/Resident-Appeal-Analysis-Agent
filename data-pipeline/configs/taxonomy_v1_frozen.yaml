@@ -1,0 +1,821 @@
+schema_version: '2.0'
+taxonomy_version: phase4-taxonomy-1.0.0
+taxonomy_status: frozen
+effective_date: '2026-12-04'
+owner: phase4-semantic-intelligence
+language: zh-CN
+research_sample:
+  rows: 77801
+  cities: 298
+  embedding_model: BAAI/bge-base-zh-v1.5
+  clusters: 80
+  selection: crc32 stratified national sample, privacy-gated
+freeze_policy:
+  client_candidates_retained: 115
+  data_research_additions: 11
+  l2_total: 126
+  rules:
+  - 全部 115 项甲方候选二级议题保留，不删除
+  - BGE 聚类证据 >= 300 样本且甲方清单缺失的议题，冻结为 data_research 新增项
+  - 新增项名称与归属见 DECISIONS 表（tools/taxonomy_freeze.py）
+labels:
+- label_id: c01_housing
+  name: 住房
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_name: 商品房买卖与交付
+    source: client
+    evidence_rows: 1363
+    evidence_clusters:
+    - 79
+    l2_id: c01s01
+  - l2_name: 物业服务
+    source: client
+    evidence_rows: 1076
+    evidence_clusters:
+    - 62
+    l2_id: c01s02
+  - l2_name: 业主维权
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c01s03
+  - l2_name: 房屋质量
+    source: client
+    evidence_rows: 1751
+    evidence_clusters:
+    - 2
+    l2_id: c01s04
+  - l2_name: 产权办理
+    source: client
+    evidence_rows: 1045
+    evidence_clusters:
+    - 35
+    l2_id: c01s05
+  - l2_name: 维修基金
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c01s06
+  - l2_name: 住房租赁
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c01s07
+  - l2_name: 公积金
+    source: client
+    evidence_rows: 2550
+    evidence_clusters:
+    - 12
+    - 17
+    - 78
+    l2_id: c01s08
+- label_id: c02_urban_planning_construction_renewal
+  name: 城市规划建设与更新
+  level: 1
+  l2_count: 6
+  secondary:
+  - l2_name: 城市规划
+    source: client
+    evidence_rows: 2088
+    evidence_clusters:
+    - 15
+    - 19
+    l2_id: c02s01
+  - l2_name: 片区开发
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c02s02
+  - l2_name: 棚改动迁
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c02s03
+  - l2_name: 征收拆迁安置
+    source: client
+    evidence_rows: 1744
+    evidence_clusters:
+    - 14
+    l2_id: c02s04
+  - l2_name: 道路桥梁修建
+    source: client
+    evidence_rows: 2475
+    evidence_clusters:
+    - 38
+    - 50
+    l2_id: c02s05
+  - l2_name: 工程建设管理
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c02s06
+- label_id: c03_urban_management
+  name: 城市管理
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_name: 市容市貌
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c03s01
+  - l2_name: 占道经营
+    source: client
+    evidence_rows: 1175
+    evidence_clusters:
+    - 18
+    l2_id: c03s02
+  - l2_name: 流动摊贩
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c03s03
+  - l2_name: 违章建筑
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c03s04
+  - l2_name: 垃圾清运与分类
+    source: client
+    evidence_rows: 958
+    evidence_clusters:
+    - 5
+    l2_id: c03s05
+  - l2_name: 乱堆乱放
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c03s06
+  - l2_name: 不文明行为(养犬/广场舞)
+    source: client
+    evidence_rows: 482
+    evidence_clusters:
+    - 64
+    l2_id: c03s07
+  - l2_name: 市政设施维护（路灯/井盖）
+    source: data_research
+    evidence_rows: 2186
+    evidence_clusters:
+    - 30
+    - 58
+    l2_id: c03s08
+- label_id: c04_public_utilities
+  name: 公用事业
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_name: 供暖
+    source: client
+    evidence_rows: 798
+    evidence_clusters:
+    - 32
+    l2_id: c04s01
+  - l2_name: 供水/停水
+    source: client
+    evidence_rows: 1616
+    evidence_clusters:
+    - 54
+    l2_id: c04s02
+  - l2_name: 供电
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c04s03
+  - l2_name: 燃气
+    source: client
+    evidence_rows: 630
+    evidence_clusters:
+    - 33
+    l2_id: c04s04
+  - l2_name: 排水/下水道
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c04s05
+  - l2_name: 通信网络(宽带/话费/信号)
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c04s06
+  - l2_name: 公用事业收费
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c04s07
+  - l2_name: 充电设施安装
+    source: data_research
+    evidence_rows: 508
+    evidence_clusters:
+    - 59
+    l2_id: c04s08
+- label_id: c05_transport
+  name: 交通出行
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_name: 公交地铁
+    source: client
+    evidence_rows: 2078
+    evidence_clusters:
+    - 8
+    - 70
+    l2_id: c05s01
+  - l2_name: 道路通行/拥堵
+    source: client
+    evidence_rows: 2655
+    evidence_clusters:
+    - 42
+    - 49
+    l2_id: c05s02
+  - l2_name: 停车难
+    source: client
+    evidence_rows: 1023
+    evidence_clusters:
+    - 4
+    l2_id: c05s03
+  - l2_name: 交通信号
+    source: client
+    evidence_rows: 1273
+    evidence_clusters:
+    - 26
+    l2_id: c05s04
+  - l2_name: 驾照车辆管理
+    source: client
+    evidence_rows: 1427
+    evidence_clusters:
+    - 0
+    - 39
+    l2_id: c05s05
+  - l2_name: 共享单车
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c05s06
+  - l2_name: 客运班线
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c05s07
+- label_id: c06_education
+  name: 教育
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_name: 学区入学/招生
+    source: client
+    evidence_rows: 1519
+    evidence_clusters:
+    - 60
+    l2_id: c06s01
+  - l2_name: 义务教育
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c06s02
+  - l2_name: 幼儿园/学前
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c06s03
+  - l2_name: 校外培训
+    source: client
+    evidence_rows: 1228
+    evidence_clusters:
+    - 20
+    l2_id: c06s04
+  - l2_name: 校园安全
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c06s05
+  - l2_name: 教师师德
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c06s06
+  - l2_name: 教育收费
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c06s07
+  - l2_name: 毕业生档案
+    source: client
+    evidence_rows: 763
+    evidence_clusters:
+    - 56
+    l2_id: c06s08
+- label_id: c07_healthcare
+  name: 医疗
+  level: 1
+  l2_count: 6
+  secondary:
+  - l2_name: 就医/挂号
+    source: client
+    evidence_rows: 363
+    evidence_clusters:
+    - 45
+    l2_id: c07s01
+  - l2_name: 医患纠纷
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c07s02
+  - l2_name: 药品安全
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c07s03
+  - l2_name: 医院服务
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c07s04
+  - l2_name: 医疗费用
+    source: client
+    evidence_rows: 1152
+    evidence_clusters:
+    - 40
+    l2_id: c07s05
+  - l2_name: 公共卫生
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c07s06
+- label_id: c08_social_security_assistance
+  name: 社会保障与社会救助
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_name: 养老保险
+    source: client
+    evidence_rows: 1685
+    evidence_clusters:
+    - 24
+    - 27
+    l2_id: c08s01
+  - l2_name: 医疗保险(参保缴费)
+    source: client
+    evidence_rows: 722
+    evidence_clusters:
+    - 47
+    l2_id: c08s02
+  - l2_name: 社保缴纳/补缴/转移
+    source: client
+    evidence_rows: 558
+    evidence_clusters:
+    - 69
+    l2_id: c08s03
+  - l2_name: 低保/特困救助
+    source: client
+    evidence_rows: 919
+    evidence_clusters:
+    - 3
+    l2_id: c08s04
+  - l2_name: 残疾人/优抚
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c08s05
+  - l2_name: 临时救助
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c08s06
+  - l2_name: 生育保险待遇
+    source: data_research
+    evidence_rows: 814
+    evidence_clusters:
+    - 46
+    l2_id: c08s07
+- label_id: c09_labor_employment_income
+  name: 劳动就业收入
+  level: 1
+  l2_count: 12
+  secondary:
+  - l2_name: 欠薪/讨薪
+    source: client
+    evidence_rows: 1246
+    evidence_clusters:
+    - 31
+    l2_id: c09s01
+  - l2_name: 劳动合同
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c09s02
+  - l2_name: 加班工时
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c09s03
+  - l2_name: 招聘考试
+    source: client
+    evidence_rows: 2077
+    evidence_clusters:
+    - 29
+    - 53
+    l2_id: c09s04
+  - l2_name: 失业
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c09s05
+  - l2_name: 劳动争议
+    source: client
+    evidence_rows: 1143
+    evidence_clusters:
+    - 1
+    - 51
+    l2_id: c09s06
+  - l2_name: 职业资格
+    source: client
+    evidence_rows: 1378
+    evidence_clusters:
+    - 13
+    - 67
+    l2_id: c09s07
+  - l2_name: 个税
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c09s08
+  - l2_name: 就业创业扶持
+    source: data_research
+    evidence_rows: 451
+    evidence_clusters:
+    - 37
+    l2_id: c09s09
+  - l2_name: 职称评审
+    source: data_research
+    evidence_rows: 734
+    evidence_clusters:
+    - 57
+    l2_id: c09s10
+  - l2_name: 职业技能培训
+    source: data_research
+    evidence_rows: 674
+    evidence_clusters:
+    - 72
+    l2_id: c09s11
+  - l2_name: 人才引进
+    source: data_research
+    evidence_rows: 528
+    evidence_clusters:
+    - 74
+    l2_id: c09s12
+- label_id: c10_environmental_pollution
+  name: 环境污染
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_name: 噪音扰民
+    source: client
+    evidence_rows: 2048
+    evidence_clusters:
+    - 22
+    l2_id: c10s01
+  - l2_name: 餐饮油烟
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c10s02
+  - l2_name: 废气/大气污染
+    source: client
+    evidence_rows: 967
+    evidence_clusters:
+    - 10
+    l2_id: c10s03
+  - l2_name: 水污染
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c10s04
+  - l2_name: 土壤污染
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c10s05
+  - l2_name: 异味
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c10s06
+  - l2_name: 扬尘
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c10s07
+- label_id: c11_public_safety
+  name: 公共安全
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_name: 社会治安
+    source: client
+    evidence_rows: 1197
+    evidence_clusters:
+    - 71
+    l2_id: c11s01
+  - l2_name: 消防安全
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c11s02
+  - l2_name: 食品药品安全
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c11s03
+  - l2_name: 诈骗
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c11s04
+  - l2_name: 社会秩序
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c11s05
+  - l2_name: 应急防疫
+    source: client
+    evidence_rows: 1212
+    evidence_clusters:
+    - 25
+    l2_id: c11s06
+  - l2_name: 安全生产
+    source: client
+    evidence_rows: 1649
+    evidence_clusters:
+    - 65
+    l2_id: c11s07
+- label_id: c12_market_regulation_consumer
+  name: 市场监管与消费维权
+  level: 1
+  l2_count: 9
+  secondary:
+  - l2_name: 消费投诉
+    source: client
+    evidence_rows: 1962
+    evidence_clusters:
+    - 55
+    - 77
+    l2_id: c12s01
+  - l2_name: 预付式消费/商家跑路
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c12s02
+  - l2_name: 虚假宣传
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c12s03
+  - l2_name: 产品质量
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c12s04
+  - l2_name: 企业经营
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c12s05
+  - l2_name: 营业执照
+    source: client
+    evidence_rows: 1062
+    evidence_clusters:
+    - 48
+    l2_id: c12s06
+  - l2_name: 招商
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c12s07
+  - l2_name: 价格与收费监管
+    source: client
+    evidence_rows: 679
+    evidence_clusters:
+    - 41
+    l2_id: c12s08
+  - l2_name: 消费补贴(以旧换新)
+    source: data_research
+    evidence_rows: 764
+    evidence_clusters:
+    - 76
+    l2_id: c12s09
+- label_id: c13_finance
+  name: 金融理财
+  level: 1
+  l2_count: 6
+  secondary:
+  - l2_name: 网贷/网络借贷纠纷
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s01
+  - l2_name: 非法集资/理财骗局
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s02
+  - l2_name: 银行服务与收费
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s03
+  - l2_name: 征信问题
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s04
+  - l2_name: 保险纠纷
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s05
+  - l2_name: 民间借贷
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c13s06
+- label_id: c14_culture_sports_tourism
+  name: 文体旅游
+  level: 1
+  l2_count: 5
+  secondary:
+  - l2_name: 景区/旅游服务
+    source: client
+    evidence_rows: 1212
+    evidence_clusters:
+    - 61
+    l2_id: c14s01
+  - l2_name: 文体设施
+    source: client
+    evidence_rows: 774
+    evidence_clusters:
+    - 16
+    l2_id: c14s02
+  - l2_name: 文化活动
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c14s03
+  - l2_name: 公园
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c14s04
+  - l2_name: 大型演出活动审批
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c14s05
+- label_id: c15_agriculture_rural
+  name: 农业农村
+  level: 1
+  l2_count: 5
+  secondary:
+  - l2_name: 土地承包/流转
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c15s01
+  - l2_name: 宅基地纠纷
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c15s02
+  - l2_name: 惠农补贴
+    source: client
+    evidence_rows: 894
+    evidence_clusters:
+    - 34
+    l2_id: c15s03
+  - l2_name: 农村基础设施(村路/饮水)
+    source: client
+    evidence_rows: 1343
+    evidence_clusters:
+    - 43
+    l2_id: c15s04
+  - l2_name: 农村人居环境
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c15s05
+- label_id: c16_civil_affairs
+  name: 民政与社会事务
+  level: 1
+  l2_count: 4
+  secondary:
+  - l2_name: 婚姻登记
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c16s01
+  - l2_name: 殡葬服务
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c16s02
+  - l2_name: 社会组织
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c16s03
+  - l2_name: 社区养老服务
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c16s04
+- label_id: c17_government_services
+  name: 政务服务
+  level: 1
+  l2_count: 10
+  secondary:
+  - l2_name: 政策咨询
+    source: client
+    evidence_rows: 841
+    evidence_clusters:
+    - 52
+    l2_id: c17s01
+  - l2_name: 办事流程
+    source: client
+    evidence_rows: 836
+    evidence_clusters:
+    - 73
+    l2_id: c17s02
+  - l2_name: 证照办理
+    source: client
+    evidence_rows: 1984
+    evidence_clusters:
+    - 21
+    - 63
+    l2_id: c17s03
+  - l2_name: 户籍户政
+    source: client
+    evidence_rows: 1689
+    evidence_clusters:
+    - 6
+    - 36
+    l2_id: c17s04
+  - l2_name: 政府信息公开
+    source: client
+    evidence_rows: 1845
+    evidence_clusters:
+    - 11
+    - 68
+    - 75
+    l2_id: c17s05
+  - l2_name: 行政效率
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c17s06
+  - l2_name: 行政不作为/执法争议
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c17s07
+  - l2_name: 税务(契税/各类规费，不含个税)
+    source: client
+    evidence_rows: 796
+    evidence_clusters:
+    - 28
+    l2_id: c17s08
+  - l2_name: 表扬感谢
+    source: data_research
+    evidence_rows: 1059
+    evidence_clusters:
+    - 44
+    l2_id: c17s09
+  - l2_name: 政务网站服务
+    source: data_research
+    evidence_rows: 1021
+    evidence_clusters:
+    - 66
+    l2_id: c17s10
+- label_id: c18_other_comprehensive
+  name: 其他/综合
+  level: 1
+  l2_count: 3
+  secondary:
+  - l2_name: 跨领域综合事项
+    source: client
+    evidence_rows: 0
+    evidence_clusters: []
+    l2_id: c18s01
+  - l2_name: 其他明确事项
+    source: client
+    evidence_rows: 915
+    evidence_clusters:
+    - 23
+    l2_id: c18s02
+  - l2_name: 平台表单噪声
+    source: data_research
+    evidence_rows: 2197
+    evidence_clusters:
+    - 7
+    - 9
+    l2_id: c18s03
