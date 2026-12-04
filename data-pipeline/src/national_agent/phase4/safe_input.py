@@ -29,6 +29,7 @@ PRIVACY_VERSION = "phase2-privacy-v0.2.2-candidate"
 PURPOSE_FIELDS: dict[str, tuple[str, ...]] = {
     "llm_annotation": ("title", "content"),
     "embedding": ("title", "content"),
+    "classification": ("title", "content"),
     "manual_review": ("title", "content"),
     "case_display": ("title", "content"),
     "report_text": ("title", "content"),

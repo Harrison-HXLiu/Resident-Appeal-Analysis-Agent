@@ -62,6 +62,14 @@ def test_unknown_purpose_and_field_rejected() -> None:
         build_safe_model_input("msg_5", row, "llm_annotation", requested_fields=["reply_subject"])
 
 
+def test_classification_purpose_accepted() -> None:
+    row = _row(title_masked="路灯不亮", content_masked="请维修")
+    result = build_safe_model_input("msg_cls", row, "classification")
+    assert result.status == STATUS_OK
+    assert result.usable
+    assert result.text == "路灯不亮\n请维修"
+
+
 def test_flagged_result_never_contains_text() -> None:
     row = _row(title_masked="身份证号码110101199001011234请核验")
     result = build_safe_model_input("msg_6", row, "llm_annotation")
