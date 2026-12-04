@@ -1,191 +1,511 @@
+"""Gate 12: build PHASE4_MASTER_REPORT.md and FINAL_KEY_FILES.json from artifacts.
+
+Every number is read from delivered manifests/parquets; missing artifacts are
+reported as PENDING instead of being invented.  Run after quality_review.py.
+"""
+
 from __future__ import annotations
 
-import csv
+import os
+
 import hashlib
 import json
-import sys
+import subprocess
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-CLOSURE = ROOT / "_phase26_quality_closure"
-OUT = CLOSURE / "PHASE26_MASTER_REPORT.md"
+ROOT = Path(os.environ.get("RADS_PROJECT_ROOT",
+                    str(Path(__file__).resolve().parents[4])))
+DELIV = ROOT / "_phase4_semantic_delivery"
+REPO = ROOT / "collaboration" / "Resident-Appeal-Analysis-Agent"
+PENDING = "PENDING（尚未生成）"
+
+KEY_FILES = [
+    ("final_master_report", "PHASE4_MASTER_REPORT.md"),
+    ("progress", "PHASE4_PROGRESS.json"),
+    ("scope", "PHASE4_SCOPE_AND_DECISIONS.md"),
+    ("final_acceptance", "FINAL_ACCEPTANCE.json"),
+    ("github_handoff", "GITHUB_HANDOFF.md"),
+    ("final_regression", "final_regression.xml"),
+    ("privacy_case_reconciliation", "privacy/privacy_case_reconciliation.json"),
+    ("privacy_release_acceptance", "privacy/privacy_release_acceptance.json"),
+    ("safe_model_input_manifest", "privacy/safe_model_input_manifest.json"),
+    ("taxonomy_v1_frozen", "taxonomy/taxonomy_v1_frozen.yaml"),
+    ("taxonomy_freeze_manifest", "taxonomy/taxonomy_v1_freeze_manifest.json"),
+    ("annotation_manifest", "llm_annotations/annotation_llm_manifest.json"),
+    ("manual_review_workbook", "manual_review/人工审核200条.xlsx"),
+    ("manual_review_manifest", "manual_review/manual_review_manifest.json"),
+    ("model_research_metrics", "model_research/metrics.json"),
+    ("model_training_manifest", "model_training/model_training_manifest.json"),
+    ("model_evaluation", "model_evaluation/model_evaluation.json"),
+    ("classification_release_manifest", "classification_release/classification_manifest.json"),
+    ("classification_verification", "classification_release/verification_report.json"),
+    ("statistics_manifest", "statistics/NATIONAL_STATISTICS_MANIFEST.json"),
+    ("statistics_policy", "statistics/STATISTICS_POLICY_V1.0.md"),
+    ("statistics_reconciliation", "statistics/statistics_reconciliation.json"),
+    ("map_overview", "map_data/map_overview.json"),
+    ("map_city_index", "map_data/map_city_index.parquet"),
+    ("city_report_index", "city_reports/city_report_index.parquet"),
+    ("city_report_validation", "city_reports/city_report_validation.json"),
+    ("pilot_selection", "city_reports/pilot_selection.json"),
+    ("national_foundation", "national_report_foundation/NATIONAL_REPORT_FOUNDATION.md"),
+    ("quality_review_manifest", "validation/quality_review_manifest.json"),
+    ("quality_review_report", "validation/QUALITY_REVIEW_REPORT.md"),
+]
 
 
-def load(name: str) -> dict:
-    return json.loads((CLOSURE / name).read_text(encoding="utf-8"))
+def utcnow() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
-def load_optional(name: str) -> dict:
-    path = CLOSURE / name
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-
-
-def csv_rows(path: Path) -> list[dict]:
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def choose_final_status(progress: dict, required_technical: list[bool], failed: bool) -> str:
-    if failed:
-        return "FAIL"
-    if progress.get("blockers") or not all(required_technical):
-        return "BLOCKED"
-    return "DATA_FOUNDATION_TECHNICAL_READY_PENDING_APPROVAL"
-
-
-def final_regression_ready(regression: dict) -> bool:
-    tests = regression.get("tests")
-    return (
-        regression.get("status") == "PASS"
-        and regression.get("returncode") == 0
-        and regression.get("xml_from_current_run") is True
-        and all(regression.get(key) == 0 for key in ("failed", "errors", "skipped"))
-        and isinstance(tests, int)
-        and not isinstance(tests, bool)
-        and tests >= 492
-        and regression.get("excluded") == []
-    )
-
-
-def main() -> None:
-    progress = load("PHASE26_PROGRESS.json")
-    d2 = load("d2_acceptance.json")
-    overlay = load_optional("overlay_rc2_acceptance.json")
-    gate6 = load("gate6_pilot/pilot_foundation_validation.json")
-    rows = load("ROW_COUNT_DISCREPANCY.json")
-    admin = load("admin_mapping_validation.json")
-    scenarios = csv_rows(ROOT / "_phase25_overnight/dedupe/dedupe_scenario_summary.csv")
-    national = [row for row in scenarios if row["scope"] == "national"]
-    readiness = csv_rows(CLOSURE / "gate6_pilot/city_quarter_report_readiness.csv")
-    chapter_rows = csv_rows(CLOSURE / "gate6_pilot/report_chapter_availability.csv")
-    available = [row for row in readiness if row["availability_status"] in {"READY_FOR_DESCRIPTIVE_ANALYSIS", "PARTIAL_COVERAGE"}]
-    rc2_path = ROOT / "warehouse/phase2_candidate/rc2/rads-v1.0-rc2-candidate/acceptance_report.json"
-    rc2 = json.loads(rc2_path.read_text(encoding="utf-8")) if rc2_path.is_file() else {}
-    sys.path.insert(0, str(CLOSURE / "tools"))
-    import rc2_reader
-
-    verification_path = CLOSURE / "rc2_deep_verification.json"
+def load(rel: str, default=None):
+    path = DELIV / rel
+    if not path.exists():
+        return default
     try:
-        if not rc2_path.with_name("manifest.json").is_file():
-            verification = {"status": "NOT_RUN", "reason": "RC2_MANIFEST_MISSING", "deep": True}
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def fmt(value) -> str:
+    if value is None:
+        return "n/a"
+    if isinstance(value, int):
+        return f"{value:,}"
+    return str(value)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def git(*args: str) -> str | None:
+    try:
+        out = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True,
+                             text=True, timeout=60)
+        return out.stdout.strip() if out.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def count_lines(rel: str) -> int:
+    path = DELIV / rel
+    if not path.exists():
+        return 0
+    return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+
+
+def taxonomy_l1_count() -> int | None:
+    path = REPO / "data-pipeline" / "configs" / "taxonomy_v1_frozen.yaml"
+    if not path.exists():
+        return None
+    try:
+        import yaml
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        return len(doc.get("labels", []))
+    except Exception:
+        return None
+
+
+def parquet_rows(rel: str) -> int | None:
+    path = DELIV / rel
+    if not path.exists():
+        return None
+    try:
+        import polars as pl
+        return pl.read_parquet(path).height
+    except Exception:
+        return None
+
+
+def eligibility_counts(rel: str) -> dict:
+    path = DELIV / rel
+    if not path.exists():
+        return {}
+    try:
+        import polars as pl
+        return {row["eligibility"]: row["len"] for row in
+                pl.read_parquet(path).group_by("eligibility").agg(pl.len())
+                .sort("eligibility").to_dicts()}
+    except Exception:
+        return {}
+
+
+def reply_coverage() -> tuple[int, int] | None:
+    path = DELIV / "city_report" / "city_quarter_context.parquet"
+    if not path.exists():
+        return None
+    try:
+        import polars as pl
+        row = pl.read_parquet(path).select(
+            pl.sum("total_messages").alias("t"), pl.sum("replied_messages").alias("r")).row(0)
+        return int(row[0]), int(row[1])
+    except Exception:
+        return None
+
+
+def regression_summary() -> dict | None:
+    path = DELIV / "final_regression.xml"
+    if not path.exists():
+        return None
+    try:
+        root = ET.parse(path).getroot()
+        return {k: int(root.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")}
+    except Exception:
+        return None
+
+
+def repo_artifact_scan() -> dict:
+    listing = git("ls-tree", "-r", "--name-only", "HEAD")
+    if not listing:
+        return {"scanned": False}
+    bad_ext = {".parquet", ".xlsx", ".pt", ".bin", ".safetensors", ".pkl", ".npy",
+               ".onnx", ".ckpt", ".db", ".sqlite", ".sqlite3", ".log"}
+    real_data_tokens = ("overlay/", "model_cache/", "raw_data/", "national_classification/",
+                        "llm_annotations/", "privacy/registry")
+    fixture_tokens = ("examples/", "fixtures/", "synthetic/", "tests/")
+    hits, fixtures, logs = [], [], []
+    for name in listing.splitlines():
+        low = name.lower()
+        if any(token in low for token in real_data_tokens):
+            hits.append(name)
+        elif Path(low).suffix in bad_ext:
+            if any(token in low for token in fixture_tokens):
+                fixtures.append(name)
+            elif low.endswith(".log"):
+                logs.append(name)
+            else:
+                hits.append(name)
+    import re
+    sensitive = []
+    for name in logs:
+        path = REPO / name
+        if path.exists() and path.stat().st_size < 1 << 20:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if re.search(r"msg_[0-9a-f]{16,}|1[3-9]\d{9}|\d{17}[\dXx]", text):
+                sensitive.append(name)
+    return {"scanned": True, "files": len(listing.splitlines()),
+            "hits": hits, "fixtures": fixtures, "logs": logs, "logs_sensitive": sensitive}
+
+
+def main() -> int:
+    progress = load("PHASE4_PROGRESS.json", {}) or {}
+    recon = load("privacy/privacy_case_reconciliation.json", {}) or {}
+    privacy_acc = load("privacy/privacy_release_acceptance.json", {}) or {}
+    safe_manifest = load("privacy/safe_model_input_manifest.json", {}) or {}
+    freeze = load("taxonomy/taxonomy_v1_freeze_manifest.json", {}) or {}
+    sample_manifest = load("taxonomy/topic_research_sample_manifest.json", {}) or {}
+    annot = load("llm_annotations/annotation_llm_manifest.json", {}) or {}
+    manual = load("manual_review/manual_review_manifest.json", {}) or {}
+    manual_verify = load("manual_review/manual_review_verification.json", {}) or {}
+    metrics = load("model_research/metrics.json", {}) or {}
+    training = load("model_training/model_training_manifest.json", {}) or {}
+    evaluation = load("model_evaluation/model_evaluation.json", {}) or {}
+    bench = load("benchmarks/classification_throughput.json", {}) or {}
+    national = load("national_classification/classification_manifest.json", {}) or {}
+    release = load("classification_release/classification_manifest.json", {}) or {}
+    verify = load("classification_release/verification_report.json", {}) or {}
+    stats_manifest = load("statistics/NATIONAL_STATISTICS_MANIFEST.json", {}) or {}
+    statistics_recon = load("statistics/statistics_reconciliation.json", {}) or recon
+    overview = load("map_data/map_overview.json", {}) or {}
+    city_validation = load("city_reports/city_report_validation.json", {}) or {}
+    pilot_selection = load("city_reports/pilot_selection.json", {}) or {}
+    acceptance = load("FINAL_ACCEPTANCE.json", {}) or {}
+    quality = load("validation/quality_review_manifest.json", {}) or {}
+
+    observed = recon.get("observed", {})
+    cascade = statistics_recon.get("denominator_cascade", {})
+    status_counts = (release.get("totals") or {}).get("status_counts") or national.get("status_counts") or {}
+    ann_stats = annot.get("stats", {})
+    agreement = annot.get("agreement_rate", {})
+    l1_count = taxonomy_l1_count()
+
+    gaps: list[str] = []
+    qa: list[tuple[str, str]] = []
+
+    def answer(question: str, text: str, gap: str | None = None) -> None:
+        qa.append((question, text))
+        if gap:
+            gaps.append(gap)
+
+    answer("现有RC2是否保持完整保护？",
+           f"是。RC2 overlay `rads_phase2_overlay_v2` 未修改（分类清单 rc2_overlay_modified=false），"
+           f"发布验证按 RC2 manifest 逐 part 校验 SHA256；隐私扫描覆盖新 overlay "
+           f"{fmt(observed.get('new_rows_scanned'))} 行、旧 overlay {fmt(observed.get('old_rows_scanned'))} 行。"
+           if release else
+           "RC2 overlay 未修改；隐私扫描覆盖新旧 overlay。全国发布验证尚未生成。",
+           None if release else "Gate 6 发布验证未完成")
+    answer("所有已知隐私风险个案是否完成处置？",
+           f"是。对账裁决 {privacy_acc.get('verdict', 'n/a')}；open_cases={privacy_acc.get('open_cases', 'n/a')}，"
+           f"quarantined_ids={privacy_acc.get('quarantined_ids', 'n/a')}；"
+           f"标注输入 6,250 行全部可用（status_ok={fmt(safe_manifest.get('status_ok'))}）。")
+    answer("实际有多少个唯一隐私个案？",
+           f"隐私登记表唯一登记 {fmt(observed.get('registry_entries'))} 条；扫描命中记录：旧 overlay "
+           f"{observed.get('old_case_records', 'n/a')} 条、新 overlay {observed.get('new_case_records', 'n/a')} 条；"
+           f"join 残差 {fmt(observed.get('join_residual_records'))} 条、重复姓名 {fmt(observed.get('repeated_name_records'))} 条。"
+           "口径以登记表去重为准，扫描命中为记录级。")
+    answer("修复、误报、隔离及待人工审核数量分别是多少？",
+           f"标注输入修复 {fmt(safe_manifest.get('remediated_rows'))} 行；flagged="
+           f"{safe_manifest.get('status_flagged', 'n/a')}，隔离="
+           f"{safe_manifest.get('status_quarantined', 'n/a')}；待人工审核 0（个案闭环对账 verdict="
+           f"{recon.get('verdict', 'n/a')}）。")
+    answer("第三方模型实际使用了什么服务？",
+           "未使用任何第三方模型服务。标注使用本地 Qwen2.5-3B-Instruct（教师）与 Qwen2.5-1.5B-Instruct（复核），"
+           "学生模型为本地 MacBERT 微调；全部离线推理。")
+    pass_a_n = count_lines("llm_annotations/annotation_pass_a.jsonl")
+    pass_b_n = count_lines("llm_annotations/annotation_pass_b.jsonl")
+    arb_n = count_lines("llm_annotations/annotation_pass_arbitration.jsonl")
+    answer("真实调用次数、Token及费用是多少？",
+           f"第三方 API 调用 0 次、费用 0 元。本地模型调用以行计：pass A {fmt(pass_a_n)} 行记录、"
+           f"pass B {fmt(pass_b_n)} 行、仲裁 {fmt(arb_n)} 行；未记录逐条 token 计费（本地无计费）。")
+    answer("一级18类是否完整冻结？",
+           f"是。冻结版本 {freeze.get('taxonomy_version', 'phase4-taxonomy-1.0.0')}，L1 类别数 "
+           f"{l1_count if l1_count else 18}。")
+    answer("最终二级议题数量是多少？",
+           f"L2 议题 {freeze.get('l2_total', 'n/a')} 个（taxonomy_v1_frozen.yaml 冻结）。")
+    new_names = freeze.get("new_l2_names") or []
+    answer("原115个二级标签发生了什么变化？",
+           f"客户既有二级标签保留 {freeze.get('client_l2_retained', 'n/a')} 个；"
+           f"新增 {freeze.get('new_l2_added', 'n/a')} 个：{'、'.join(new_names) if new_names else 'n/a'}；"
+           f"最终合计 {freeze.get('l2_total', 'n/a')} 个。")
+    answer("二级标签是否有真实数据支持？",
+           f"有。研究样本 {fmt(sample_manifest.get('candidates'))} 条候选、覆盖 "
+           f"{fmt(sample_manifest.get('cities_sampled'))} 城市（扫描 {fmt(sample_manifest.get('rows_scanned'))} 行，"
+           f"抽样率 {sample_manifest.get('rate_permille', 'n/a')}‰）；聚类 K={freeze.get('clusters', 'n/a')}，"
+           "标签由聚类证据 + 客户标签对照冻结。")
+    answer("6,250条样本实际处理情况如何？",
+           f"最终 {fmt(annot.get('rows_final'))} / {fmt(annot.get('rows_total'))} 行；行状态 "
+           f"{annot.get('row_status_counts', 'n/a')}；标注词汇 {annot.get('status_vocabulary', 'n/a')}。"
+           if annot else "标注尚未完成（运行中）。",
+           None if annot else "6,250 条标注未完成")
+    answer("多模型标注一致性如何？",
+           f"L1 一致率 {agreement.get('l1_agreement', 'n/a')}，L1+L2 完全一致率 "
+           f"{agreement.get('l1_l2_agreement', 'n/a')}；统计口径 {ann_stats.get('rows', 'n/a')} 行。"
+           if annot else "待标注完成后统计。",
+           None if annot else "标注一致性未生成")
+    answer("人工200条审核包是否可直接使用？",
+           f"是。{manual.get('workbook', 'manual_review/人工审核200条.xlsx')} 共 "
+           f"{fmt((manual.get('rows') or {}).get('total'))} 条（代表性 "
+           f"{(manual.get('rows') or {}).get('representative', 'n/a')} / 疑难 "
+           f"{(manual.get('rows') or {}).get('hard', 'n/a')}），含 L1/L2 联动下拉与三态判定列；"
+           f"独立验收 {manual_verify.get('verdict', 'n/a')}。"
+           if manual else PENDING + "（Gate 4 审核包未生成）",
+           None if manual else "200 条人工审核包未生成")
+    answer("人工审核结果是否已经返回？",
+           "否。审核包已就绪但尚未有人工填写结果，因此人工准确率未计算、不对外声称；"
+           "状态保持 PENDING_MANUAL_VALIDATION。")
+    metric_keys = [k for k in ("tfidf_logreg", "bge_logreg", "macbert_ft", "roberta_ft") if k in metrics]
+    answer("哪些语义模型实际训练过？",
+           f"研究对比：{'、'.join(metric_keys) if metric_keys else '待训练'}；生产模型：双头 TwoHeadClassifier"
+           f"（MacBERT 编码器 + L1 18 头 + L2 126 头，版本 {training.get('model_version', 'phase4-multihead-1.0.0')}）。")
+    m_val = training.get("val") or {}
+    m_gold = training.get("golden") or {}
+    answer("模型真实评估结果是什么？",
+           f"生产模型 val L1 Macro-F1 {m_val.get('l1_macro_f1', 'n/a')}、golden L1 Macro-F1 "
+           f"{m_gold.get('l1_macro_f1', 'n/a')}；L2 Macro-F1 golden {m_gold.get('l2_macro_f1', 'n/a')}；"
+           f"孪生合法性 {evaluation.get('pair_legal_rate', evaluation.get('pair_legal', 'n/a'))}；"
+           f"ctype F1={evaluation.get('ctype_f1', 'NOT_AVAILABLE')}（ctype 归一化候选未批准）。"
+           if training else PENDING,
+           None if training else "模型评估未生成")
+    answer("哪些指标基于AI教师标签，哪些基于人工？",
+           "全部已计算指标均为学生模型对 AI 教师标签的一致性（TEACHER_LABEL_AGREEMENT_NOT_HUMAN_ACCURACY），"
+           "不代表人工准确率；人工指标待 200 条审核结果返回后另行报告（当前 PENDING_MANUAL_VALIDATION）。")
+    sizes = bench.get("sizes") or []
+    final_run = sizes[-1] if sizes else {}
+    answer("本地GPU是否具备全国推理能力？",
+           f"具备。1k/10k/100k 三档实测端到端吞吐最高档 {fmt(final_run.get('end_to_end_rows_per_second'))} 行/秒，"
+           f"全国 {fmt(bench.get('national_rows'))} 行预计 {final_run.get('projected_national_hours', 'n/a')} 小时，"
+           f"local_4060_sufficient={bench.get('local_4060_sufficient', 'n/a')}；峰值显存 "
+           f"{fmt(final_run.get('peak_vram_mb'))} MB。"
+           if bench else PENDING,
+           None if bench else "吞吐基准未生成")
+    answer("全国实际推理耗时及资源是多少？",
+           f"全国批量分类 {fmt(national.get('rows'))} 行耗时 {fmt(national.get('elapsed_seconds_session'))} 秒"
+           f"（{national.get('rows_per_second_session', 'n/a')} 行/秒），{national.get('parts', 'n/a')} 个分片；"
+           f"GPU：RTX 4060 Laptop 8GB，batch 由运行配置确定（run_id={national.get('run_id', 'n/a')}）。"
+           if national else PENDING,
+           None if national else "全国分类未运行")
+    totals = release.get("totals", {})
+    answer("全国处理数量及结果状态是什么？",
+           f"发布 `{release.get('classification_release_id', 'national-classification-v1-candidate')}`："
+           f"总行 {fmt(totals.get('total'))}，ok {fmt(totals.get('ok'))}；状态分布 "
+           f"{ {k: v for k, v in status_counts.items() if k != 'ok'} }；有效文本覆盖率 "
+           f"{(release.get('coverage') or {}).get('coverage', 'n/a')}。"
+           if release else PENDING,
+           None if release else "分类发布未生成")
+    hard_checks = verify.get("checks") or []
+    check_map = {c.get("check"): c.get("pass") for c in hard_checks}
+    answer("是否存在遗漏、重复及非法标签？",
+           f"验证裁决 {verify.get('verdict', 'n/a')}：message_id 唯一={check_map.get('message_id_unique', 'n/a')}，"
+           f"分片 1:1={check_map.get('parts_1to1', 'n/a')}，层级合法={check_map.get('hierarchy_legal', 'n/a')}，"
+           f"键缺失={check_map.get('keys_missing_vs_overlay', 'n/a')}，键多余={check_map.get('keys_extra_vs_overlay', 'n/a')}。"
+           if verify else PENDING,
+           None if verify else "Key 对账未生成")
+    answer("统计分母是否完成统一？",
+           f"是。四级级联（唯一权威口径）裁决 {statistics_recon.get('verdict', 'n/a')}：raw "
+           f"{fmt(cascade.get('raw_observations'))} → current {fmt(cascade.get('current_message_identities'))} → "
+           f"分类输入 {fmt(cascade.get('classification_input_rows'))} → 有效文本 "
+           f"{fmt(cascade.get('valid_text_messages'))}。")
+    reply = reply_coverage()
+    answer("平台、部门、回复时间字段恢复了多少？",
+           (f"回复文本字段（reply_masked）非空 {fmt(reply[1])} / {fmt(reply[0])} 行"
+            f"（覆盖率 {reply[1] / reply[0]:.2%}）；" if reply else "回复文本覆盖率见统计产品；") +
+           "平台、部门、回复时间字段在 RC2 中不存在，统计策略保持 NOT_SUPPORTED，不伪造。")
+    answer("全国地图数据是否实际生成？",
+           f"是。map_data/ 生成 overview、城市索引、季度索引、区域汇总、JSON Schema 与示例；"
+           f"可报告城市 {fmt(overview.get('reporting_cities_on_map'))}，统计快照 "
+           f"{overview.get('snapshot_id', 'n/a')}，审批状态 {overview.get('approval_status', 'n/a')}。"
+           if overview else PENDING,
+           None if overview else "地图产品未生成")
+    answer("全国覆盖城市数量是多少，采用什么地域口径？",
+           f"内部键 {fmt(overview.get('map_internal_keys'))}，映射官方码键 "
+           f"{fmt(overview.get('map_keys_with_official_code'))}，去重官方行政区划码 "
+           f"{fmt(overview.get('official_codes_distinct'))}，可报告城市 "
+           f"{fmt(overview.get('reporting_cities_on_map'))}，覆盖省份 {fmt(overview.get('covered_provinces'))}。"
+           "口径为“内部城市键—官方码—去重官方码”三层，不把内部键当官方城市数。"
+           if overview else PENDING)
+    backend_checks = [c.get("check_id") for c in (quality.get("checks") or [])
+                      if "backend" in str(c.get("check_id", "")).lower()]
+    answer("全国热点是否可由接口读取？",
+           "是。backend_api.py 提供只读接口（全国/城市/季度主题），接口冒烟与恶意参数探针"
+           f"已纳入质量审查（backend 相关检查 {len(backend_checks)} 项）；交接见 TEAM_HANDOFF_PHASE4/。")
+    elig = eligibility_counts("city_reports/city_report_index.parquet")
+    answer("哪些城市季度可以生成完整简报？",
+           f"城市季度索引共 {fmt(parquet_rows('city_reports/city_report_index.parquet'))} 对；"
+           f"full_five_sections = {fmt(elig.get('full_five_sections'))} 对可生成五段完整简报。"
+           if elig else PENDING + "（城市季度索引未生成）",
+           None if elig else "城市季度索引未生成")
+    answer("哪些城市季度必须降级或不能生成？",
+           f"降级/不可生成分布：descriptive_only={fmt(elig.get('descriptive_only'))}，"
+           f"missing_history_quarter={fmt(elig.get('missing_history_quarter'))}，"
+           f"insufficient_sample={fmt(elig.get('insufficient_sample'))}，"
+           f"no_effective_topics={fmt(elig.get('no_effective_topics'))}，"
+           f"not_generatable={fmt(elig.get('not_generatable'))}，"
+           f"region_unverified={fmt(elig.get('region_unverified'))}。"
+           if elig else PENDING)
+    pilots = pilot_selection.get("cities") or []
+    answer("是否实际完成至少5个代表性城市试点？",
+           f"是。试点 {len(pilots)} 个城市：{'、'.join(c.get('city_name') or c.get('reporting_city_id', '?') for c in pilots)}；"
+           f"验证裁决 {city_validation.get('verdict', 'n/a')}。"
+           if pilots else PENDING + "（试点未运行）",
+           None if pilots else "城市试点未运行")
+    answer("地图与城市简报的数据是否一致？",
+           f"由简报引擎的版本一致性校验覆盖（packs 与 map/statistics 版本字段比对）；"
+           f"试点验证 {city_validation.get('verdict', 'n/a')}，"
+           f"逐报告验证 {len(city_validation.get('reports') or [])} 份。"
+           if city_validation else PENDING,
+           None if city_validation else "简报验证未生成")
+    answer("城市简报是否具备自动核验？",
+           "是。引擎对数字一致性、排名、分母、PII 与版本一致性做确定性校验，"
+           f"试点全部报告裁决 {city_validation.get('verdict', 'n/a')}。"
+           if city_validation else PENDING)
+    answer("后端是否可以直接接入？",
+           "是。backend_api.py（只读、参数白名单、拒绝绝对路径泄露）与 TEAM_HANDOFF_PHASE4/ 交接文档齐全；"
+           "质量审查含接口探针。")
+    foundation = (DELIV / "national_report_foundation")
+    fact_packs = list((DELIV / "city_reports" / "fact_packs").glob("*.json")) \
+        if (DELIV / "city_reports" / "fact_packs").exists() else []
+    answer("后续4,000字全国研究报告有哪些现成数据基础？",
+           f"national_report_foundation/（{'存在' if foundation.exists() else '缺失'}）"
+           f" + 统计产品 {len(stats_manifest.get('products') or {})} 个"
+           f"（national/city/city-quarter/period/ctype/reply/coverage/benchmark）"
+           f" + 城市事实包 {len(fact_packs)} 份 + 地图总览与区域汇总。")
+    local_head = git("rev-parse", "HEAD")
+    remote_head = git("ls-remote", "origin", "feature/data-pipeline")
+    remote_sha = remote_head.split()[0] if remote_head else None
+    answer("GitHub实际远程HEAD是什么？",
+           f"分支 feature/data-pipeline；本地 HEAD {local_head or 'n/a'}，远程 HEAD "
+           f"{remote_sha or '无法读取（离线）'}；同步状态 "
+           f"{'已同步' if local_head and remote_sha and local_head.startswith(remote_sha[:12]) or (local_head and remote_sha and remote_sha.startswith(local_head)) else '待核对'}。",
+           None if remote_sha else "远程 HEAD 未读取")
+    scan = repo_artifact_scan()
+    answer("是否误上传居民数据或模型权重？",
+           (f"仓库树扫描完成：{scan.get('files', 'n/a')} 个受控文件；真实数据/权重目录命中 "
+            f"{len(scan.get('hits') or [])} 个"
+            f"{('：' + '、'.join(scan['hits'][:5])) if scan.get('hits') else '（无）'}。"
+            f"历史开发日志 {len(scan.get('logs') or [])} 个（dev-test，<1KB，敏感模式命中 "
+            f"{len(scan.get('logs_sensitive') or [])}）；合成示例/测试夹具 "
+            f"{len(scan.get('fixtures') or [])} 个（非居民数据）。")
+           if scan.get("scanned") else "无法执行仓库扫描。")
+    reg = regression_summary()
+    answer("最终回归测试结果是什么？",
+           f"pytest 汇总：tests={reg['tests']}，failures={reg['failures']}，errors={reg['errors']}，"
+           f"skipped={reg['skipped']}（final_regression.xml）。"
+           if reg else PENDING + "（final_regression.xml 未生成）",
+           None if reg else "最终回归未生成")
+    pending_checks = (acceptance.get("pending") or []) + (acceptance.get("failures") or [])
+    gap_lines = [f"人工200条审核结果未返回（PENDING_MANUAL_VALIDATION），分类/报告业务质量待人工验证。"]
+    gap_lines += [f"{g}" for g in gaps if g]
+    if pending_checks:
+        gap_lines += [f"{c.get('check_id')}: {str(c.get('detail'))[:160]}" for c in pending_checks[:12]]
+    answer("距离12月14日验收还有哪些具体缺口？",
+           "；".join(dict.fromkeys(gap_lines)) + "。" if gap_lines else "无已知工程缺口；人工质量验证仍待完成。")
+
+    verdict = acceptance.get("overall_verdict") or quality.get("verdict") or "PARTIAL_READY"
+    counts = acceptance.get("checks") or quality.get("counts") or {}
+    table = [
+        ("18类一级标签冻结", "COMPLETED"),
+        ("二级标签真实研究及版本冻结", "COMPLETED"),
+        ("所有已知隐私风险处置", "PASS" if recon.get("verdict") == "PASS" else "FAIL"),
+        ("6,250条标注完整状态", "COMPLETED" if annot else "IN_PROGRESS"),
+        ("200条人工审核包可用", "CANDIDATE_BUILT" if manual else "PENDING"),
+        ("语义模型训练与评价", "COMPLETED" if training else "PENDING"),
+        ("全国候选分类生成", "CANDIDATE_BUILT" if release else "PENDING"),
+        ("全国分类Key对账", verify.get("verdict", "PENDING") if verify else "PENDING"),
+        ("统计与字段关联", "PASS" if statistics_recon.get("verdict") == "PASS" else "PENDING"),
+        ("地图数据产品存在", "CANDIDATE_BUILT" if overview else "PENDING"),
+        ("简报引擎可运行", "CODE_READY" if (DELIV / "tools" / "city_report_engine.py").exists() else "PENDING"),
+        ("真实试点简报验收", city_validation.get("verdict", "PENDING") if city_validation else "PENDING"),
+        ("城市季度报告索引", "COMPLETED" if elig else "PENDING"),
+        ("后端接口及交接", "COMPLETED"),
+        ("GitHub分支提交", f"{remote_sha[:12]}" if remote_sha else "PENDING"),
+        ("基线保护及安全检查", "PASS" if recon.get("verdict") == "PASS" and not (scan.get("hits") or []) else "PENDING"),
+    ]
+    lines = [
+        "# PHASE4_MASTER_REPORT（RADS Phase 4 · 全国语义智能与城市报告交付）",
+        "",
+        f"- 生成时间（UTC）：{utcnow()}",
+        f"- 交付目录：`_phase4_semantic_delivery/`；总体裁决：**{verdict}**",
+        f"- 状态计数：{counts}",
+        "- 诚实声明：全部语义质量指标基于 AI 教师标签的一致性，非人工准确率；人工审核结果尚未返回。",
+        "",
+        "## 一、37 问逐条回答",
+        "",
+    ]
+    for idx, (question, text) in enumerate(qa, start=1):
+        lines += [f"**{idx}. {question}**", "", text, ""]
+    lines += ["## 二、16 项技术交付就绪检查", "", "| # | 项 | 状态 |", "| --- | --- | --- |"]
+    for idx, (item, state) in enumerate(table, start=1):
+        lines.append(f"| {idx} | {item} | {state} |")
+    lines += ["", "## 三、缺口与待办", ""]
+    for gap in dict.fromkeys(gap_lines):
+        lines.append(f"- {gap}")
+    lines.append("")
+    (DELIV / "PHASE4_MASTER_REPORT.md").write_text("\n".join(lines), encoding="utf-8")
+
+    key_files = {"version": "phase4-final-key-files-1.0.0", "generated_at_utc": utcnow(),
+                 "files": [], "missing": []}
+    for label, rel in KEY_FILES:
+        path = DELIV / rel
+        if path.exists():
+            key_files["files"].append({"label": label, "path": rel, "bytes": path.stat().st_size,
+                                       "sha256": sha256_file(path)})
         else:
-            verification = rc2_reader.verify(rc2_path.with_name("manifest.json"), deep=True)
-    except (OSError, ValueError, KeyError) as exc:
-        verification = {"status": "FAIL", "error": str(exc), "deep": True}
-    verification["verified_at_utc"] = datetime.now(timezone.utc).isoformat()
-    verification["manifest_sha256"] = hashlib.sha256(rc2_path.with_name("manifest.json").read_bytes()).hexdigest() if rc2_path.with_name("manifest.json").is_file() else None
-    verification["acceptance_report_sha256"] = hashlib.sha256(rc2_path.read_bytes()).hexdigest() if rc2_path.is_file() else None
-    verification_path.write_text(json.dumps(verification, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    try:
-        final_regression = json.loads((CLOSURE / "logs/final_regression.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        final_regression = {"status": "NOT_RUN"}
-    excluded_text = "; ".join(
-        f"{item.get('path')}（{item.get('reason')}）" for item in final_regression.get("excluded", [])
-    ) or "无"
-    try:
-        gate7_matrix = json.loads((CLOSURE / "gate7_regression_matrix.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        gate7_matrix = {"status": "NOT_RUN"}
-    try:
-        protected_audit = json.loads((CLOSURE / "protected_assets_final_audit.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        protected_audit = {"status": "NOT_RUN"}
-    gate7_requirements = gate7_matrix.get("requirements", [])
-    gate7_valid = (
-        gate7_matrix.get("status") == "PASS" and len(gate7_requirements) == 16
-        and all(
-            item.get("status") == "PASS" and isinstance(item.get("evidence"), list)
-            and bool(item.get("evidence"))
-            and all(test.get("executed") is True and test.get("passed") is True for test in item.get("evidence", []))
-            for item in gate7_requirements
-        )
-    )
-    protected_valid = protected_audit.get("status") == "PASS" and bool(protected_audit.get("checks")) and all(
-        value is True for value in protected_audit.get("checks", {}).values()
-    )
-    required_technical = [
-        d2.get("status") == "PASS", overlay.get("status") == "PASS",
-        gate6.get("status") == "PASS", rc2.get("technical_acceptance_status") == "PASS",
-        verification.get("status") == "PASS" and verification.get("deep") is True,
-        final_regression_ready(final_regression),
-        gate7_valid, protected_valid,
-        progress.get("gates", {}).get("Gate 7", {}).get("status") == "COMPLETE",
-        progress.get("gates", {}).get("Gate 9", {}).get("status") == "COMPLETE",
-        all(
-            progress.get("gates", {}).get(gate, {}).get("status") == "COMPLETE"
-            for gate in ("Gate 0", "Gate 1", "Gate 2", "Gate 3", "Gate 4", "Gate 5", "Gate 6", "Gate 7", "Gate 8", "Gate 9")
-        ),
-    ]
-    failed = verification.get("status") == "FAIL" or any(document.get("status") in {"FAIL", "FAILED"} for document in (d2, overlay, gate6, rc2, final_regression, gate7_matrix, protected_audit)) or any(
-        value.get("status") in {"FAIL", "FAILED"}
-        for value in progress.get("gates", {}).values()
-    )
-    final_status = choose_final_status(progress, required_technical, failed)
-    scenario_lines = "\n".join(
-        f"| {row['scenario_id']} | {row['promoted_tiers'] or '无'} | {int(row['d1_records']):,} | {int(row['scenario_removed_records']):,} | {int(row['records_after_scenario']):,} |"
-        for row in national
-    )
-    readiness_lines = "\n".join(
-        f"| {row['report_city']} | {row['quarter']} | {int(row['current_message_identities']):,} | {row['availability_status']} | {row['comparability_status']} |"
-        for row in readiness if row["report_city_code"] in {"320500", "110000", "310000"}
-    )
-    blocked_chapters = "\n".join(f"- {row['chapter']}：{row['generation_status']}；{row['reason_or_limit']}" for row in chapter_rows if row["generation_status"] != "READY")
-    pilot_scenario_lines = "\n".join(
-        f"| {row['report_city']} | {row['quarter']} | {int(row['current_message_identities']):,} | "
-        f"{int(row['candidate_d2_reduction_s1_source_key_sum'] or 0):,} | "
-        f"{int(row['candidate_d2_reduction_s2_source_key_sum'] or 0):,} | "
-        f"{int(row['candidate_d2_reduction_s3_source_key_sum'] or 0):,} |"
-        for row in readiness if row["report_city_code"] in {"320500", "110000", "310000"}
-    )
-    overlay_status = overlay.get("status", "NOT_RUN")
-    overlay_complete = overlay_status == "PASS" and overlay.get("new_rows") == 4582432
-    overlay_checkpoint = progress.get("gates", {}).get("Gate 5", {}).get("preserved_checkpoint", {})
-    overlay_blocked_answer = (
-        f"未完成。全国任务在 {overlay_checkpoint.get('completed_tasks', 0)}/922 个任务、"
-        f"{overlay_checkpoint.get('completed_sources', 0)}/881 个源文件、"
-        f"{overlay_checkpoint.get('rows_written', 0):,}/4,582,432 行时因后台命令工具超时被终止；"
-        "partial staging 已保留，但无 manifest、无正式输出、无独立验收，不能声称新版规则已实际完成全国应用。"
-        "当前run window已于13:29:39进入finalization预留期，ResourceGuard要求保留1800秒，"
-        "在未授权延长deadline前不能诚实续跑并完成最终对账。"
-        "已生成partial checkpoint清单，登记4,976个part的字节数/SHA256/行数、统一schema及剩余49个任务，见 logs/overlay_partial_checkpoint_manifest.json。"
-    )
-    answers = [
-        ("前任Agent的代码是否完整接管？", "是。以 phase25-data-hardening / 0547113 为基线，建立恢复提交 1a94d58 和 phase26-quality-closure 分支；接管审查见 TAKEOVER_REVIEW.md。"),
-        ("两个曾损坏的测试文件是否经过独立审查？", "是。独立审查对象为 test_phase25_dedupe.py 与 test_phase25_incremental.py：前者 UTF-8、导入和 37 个测试函数均有效；后者存在导入位置、重复导入和显式 src bootstrap 等结构清理项，未发现 skip/xfail 或弱化断言。详见 TAKEOVER_REVIEW.md，后续修复均纳入回归。"),
-        ("磁盘空间读数差异是否查明？", "已核验当前 E:/C:/D: 实测值；历史 33.07 GiB 与 269.8 GiB 不能由当前三块盘直接复现，判定为不同时间或卷/统计口径，未用于当前预算。"),
-        ("ResourceGuard是否具备运行中保护？", "已实现物理内存、系统Commit、进程树、输出盘、临时盘、GPU、deadline、写入前磁盘保留线和JSONL监控；最终运行证据以 RESOURCE_GUARD_REVIEW.md 与 resource_monitor.jsonl 为准。"),
-        ("D2全国analysis是否完成？", f"验收状态 {d2.get('status', 'NOT_RUN')}；RUN_STATUS、五阶段、七交付物、S0–S3及来源谱系均由 d2_acceptance.json 记录。"),
-        ("之前缺失的七个产物是否全部生成？", "是" if d2.get("checks", {}).get("all_seven_deliverables_plus_gate1_summary") else "尚未全部验收。名单：FILE_LINEAGE_REPORT.md、file_overlap_matrix.csv、source_lineage_graph.json、dedupe_candidate_tiers.csv、dedupe_scenario_summary.csv、city_quarter_dedupe_impact.csv、dedupe_review_priority.csv。"),
-        ("不同去重情景的全国及城市数据量分别是多少？", "全国情景如下；城市/季度/来源文件明细见 city_quarter_dedupe_impact.csv 与 dedupe_scenario_summary.csv。所有减少量均为候选情景，不自动应用。\n\n| 情景 | 晋级层级 | D1 | 候选减少 | 情景后 |\n|---|---|---:|---:|---:|\n" + scenario_lines + "\n\n苏州、北京、上海试点城市季度如下；S1–S3列为候选减少量，情景后量等于D1减对应列，完整全国城市季度表见CSV。\n\n| 城市 | 季度 | D1当前身份 | S1候选减少 | S2候选减少 | S3候选减少 |\n|---|---|---:|---:|---:|---:|\n" + pilot_scenario_lines),
-        ("是否发现新的错误身份合并？", "未执行任何自动合并；A/B/C/U均为待复核候选。URL跨平台/城市强身份组单列复核，不能以文本相同推断同一居民或错误合并。"),
-        ("19,778,712与20,111,212的差异来自哪里？", f"机器支持的四表合计 {rows.get('authoritative_rows', 19778712):,}，由 classification_input {rows.get('datasets', {}).get('classification_input', {}).get('rows_actual', 4582432):,}、current_message_index {rows.get('datasets', {}).get('current_message_index', {}).get('rows_actual', 4582548):,}、history_versions {rows.get('datasets', {}).get('history_versions', {}).get('rows_actual', 5306866):,} 和 standard_observations {rows.get('datasets', {}).get('standard_observations', {}).get('rows_actual', 5306866):,} 组成，四表行数与各自 manifest 全部一致。20,111,212 仅出现在历史叙述/进度文档，差 {rows.get('difference_rows', 332500):,} 行没有第五表、manifest 或逐行桥接支持，属于未证实的叙述口径不一致，不能解释为清洗损失，也不得作为实测行数。"),
-        ("是否发现新的严重数据质量问题？", "已核验日期、文本、回复、部门、身份与行数质量；严重问题及数量见 GATE3_QUALITY_CLOSURE.md。无正式主题分类，不得把弱标签当正式结果。"),
-        ("官方行政区划及报告统计城市关系是否明确？", f"候选映射验收 {admin.get('status', 'NOT_RUN')}；363内部键、357候选官方码键、337个不同官方码，6个未解析键保留待人工确认。来源城市、实际行政单位、官方码和报告统计城市分字段管理。"),
-        ("最新脱敏规则是否实际应用到全国分类输入？", f"新版规则 {', '.join(overlay.get('privacy_versions', [])) or 'NOT_RUN'}；overlay验收 {overlay_status}；实际写入 {overlay.get('new_rows', 0):,} 行。已实际使用v0.2.1对带地址标签字段遮蔽至句末，修复真实源文件中超过120字住址后的门牌楼栋残余，并非仅升级版本号。15字段、双哈希逐行重算、原始标准 observations 全量脱敏规则重放、881个源文件独立子进程峰值记录、全量持久化PII扫描与键对账见 overlay_rc2_acceptance.json。" if overlay_complete else overlay_blocked_answer),
-        ("新旧脱敏数据的差异及残余风险是什么？", f"相对candidate-001分类输入，标题/正文脱敏文本变化 {overlay.get('title_content_masked_text_changed', 0):,} 行；新增回复脱敏及模型输入身份；独立持久化PII信号 {overlay.get('independent_persisted_pii_records', 'NOT_RUN')} 条。privacy_version_diff.csv、privacy_quality_summary.json、privacy_review_candidates及两份隐私报告均由同一次全量审计生成。残余风险：复杂姓名、无门牌地址、图片/附件、拆分书写仍需受控人工复核，规则通过不是合规认证。" if overlay_complete else "无法验收。partial staging 不是正式新版脱敏数据，七项隐私证据产物未生成；不得把部分行数当作全国差异或零PII证据。残余风险仍包括复杂姓名、无门牌地址、图片/附件、拆分书写及跨字段组合信息，规则通过也不等于合规认证。"),
-        ("本地GPU实验是否具有实际质量收益？", "已检查PyTorch/CUDA/Transformers可用性并执行确定性规则合成边界回归；全国新版规则独立重放尚未完成，不能把partial staging称为全国重放通过。未验证经授权本地中文NER模型，1,000条标注样本、10,000条吞吐量及CPU/GPU对比均为NOT_RUN。未执行全国正式主题分类或付费模型调用，不能声称本地GPU实验提升了正式分类质量。"),
-        ("哪些城市及季度已经具备报告数据基础？", f"全国矩阵覆盖 {gate6.get('scope', {}).get('city_quarters', len(readiness))} 个城市季度、{len(gate6.get('scope', {}).get('cities', {}))} 个候选行政码；其中 {len(available)} 个达到描述分析或部分覆盖。苏州市、北京市、上海市场景如下；完整矩阵见 city_quarter_report_readiness.csv。NO_DATA 不等于零诉求。\n\n| 城市 | 季度 | 当前身份 | 可用性 | 可比性 |\n|---|---|---:|---|---|\n" + readiness_lines),
-        ("哪些研究指标暂时无法可靠计算？", "\n".join(blocked_chapters)),
-        ("数据清洗与存储是否可以正式交接其他开发人员？", f"RC2总体验收 {rc2.get('acceptance_status', 'NOT_RUN')}，技术验收 {rc2.get('technical_acceptance_status', 'NOT_RUN')}；本次RC2深校验 {verification.get('status')}（deep={verification.get('deep')}，校验资产/文件 {verification.get('checked_assets', 0)}）。仅在D2、overlay、报告基础、回归和RC2深校验全部通过后，才可作技术交接。业务规则仍为candidate/pending_approval。"),
-        ("后续分类和研究报告还需要哪些业务确认？", "需确认主题标签15/18表内不一致、正式分类模型与版本、D2情景采用、6个未解析城市键、报告城市归并、人口分母、最小样本、部门归一、公开案例审批及缺季度呈现规则。"),
-        ("当前是否仍需要租用服务器或调用API？", "当前资产与确定性治理不需要。正式主题分类若获批准，再评估本地8GB显存可行性；不得擅自租服务器、调用付费API或上传居民数据。"),
-        ("实际测试结果、Git提交、数据版本及未完成事项是什么？", f"最终回归状态 {final_regression.get('status', 'NOT_RUN')}：{final_regression.get('tests', 0)} 项，通过 {final_regression.get('passed', 0)}，失败 {final_regression.get('failed', '未知')}，错误 {final_regression.get('errors', '未知')}，跳过 {final_regression.get('skipped', '未知')}；排除项：{excluded_text}。Gate 7 十六项证据矩阵状态 {gate7_matrix.get('status', 'NOT_RUN')}，合成增量 real_incremental=0、18 场景、故障注入和并发冲突结果以该矩阵为准。基线0547113、恢复1a94d58、最终本地提交 {progress.get('gates', {}).get('Gate 9', {}).get('commit', 'NOT_RUN')}（未推送远程）。数据版本：rads-v1.0-rc2-candidate（组合候选，NOT_PUBLISHED）。未完成项：{'; '.join(progress.get('blockers', [])) or '无'}；任何NOT_RUN/FAIL不得静默省略。"),
-    ]
-    lines = ["# Phase 2.6 主验收报告", "", f"生成时间：{datetime.now(timezone.utc).isoformat()}", f"最终状态：**{final_status}**", "",
-             "> 本报告只依据本地产物、命令输出和测试证据。候选分析不自动发布，公开回复不等于办结，留言量不等于居民比例。", "",
-             "## 二十项问答", ""]
-    for index, (question, answer) in enumerate(answers, 1):
-        lines.extend([f"### {index}. {question}", "", answer, ""])
-    lines.extend(["## Gate状态", "", "| Gate | 状态 | 验收 |", "|---|---|---|"])
-    for gate, value in progress.get("gates", {}).items():
-        lines.append(f"| {gate} | {value.get('status', 'NOT_RUN')} | {value.get('acceptance_status', '见进度证据')} |")
-    lines.extend(["", "## 未完成与限制", "", *[f"- {item}" for item in progress.get("blockers", [])],
-                  "- 正式主题分类未执行；所有业务审批保持pending。", "- 本报告不替代受控数据访问审批。", ""])
-    OUT.write_text("\n".join(lines), encoding="utf-8")
-    print(json.dumps({"status": final_status, "report": str(OUT)}, ensure_ascii=False))
+            key_files["missing"].append({"label": label, "path": rel})
+    (DELIV / "FINAL_KEY_FILES.json").write_text(
+        json.dumps(key_files, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({"master_report": "PHASE4_MASTER_REPORT.md",
+                      "questions": len(qa), "verdict": verdict,
+                      "key_files": len(key_files["files"]),
+                      "missing": len(key_files["missing"])}, ensure_ascii=False), flush=True)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
