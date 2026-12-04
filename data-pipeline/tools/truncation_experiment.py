@@ -84,7 +84,7 @@ def main() -> int:
                 preds = []
                 for start in range(0, len(texts), 64):
                     enc = tokenizer(texts[start:start + 64], padding=True, truncation=True,
-                                    max_length=max_len, return_tensors="pt").cuda()
+                                    max_length=max_len, return_tensors="pt").to("cuda")
                     with torch.autocast("cuda", dtype=torch.float16):
                         logits1, _ = model(**enc)
                     preds.extend(config["l1_labels"][i] for i in logits1.argmax(-1).cpu().tolist())

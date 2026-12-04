@@ -33,8 +33,9 @@ class TwoHeadClassifier(nn.Module):
         self.l1_head = nn.Linear(hidden_size, n_l1)
         self.l2_head = nn.Linear(hidden_size, n_l2)
 
-    def forward(self, input_ids, attention_mask):
-        hidden = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+    def forward(self, input_ids, attention_mask, token_type_ids=None):
+        hidden = self.encoder(input_ids=input_ids, attention_mask=attention_mask,
+                              token_type_ids=token_type_ids).last_hidden_state
         pooled = self.dropout(hidden[:, 0])
         return self.l1_head(pooled), self.l2_head(pooled)
 

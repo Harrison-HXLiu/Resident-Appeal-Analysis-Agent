@@ -96,7 +96,7 @@ def main() -> int:
         with torch.inference_mode():
             for start in range(0, len(texts), 64):
                 enc = tokenizer(texts[start:start + 64], padding=True, truncation=True,
-                                max_length=config["max_len"], return_tensors="pt").cuda()
+                                max_length=config["max_len"], return_tensors="pt").to("cuda")
                 with torch.autocast("cuda", dtype=torch.float16):
                     logits1, logits2 = model(**enc)
                 probs1 = logits1.float().softmax(dim=-1)

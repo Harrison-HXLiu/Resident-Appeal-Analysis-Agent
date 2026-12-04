@@ -105,7 +105,7 @@ def main() -> int:
         with torch.inference_mode():
             for start in range(0, len(texts), 64):
                 enc = tokenizer(texts[start:start + 64], padding=True, truncation=True,
-                                max_length=MAXLEN, return_tensors="pt").cuda()
+                                max_length=MAXLEN, return_tensors="pt").to("cuda")
                 logits1, logits2 = model(**enc)
                 out_l1.extend(l1_labels[i] for i in logits1.argmax(dim=-1).cpu().tolist())
                 out_l2.extend(l2_labels[i] for i in logits2.argmax(dim=-1).cpu().tolist())

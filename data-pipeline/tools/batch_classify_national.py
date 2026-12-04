@@ -209,7 +209,7 @@ def main() -> int:
 
     def infer(texts: list[str]):
         enc = tokenizer(texts, padding=True, truncation=True, max_length=MAXLEN,
-                        return_tensors="pt").cuda()
+                        return_tensors="pt").to("cuda")
         with torch.inference_mode():
             with torch.autocast("cuda", dtype=torch.float16):
                 logits1, logits2 = model(**enc)

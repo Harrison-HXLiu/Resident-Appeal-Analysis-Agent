@@ -75,6 +75,7 @@ def load_frame():
 
 
 def split_frames(df):
+    import polars as pl
     train = df.filter(pl.col("split").is_in(["dev", "low_frequency_supplement"]))
     val = df.filter(pl.col("split") == "validation")
     golden = df.filter(pl.col("split") == "golden_candidate")
@@ -282,18 +283,27 @@ def main() -> int:
                "label_status": "TEACHER_LABEL_AGREEMENT_NOT_HUMAN_ACCURACY",
                "split_sizes": {"train": train.height, "val": val.height, "golden": golden.height}}
     wanted = [m.strip() for m in args.models.split(",") if m.strip()]
+
+    def flush() -> None:
+        (OUT / "metrics.json").write_text(json.dumps(results, ensure_ascii=False, indent=1),
+                                          encoding="utf-8")
+
     if "tfidf" in wanted:
         results["tfidf_logreg"] = run_tfidf(train, val, golden, labels)
         print(json.dumps({"tfidf_done": results["tfidf_logreg"]["val"]["macro_f1"]}), flush=True)
+        flush()
     if "bge" in wanted:
         results["bge_logreg"] = run_bge(train, val, golden, labels)
         print(json.dumps({"bge_done": results["bge_logreg"]["val"]["macro_f1"]}), flush=True)
+        flush()
     if "macbert" in wanted:
         results["macbert_ft"] = finetune(CACHE / "hfl--chinese-macbert-base", "macbert", train, val, golden, labels)
         print(json.dumps({"macbert_done": results["macbert_ft"]["val"]["macro_f1"]}), flush=True)
+        flush()
     if "roberta" in wanted:
         results["roberta_ft"] = finetune(CACHE / "hfl--chinese-roberta-wwm-ext", "roberta", train, val, golden, labels)
         print(json.dumps({"roberta_done": results["roberta_ft"]["val"]["macro_f1"]}), flush=True)
+        flush()
     (OUT / "metrics.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({"metrics_written": str(OUT / "metrics.json")}), flush=True)
     return 0
