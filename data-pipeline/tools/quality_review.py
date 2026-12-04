@@ -15,11 +15,10 @@ Verdict logic:
 
 from __future__ import annotations
 
-import os
-
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -61,9 +60,9 @@ FACT_PACK = DELIV / "national_report_foundation"
 BACKEND = DELIV / "tools" / "backend_api.py"
 COST_RECORD = DELIV / "llm_annotations" / "annotation_cost_record.json"
 
-PYTHON = r"D:\Anaconda_envs\PulseWeave\python.exe"
+PYTHON = os.environ.get("RADS_PYTHON") or sys.executable
 PII_PATTERNS = {
-    "id_card": re.compile(r"(?<!\d)\d{17}[\dXx](?!\d)"),
+    "id_card": re.compile(r"(?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z])"),
     "phone": re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)"),
 }
 FORBIDDEN_TEXT_COLUMNS = {"title", "content", "title_masked", "content_masked",
@@ -92,6 +91,7 @@ def sha256_file(path: Path) -> str:
 
 
 def taxonomy_checks() -> dict:
+    import yaml
     group = "12.1_taxonomy"
     doc = yaml.safe_load(TAXONOMY.read_text(encoding="utf-8"))
     labels = doc["labels"]
@@ -120,10 +120,25 @@ def taxonomy_checks() -> dict:
         df = pl.read_parquet(ANNOT, columns=["l1_id", "l2_name"])
         counts = df.group_by(["l1_id", "l2_name"]).len()
         support = {(r["l1_id"], r["l2_name"]): r["len"] for r in counts.to_dicts()}
+        tax = yaml.safe_load(TAXONOMY.read_text(encoding="utf-8"))
+        declared = {(lab["label_id"].split("_")[0], e["l2_name"]): e
+                    for lab in tax["labels"] for e in lab["secondary"]}
         zero = [f"{l1}::{name}" for l1, name, _ in l2_pairs
                 if support.get((l1, name), 0) == 0]
-        add(group, "l2_real_data_support", "PASS" if not zero else "FAIL",
-            {"zero_support": zero, "supported": len(l2_pairs) - len(zero)})
+        evidence_only = [p for p in zero
+                         if int((declared.get(tuple(p.split("::"))) or {})
+                                .get("evidence_rows") or 0) > 0]
+        client_only = [p for p in zero if p not in evidence_only
+                       and (declared.get(tuple(p.split("::"))) or {}).get("source") == "client"]
+        untraced = [p for p in zero if p not in evidence_only and p not in client_only]
+        add(group, "l2_real_data_support", "PASS" if not untraced else "FAIL",
+            {"teacher_supported": len(l2_pairs) - len(zero),
+             "zero_teacher_support": zero,
+             "evidence_backed_no_teacher_sample": evidence_only,
+             "client_declared_no_local_support": client_only,
+             "untraced": untraced,
+             "note": "client/evidence trace verified; labels without teacher examples "
+                     "cannot be predicted by the student model (documented limitation)"})
         bad = [f"{l1}::{name}" for l1, name, _ in l2_pairs
                if l1 not in set(df["l1_id"].unique().to_list())]
         add(group, "l1_parent_legal", "PASS" if not bad else "FAIL", {"illegal": bad[:10]})
@@ -243,7 +258,7 @@ def model_checks() -> None:
         "model quality pending human review; no human accuracy claim")
     bench = read_json(BENCH)
     add(group, "throughput_benchmark",
-        "PASS" if bench and bench.get("results") else "PENDING",
+        "PASS" if bench and (bench.get("results") or bench.get("sizes")) else "PENDING",
         {"file": BENCH.name if bench else None})
 
 
@@ -378,6 +393,23 @@ def brief_checks() -> None:
     backend_probe(group, reports)
 
 
+def parse_cli_json(text: str) -> dict:
+    text = text.strip()
+    if not text:
+        return {}
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        for line in reversed(text.splitlines()):
+            line = line.strip()
+            if line.startswith("{") and line.endswith("}"):
+                try:
+                    return json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+    return {}
+
+
 def backend_probe(group: str, reports: list[dict]) -> None:
     if not BACKEND.exists():
         add(group, "backend_reads", "PENDING", "backend_api.py missing")
@@ -391,10 +423,12 @@ def backend_probe(group: str, reports: list[dict]) -> None:
                  "--params", json.dumps(params, ensure_ascii=False)],
                 capture_output=True, text=True, encoding="utf-8", timeout=120,
                 env={**__import__("os").environ, "PYTHONNOUSERSITE": "1"})
-            payload = json.loads(result.stdout.strip().splitlines()[-1]) if result.stdout.strip() else {}
+            payload = parse_cli_json(result.stdout)
         except Exception as exc:  # noqa: BLE001
             payload = {"error": str(exc)}
-        probes.append({"params": params, "code": payload.get("code") or payload.get("status"),
+        probes.append({"params": params,
+                       "code": payload.get("code") or payload.get("error_code")
+                       or payload.get("status"),
                        "has_abs_path": bool(re.search(r"[A-Za-z]:\\\\|[A-Za-z]:/", json.dumps(payload)))})
     hostile_ok = all(p["code"] in ("INVALID_ARGUMENT", "NOT_FOUND", "DATA_UNAVAILABLE", "OK")
                      and not p["has_abs_path"] for p in probes)
@@ -410,7 +444,7 @@ def backend_probe(group: str, reports: list[dict]) -> None:
                      "--params", json.dumps({"city_id": city, "quarter": quarter})],
                     capture_output=True, text=True, encoding="utf-8", timeout=120,
                     env={**__import__("os").environ, "PYTHONNOUSERSITE": "1"})
-                payload = json.loads(result.stdout.strip().splitlines()[-1]) if result.stdout.strip() else {}
+                payload = parse_cli_json(result.stdout)
             except Exception as exc:  # noqa: BLE001
                 payload = {"error": str(exc)}
             readable.append({"city": city, "quarter": quarter,

@@ -85,11 +85,9 @@ def main() -> int:
     extra_parts = sorted({p.name for p in pred_files} - set(input_rows))
     rows_mismatch = []
     total_rows = 0
+    import pyarrow.parquet as pq
     for part in pred_files:
-        n = pl.read_parquet_metadata(part).num_rows if hasattr(pl, "read_parquet_metadata") else None
-        if n is None:
-            import pyarrow.parquet as pq
-            n = pq.ParquetFile(part).metadata.num_rows
+        n = pq.ParquetFile(part).metadata.num_rows
         total_rows += int(n)
         expected = input_rows.get(part.name)
         if expected is not None and int(n) != expected:
@@ -188,7 +186,7 @@ def main() -> int:
             pl.col("l1_id").is_not_null())
         joined = (lf.select(["message_id", "l1_id", "status"])
                   .filter(pl.col("status") == "ok")
-                  .join(annot, on="message_id", how="inner", suffix="_teacher"))
+                  .join(annot.lazy(), on="message_id", how="inner", suffix="_teacher"))
         joined = joined.collect()
         if joined.height:
             agree = (joined["l1_id"] == joined["l1_id_teacher"]).sum()
@@ -257,6 +255,7 @@ def main() -> int:
         "privacy_version": run_config.get("privacy_version"),
         "totals": {"total": total_rows, "ok": ok_total, **{k: v for k, v in status_counts.items()
                                                            if k != "ok"}},
+        "status_counts": status_counts,
         "coverage": {"valid_text_messages": valid_text, "coverage": cov["coverage"]},
         "agreement": agreement,
         "model_metrics": {"val": training.get("val"), "golden": training.get("golden")},
@@ -313,7 +312,7 @@ def main() -> int:
 """
     (OUT / "CLASSIFICATION_RELEASE_REPORT.md").write_text(md, encoding="utf-8")
     print(json.dumps({"verdict": verdict, "hard_failures": hard_fail,
-                      "ok": ok_total, "coverage": checks[5]["coverage"],
+                      "ok": ok_total, "coverage": cov["coverage"],
                       "teacher_agreement": agreement.get("l1_agreement")}, ensure_ascii=False))
     return 0 if verdict == "PASS" else 1
 

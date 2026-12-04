@@ -85,6 +85,7 @@ def main() -> int:
     l2_name = {f"{lab['label_id'].split('_')[0]}::{e['l2_name']}": e["l2_name"]
                for lab in taxonomy["labels"] for e in lab["secondary"]}
     valid_text = int(cascade["valid_text_messages"])
+    valid_dated = int(cascade["valid_dated_messages"])
     snapshot = json.loads((ROOT / "_phase3_classification_statistics" / "BASELINE_FREEZE.json")
                           .read_text(encoding="utf-8"))["canonical_data"]["rc2_snapshot_id"]
 
@@ -345,15 +346,18 @@ def main() -> int:
         "checks": [
             {"check": "cascade_matches_predictions", "pass": total_rows == int(
                 cascade["classification_input_rows"])},
-            {"check": "context_rows_match", "pass": ctx_sum == total_rows,
-             "city_quarter_context_total": ctx_sum, "predictions_total": total_rows},
+            {"check": "context_rows_match", "pass": ctx_sum == valid_dated,
+             "city_quarter_context_total": ctx_sum,
+             "valid_dated_total": valid_dated,
+             "predictions_total": total_rows,
+             "excluded_unknown_date": total_rows - valid_dated},
             {"check": "context_quarter_mismatches", "pass": context_mismatches == 0,
              "mismatches": context_mismatches},
             {"check": "reply_join_identity", "pass": join_rows_ok},
         ],
         "semantic_coverage_status": "CANDIDATE_MEASURED",
         "verdict": "PASS" if (total_rows == int(cascade["classification_input_rows"])
-                              and ctx_sum == total_rows and context_mismatches == 0
+                              and ctx_sum == valid_dated and context_mismatches == 0
                               and join_rows_ok) else "FAIL",
     }
     (OUT.parent / "statistics_denominator_reconciliation.json").write_text(
@@ -555,7 +559,7 @@ def main() -> int:
 ## 校验
 
 - 分区加入核对：{len(pred_parts)} 个分区 1:1 inner join，行长一致={join_rows_ok}；
-- context 总量与预测总量一致：{ctx_sum:,} == {total_rows:,}；
+- context 总量与有效日期预测一致：{ctx_sum:,} == {valid_dated:,}（另有 {total_rows - valid_dated:,} 条未知日期不进入城市×季度口径）；
 - 语义对账结论：{semantic['verdict']}。
 """
     (OUT.parent / "STATISTICS_ENGINE_REPORT_V2.md").write_text(md, encoding="utf-8")

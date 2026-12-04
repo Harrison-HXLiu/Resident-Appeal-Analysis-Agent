@@ -98,7 +98,7 @@ def main() -> int:
                       .group_by(["city_code", "quarter"]).agg(pl.len().alias("messages")))
     city_quarter_topic = (ok.filter(pl.col("quarter").is_not_null() & (pl.col("quarter") != ""))
                           .group_by(["city_code", "quarter", "l1_id", "l2_id"]).agg(pl.len().alias("messages")))
-    province_topic = (ok.join(admin.select(["official_code"]).unique(), left_on="city_code",
+    province_topic = (ok.join(admin.lazy().select(["official_code"]).unique(), left_on="city_code",
                               right_on="official_code", how="semi")
                       .group_by(["city_code", "l1_id"]).agg(pl.len().alias("messages")))
     status_counts = lf.group_by("status").agg(pl.len().alias("n"))
@@ -179,7 +179,8 @@ def main() -> int:
     pl.DataFrame(index_rows).write_parquet(OUT / "map_city_index.parquet")
 
     # --- city x quarter x topic ---
-    code_name = {row["official_code"]: row["city_name"] for row in admin_rows if row["official_admin_code"]}
+    code_name = {row["official_admin_code"]: row["internal_city_name"] for row in admin_rows
+                 if row["official_admin_code"]}
     cqt = cqt.with_columns(
         pl.col("city_code").replace_strict(code_name, default=pl.lit(""), return_dtype=pl.Utf8).alias("city_name"))
     cqt.write_parquet(OUT / "city_quarter_index.parquet")
@@ -198,14 +199,14 @@ def main() -> int:
     province_summary = (province_topic.group_by(["province", "l1_id"]).agg(pl.len().alias("messages"))
                         .with_columns((pl.col("messages") / pl.col("messages").sum().over("province"))
                                       .round(4).alias("share_of_province")))
-    province_summary.write_parquet(OUT / "region_topic_summary.parquet")
+    province_summary.collect().write_parquet(OUT / "region_topic_summary.parquet")
 
     # --- national overview ---
     summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
     classified_total = int(status.get("ok", 0))
     total_rows = int(sum(status.values()))
-    l1_top = national_l1.head(5).to_dicts()
-    l2_top = national_l2.head(10).to_dicts()
+    l1_top = national_l1.head(5).collect().to_dicts()
+    l2_top = national_l2.head(10).collect().to_dicts()
     reporting_cities = sum(1 for r in index_rows if r["coverage_status"] in ("full", "partial", "low"))
     overview = {
         "overview_version": "phase4-map-overview-1.0.0",

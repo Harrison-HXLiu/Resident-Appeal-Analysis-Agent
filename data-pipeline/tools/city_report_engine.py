@@ -543,7 +543,8 @@ def select_pilots(facts: Facts) -> dict:
             row = next(r for r in candidates if r["reporting_city_id"] == code)
             chosen.append({**row, "role": role})
 
-    suzhou = next((r["reporting_city_id"] for r in candidates if r["city_name"] == "苏州"), None)
+    suzhou = next((r["reporting_city_id"] for r in candidates
+                   if r["city_name"].startswith("苏州")), None)
     add(suzhou, "mandatory_suzhou")
     largest = max(candidates, key=lambda r: r["classified_messages"])
     add(largest["reporting_city_id"], "large_sample")
@@ -556,7 +557,9 @@ def select_pilots(facts: Facts) -> dict:
     remaining = [r for r in candidates if all(c["reporting_city_id"] != r["reporting_city_id"] for c in chosen)]
     def quarters(r):
         return json.loads(r["available_quarters"] or "[]")
-    under = min(remaining, key=lambda r: (len(quarters(r)), r["classified_messages"], r["reporting_city_id"]))
+    with_q = [r for r in remaining if quarters(r)]
+    under = min(with_q or remaining,
+                key=lambda r: (len(quarters(r)), r["classified_messages"], r["reporting_city_id"]))
     add(under["reporting_city_id"], "limited_quarters")
     return {"selection_version": "pilot-selection-1.0.0",
             "rules": ["Suzhou mandatory", "largest classified", "closest to 50k",
