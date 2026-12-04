@@ -37,7 +37,7 @@ MAP = DELIV / "map_data"
 CTX = DELIV / "city_report"
 REPORTS = DELIV / "city_reports"
 CLASS_MANIFEST = DELIV / "classification_release" / "classification_manifest.json"
-FINAL_ANNOT = DELIV / "llm_annotations" / "annotation_llm_final.parquet"
+FINAL_ANNOT = DELIV / "llm_annotations" / "annotation_executor_reviewed.parquet"
 
 API_VERSION = "phase4-api-1.0.0"
 MAX_LIMIT = 500

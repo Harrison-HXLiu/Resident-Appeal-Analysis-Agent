@@ -37,7 +37,7 @@ OVERLAY = ROOT / "_phase26_recovery_v2" / "overlay" / "rads_phase2_overlay_v2"
 
 TAXONOMY = REPO / "configs" / "taxonomy_v1_frozen.yaml"
 TAX_FREEZE = DELIV / "taxonomy" / "taxonomy_v1_freeze_manifest.json"
-ANNOT = DELIV / "llm_annotations" / "annotation_llm_final.parquet"
+ANNOT = DELIV / "llm_annotations" / "annotation_executor_reviewed.parquet"
 ANNOT_MANIFEST = DELIV / "llm_annotations" / "annotation_llm_manifest.json"
 MANUAL_XLSX = DELIV / "manual_review" / "人工审核200条.xlsx"
 MANUAL_MANIFEST = DELIV / "manual_review" / "manual_review_manifest.json"

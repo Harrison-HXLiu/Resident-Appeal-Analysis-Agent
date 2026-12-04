@@ -36,7 +36,7 @@ REPO = Path(os.environ.get("RADS_PIPELINE_ROOT",
                     str(Path(__file__).resolve().parents[1])))
 DELIV = ROOT / "_phase4_semantic_delivery"
 OUT_DIR = DELIV / "manual_review"
-ANNOT = DELIV / "llm_annotations" / "annotation_llm_final.parquet"
+ANNOT = DELIV / "llm_annotations" / "annotation_executor_reviewed.parquet"
 PASS_A = DELIV / "llm_annotations" / "annotation_pass_a.jsonl"
 TAXONOMY = REPO / "configs" / "taxonomy_v1_frozen.yaml"
 SRC_PARQUET = ROOT / "_phase3_classification_statistics" / "annotation_release" / "annotation_all.parquet"

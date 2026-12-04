@@ -35,7 +35,7 @@ CTX = DELIV / "city_report"
 OUT = DELIV / "city_reports"
 TAXONOMY = REPO / "configs" / "taxonomy_v1_frozen.yaml"
 SAMPLE = DELIV / "taxonomy" / "topic_research_sample.parquet"
-FINAL = DELIV / "llm_annotations" / "annotation_llm_final.parquet"
+FINAL = DELIV / "llm_annotations" / "annotation_executor_reviewed.parquet"
 QUARANTINE = DELIV / "privacy" / "privacy_case_registry_quarantine_ids.json"
 REMEDIATIONS = DELIV / "privacy" / "registry" / "annotation_remediations.json"
 

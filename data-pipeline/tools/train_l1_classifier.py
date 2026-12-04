@@ -36,7 +36,7 @@ ROOT = Path(os.environ.get("RADS_PROJECT_ROOT",
 REPO = Path(os.environ.get("RADS_PIPELINE_ROOT",
                     str(Path(__file__).resolve().parents[1])))
 DELIV = ROOT / "_phase4_semantic_delivery"
-ANNOT = DELIV / "llm_annotations" / "annotation_llm_final.parquet"
+ANNOT = DELIV / "llm_annotations" / "annotation_executor_reviewed.parquet"
 SRC = ROOT / "_phase3_classification_statistics" / "annotation_release" / "annotation_all.parquet"
 CACHE = DELIV / "model_cache"
 OUT = DELIV / "model_research"

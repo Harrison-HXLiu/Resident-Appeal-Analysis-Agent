@@ -210,7 +210,7 @@ def apply() -> int:
             "manual_approval_claimed": False,
         })
 
-    table = pl.DataFrame(reviewed_records)
+    table = pl.DataFrame(reviewed_records, infer_schema_length=None)
     table.write_parquet(REVIEWED)
 
     golden_total = sum(1 for r in annotated if r.get("dataset_split") == "golden_candidate")

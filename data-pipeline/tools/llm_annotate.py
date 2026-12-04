@@ -157,6 +157,16 @@ def user_prompt(taxonomy_text: str, text: str) -> str:
     return f"标签体系：\n{taxonomy_text}\n\n诉求文本：\n{text}\n\n输出JSON。"
 
 
+def _free_cuda() -> None:
+    import gc
+    gc.collect()
+    try:
+        import torch
+        torch.cuda.empty_cache()
+    except Exception:
+        pass
+
+
 class Engine:
     def __init__(self, model_dir: Path):
         import torch
@@ -166,6 +176,7 @@ class Engine:
         self.tokenizer.padding_side = "left"
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
+        torch.cuda.empty_cache()
         self.model = AutoModelForCausalLM.from_pretrained(
             model_dir, torch_dtype=torch.bfloat16, device_map="cuda", local_files_only=True)
         self.model.eval()
@@ -240,6 +251,8 @@ def run_pass(tag: str, model_dir: Path, rows: list[dict], taxonomy_text: str,
                                   "max_prompt_tokens": getattr(engine, "last_max_prompt", None)}), flush=True)
     print(json.dumps({"pass": tag, "finished": True,
                       "elapsed": round(time.time() - t0, 1)}), flush=True)
+    del engine
+    _free_cuda()
 
 
 def load_jsonl_map(path: Path) -> dict[str, dict]:
@@ -283,84 +296,137 @@ def run_arbitration(rows: list[dict], taxonomy_text: str, l2_map: dict[str, list
     out_path = OUT_DIR / "annotation_pass_arbitration.jsonl"
     done = load_jsonl_map(out_path)
     need_third: list[dict] = []
-    decisions: list[dict] = []
+    rule_decisions: list[dict] = []
     for row in rows:
         mid = row["message_id"]
+        if mid in done:
+            continue
         a, b = pass_a.get(mid), pass_b.get(mid)
         if a is None or b is None:
-            continue
-        if mid in done:
             continue
         a_ok = a["l1"] is not None
         b_ok = b["l1"] is not None
         if a_ok and b_ok and a["l1"] == b["l1"]:
             if a["l2"] and a["l2"] == b["l2"]:
-                decisions.append({"message_id": mid, "l1": a["l1"], "l2": a["l2"],
-                                  "agreement": "l1_l2_agree", "arbiter": "none"})
+                rule_decisions.append({"message_id": mid, "l1": a["l1"], "l2": a["l2"],
+                                       "agreement": "l1_l2_agree", "arbiter": "none"})
             else:
                 l2 = a["l2"] or b["l2"]
-                decisions.append({"message_id": mid, "l1": a["l1"], "l2": l2,
-                                  "agreement": "l1_agree_l2_conflict", "arbiter": "pass_a_l2"})
+                rule_decisions.append({"message_id": mid, "l1": a["l1"], "l2": l2,
+                                       "agreement": "l1_agree_l2_conflict",
+                                       "arbiter": "pass_a_l2"})
         elif a_ok and not b_ok:
-            decisions.append({"message_id": mid, "l1": a["l1"], "l2": a["l2"],
-                              "agreement": "reviewer_invalid", "arbiter": "pass_a"})
+            rule_decisions.append({"message_id": mid, "l1": a["l1"], "l2": a["l2"],
+                                   "agreement": "reviewer_invalid", "arbiter": "pass_a"})
         elif b_ok and not a_ok:
-            decisions.append({"message_id": mid, "l1": b["l1"], "l2": b["l2"],
-                              "agreement": "annotator_invalid", "arbiter": "pass_b"})
+            rule_decisions.append({"message_id": mid, "l1": b["l1"], "l2": b["l2"],
+                                   "agreement": "annotator_invalid", "arbiter": "pass_b"})
         else:
             need_third.append({"row": row, "a": a, "b": b})
 
-    print(json.dumps({"rule_decisions": len(decisions), "third_pass": len(need_third)}), flush=True)
-
-    engine = None
-    if need_third:
-        engine = Engine(MODEL_A)
-        for start in range(0, len(need_third), BATCH):
-            batch = need_third[start:start + BATCH]
-            prompts = []
-            for item in batch:
-                prompts.append(
-                    user_prompt(taxonomy_text, item["row"]["text"]) +
-                    f"\n\n两名标注员给出了不同答案：A={item['a']['l1']}/{item['a']['l2']}，"
-                    f"B={item['b']['l1']}/{item['b']['l2']}。请裁决并输出最终JSON。")
-            answers = generate_resilient(engine, prompts)
-            for item, answer in zip(batch, answers):
-                parsed = parse_answer(answer, l2_map)
-                if parsed["l1"]:
-                    l1, l2, arbiter = parsed["l1"], parsed["l2"], "third_pass"
-                elif item["a"]["l1"]:
-                    l1, l2, arbiter = item["a"]["l1"], item["a"]["l2"], "fallback_a"
-                elif item["b"]["l1"]:
-                    l1, l2, arbiter = item["b"]["l1"], item["b"]["l2"], "fallback_b"
-                else:
-                    l1, l2, arbiter = None, None, "unresolved"
-                decisions.append({"message_id": item["row"]["message_id"], "l1": l1, "l2": l2,
-                                  "agreement": "l1_disagree", "arbiter": arbiter})
+    print(json.dumps({"rule_decisions": len(rule_decisions), "third_pass": len(need_third),
+                      "resume_done": len(done)}), flush=True)
 
     text_by_id = {row["message_id"]: row["text"] for row in rows}
-    need_l2 = [d for d in decisions if d.get("l1") and not d.get("l2")]
-    print(json.dumps({"l2_pass": len(need_l2)}), flush=True)
-    if need_l2:
-        if engine is None:
-            engine = Engine(MODEL_A)
-        for start in range(0, len(need_l2), BATCH):
-            batch = need_l2[start:start + BATCH]
-            prompts = [l2_only_prompt(d["l1"], l2_map,
-                                      text_by_id.get(d["message_id"], "")[:MAX_INPUT_CHARS])
-                       for d in batch]
-            answers = generate_resilient(engine, prompts)
-            for decision, answer in zip(batch, answers):
-                resolved = parse_l2_only(answer, decision["l1"], l2_map)
-                if resolved:
-                    decision["l2"] = resolved
-                    decision["arbiter"] = str(decision.get("arbiter") or "none") + "+l2_pass"
-    unresolved_l2 = sum(1 for d in decisions if d.get("l1") and not d.get("l2"))
-    print(json.dumps({"l2_unresolved": unresolved_l2}), flush=True)
+    engine = None
+    written = 0
+    unresolved = 0
+    oom_reloads = 0
+    oom_fallbacks = 0
 
+    def safe_generate(prompt: str) -> tuple[str, str]:
+        nonlocal engine, oom_reloads, oom_fallbacks
+        try:
+            if engine is None:
+                engine = Engine(MODEL_A)
+            return engine.generate([prompt])[0], "3b"
+        except RuntimeError as exc:
+            if "out of memory" not in str(exc).lower():
+                raise
+            oom_reloads += 1
+            print(json.dumps({"oom": "reload_3b", "n": oom_reloads}), flush=True)
+            engine = None
+            _free_cuda()
+            engine = Engine(MODEL_A)
+            try:
+                return engine.generate([prompt])[0], "3b"
+            except RuntimeError as exc2:
+                if "out of memory" not in str(exc2).lower():
+                    raise
+                oom_fallbacks += 1
+                print(json.dumps({"oom": "fallback_1p5b", "n": oom_fallbacks}), flush=True)
+                engine = None
+                _free_cuda()
+                engine = Engine(MODEL_B)
+                return engine.generate([prompt])[0], "1p5b"
+
+    def l2_repair(decision: dict) -> dict:
+        nonlocal unresolved
+        if decision.get("l1") and not decision.get("l2"):
+            prompt = l2_only_prompt(
+                decision["l1"], l2_map,
+                text_by_id.get(decision["message_id"], "")[:MAX_INPUT_CHARS])
+            answer, _model = safe_generate(prompt)
+            resolved = parse_l2_only(answer, decision["l1"], l2_map)
+            if resolved:
+                decision["l2"] = resolved
+                decision["arbiter"] = str(decision.get("arbiter") or "none") + "+l2_pass"
+        if decision.get("l1") and not decision.get("l2"):
+            unresolved += 1
+        return decision
+
+    def flush(decision: dict) -> None:
+        nonlocal written
+        handle.write(json.dumps(decision, ensure_ascii=False) + "\n")
+        handle.flush()
+        written += 1
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("a", encoding="utf-8") as handle:
-        for decision in decisions:
-            handle.write(json.dumps(decision, ensure_ascii=False) + "\n")
-    print(json.dumps({"arbitration_written": len(decisions)}), flush=True)
+        for decision in rule_decisions:
+            flush(l2_repair(decision))
+        print(json.dumps({"rule_flushed": len(rule_decisions)}), flush=True)
+        if need_third:
+            if engine is None:
+                engine = Engine(MODEL_A)
+            for start in range(0, len(need_third), BATCH):
+                batch = need_third[start:start + BATCH]
+                prompts = []
+                for item in batch:
+                    prompts.append(
+                        user_prompt(taxonomy_text, item["row"]["text"]) +
+                        f"\n\n两名标注员给出了不同答案：A={item['a']['l1']}/{item['a']['l2']}，"
+                        f"B={item['b']['l1']}/{item['b']['l2']}。请裁决并输出最终JSON。")
+                answers = []
+                for prompt in prompts:
+                    answer, model_tag = safe_generate(prompt)
+                    answers.append((answer, model_tag))
+                for item, (answer, model_tag) in zip(batch, answers):
+                    parsed = parse_answer(answer, l2_map)
+                    if parsed["l1"]:
+                        arbiter = "third_pass" if model_tag == "3b" else "third_pass_1p5b"
+                        l1, l2 = parsed["l1"], parsed["l2"]
+                    elif item["a"]["l1"]:
+                        l1, l2, arbiter = item["a"]["l1"], item["a"]["l2"], "fallback_a"
+                    elif item["b"]["l1"]:
+                        l1, l2, arbiter = item["b"]["l1"], item["b"]["l2"], "fallback_b"
+                    else:
+                        l1, l2, arbiter = None, None, "unresolved"
+                    flush(l2_repair({"message_id": item["row"]["message_id"], "l1": l1,
+                                     "l2": l2, "agreement": "l1_disagree",
+                                     "arbiter": arbiter}))
+                if (start // BATCH + 1) % 100 == 0:
+                    print(json.dumps({"third_pass_done": start + len(batch),
+                                      "written_total": written,
+                                      "oom_reloads": oom_reloads,
+                                      "oom_fallbacks": oom_fallbacks}), flush=True)
+                if (start // BATCH + 1) % 200 == 0:
+                    _free_cuda()
+    print(json.dumps({"l2_unresolved": unresolved, "arbitration_written": written,
+                      "oom_reloads": oom_reloads, "oom_fallbacks": oom_fallbacks}), flush=True)
+    if engine is not None:
+        del engine
+        _free_cuda()
 
 
 def finalize(rows: list[dict]) -> int:
