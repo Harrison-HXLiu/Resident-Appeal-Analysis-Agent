@@ -1,0 +1,98 @@
+name: ${COMPOSE_PROJECT_NAME:-resident-appeal-base}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    container_name: ${POSTGRES_CONTAINER_NAME:-ra-postgres}
+    restart: unless-stopped
+    shm_size: ${POSTGRES_SHM_SIZE:-512mb}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      PGTZ: ${TZ:-Asia/Shanghai}
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?POSTGRES_APP_USER is required}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is required}
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --encoding=UTF8 --locale=C.UTF-8"
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ${DATA_ROOT:-./data}/postgres:/var/lib/postgresql/data
+      - ./postgres/conf/custom.conf:/etc/postgresql/custom.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - resident_appeal_net
+    logging: *default-logging
+
+  minio:
+    image: ${MINIO_IMAGE:-pgsty/minio:latest}
+    container_name: ${MINIO_CONTAINER_NAME:-ra-minio}
+    restart: unless-stopped
+    command: server /data --address ":9000" --console-address ":9001"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      MINIO_REGION_NAME: ${MINIO_REGION_NAME:-cn-east-1}
+      MINIO_BROWSER: ${MINIO_BROWSER:-on}
+      MINIO_PROMETHEUS_AUTH_TYPE: jwt
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${MINIO_API_PORT:-9000}:9000"
+      - "${BIND_HOST:-127.0.0.1}:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - ${DATA_ROOT:-./data}/minio:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "if command -v mc >/dev/null 2>&1; then mc ready local; elif command -v curl >/dev/null 2>&1; then curl -fsS http://127.0.0.1:9000/minio/health/live; else wget -q --spider http://127.0.0.1:9000/minio/health/live; fi"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - resident_appeal_net
+    logging: *default-logging
+
+  minio-init:
+    image: ${MINIO_MC_IMAGE:-pgsty/mc:latest}
+    container_name: ${MINIO_INIT_CONTAINER_NAME:-ra-minio-init}
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/init/init-minio.sh"]
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      MINIO_APP_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?MINIO_APP_ACCESS_KEY is required}
+      MINIO_APP_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?MINIO_APP_SECRET_KEY is required}
+      MINIO_APP_POLICY_NAME: ${MINIO_APP_POLICY_NAME:-resident-appeal-app-rw}
+      MINIO_BUCKETS: ${MINIO_BUCKETS:-appeals-raw,appeals-processed,appeals-reports,appeals-exports}
+    volumes:
+      - ./minio/init-minio.sh:/init/init-minio.sh:ro
+    networks:
+      - resident_appeal_net
+    logging: *default-logging
+
+networks:
+  resident_appeal_net:
+    name: ${SHARED_NETWORK_NAME:-resident_appeal_net}
+    driver: bridge

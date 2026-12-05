@@ -1,10 +1,41 @@
+# Environment & secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# CodeGraph index
+.codegraph/
+
+# Python virtualenvs, caches, test & build artifacts
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 *.py[cod]
+*.egg-info/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local app runtime data & databases
 instance/
 uploads/
 *.db
 *.sqlite3
+*.log
 
+# Infra persistent data, backups, runtime logs & secrets
+infra/**/data/
+infra/**/backups/
+infra/**/logs/
+infra/**/secrets/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

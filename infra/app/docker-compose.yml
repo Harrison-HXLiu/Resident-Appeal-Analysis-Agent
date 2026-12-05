@@ -1,0 +1,54 @@
+# Minimal template for the Resident Appeal Analysis application stack.
+# Prerequisites:
+#   1. Start infra/base first so the shared network and PostgreSQL/MinIO are healthy.
+#   2. Add a project Dockerfile (and migrate app SQLite/local files to PG+MinIO) before enabling build.
+
+name: ${COMPOSE_PROJECT_NAME:-resident-appeal-app}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+services:
+  app:
+    # Replace image with `build: { context: ../.., dockerfile: infra/app/Dockerfile }` when ready
+    image: ${APP_IMAGE:-resident-appeal-app:latest}
+    container_name: ${APP_CONTAINER_NAME:-ra-app}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      APP_HOST: 0.0.0.0
+      APP_PORT: ${APP_PORT:-8000}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY:?MINIO_APP_ACCESS_KEY is required}
+      MINIO_SECRET_KEY: ${MINIO_APP_SECRET_KEY:?MINIO_APP_SECRET_KEY is required}
+      MINIO_BUCKET_RAW: ${MINIO_BUCKET_RAW:-appeals-raw}
+      MINIO_BUCKET_REPORTS: ${MINIO_BUCKET_REPORTS:-appeals-reports}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      AUTO_IMPORT_SAMPLE: ${AUTO_IMPORT_SAMPLE:-false}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    volumes:
+      - ${DATA_ROOT:-./data}/uploads:/app/uploads
+      - ${DATA_ROOT:-./data}/exports:/app/exports
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - resident_appeal_net
+    logging: *default-logging
+
+networks:
+  resident_appeal_net:
+    external: true
+    name: ${SHARED_NETWORK_NAME:-resident_appeal_net}
