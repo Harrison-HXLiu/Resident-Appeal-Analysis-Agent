@@ -1,0 +1,2810 @@
+schema_version: '3.0'
+taxonomy_version: phase41-taxonomy-1.1.0
+taxonomy_status: frozen
+effective_date: '2026-12-05'
+parent_version: phase4-taxonomy-1.0.0
+owner: phase41-semantic-quality
+language: zh-CN
+research_basis:
+  v1_sample_rows: 77801
+  v1_embedding_model: BAAI/bge-base-zh-v1.5
+  v1_clusters: 80
+  v1_1_probe_sample_rows: 77801
+  teacher_label_rows: 6250
+  review200_rows: 200
+  reused_vectors: true
+annotation_dimensions:
+  main_topic:
+    count: 1
+    note: 每条记录恰一个主诉求主题，用于统计
+  auxiliary_topics:
+    min: 0
+    max: 2
+    note: 辅助主题仅用于检索，不参与主题统计
+  demand_nature:
+    values:
+    - 投诉
+    - 举报
+    - 求助
+    - 咨询
+    - 建议
+    - 表扬
+    - 其他
+    definitions:
+      投诉: 对具体对象/服务/管理行为表达不满并要求处理纠正
+      举报: 向有权机关检举违法或违规事实，通常要求查处
+      求助: 自身或他人面临具体困难，请求政府提供帮助/协调/救助
+      咨询: 询问政策、流程、资格、信息，不带有明确处理要求
+      建议: 对公共事务提出改进意见或方案设想
+      表扬: 对部门/人员/服务表达肯定与感谢（不再作为主题标签）
+      其他: 无法归入上述性质但语义明确的诉求表达
+  data_quality_status:
+    values:
+    - ok
+    - insufficient_text
+    - form_noise
+    definitions:
+      ok: 文本足以判定主题
+      insufficient_text: 有效语义不足（过短、仅标题、语义残缺），不得强行归类
+      form_noise: 平台表单噪声、测试数据、乱码（不再作为主题标签）
+  topic_status_note: 拒识是模型输出状态（低置信），不是标签；不得把拒识、文本不足或表单噪声强制归入 c18。
+labels:
+- label_id: c01_housing
+  name: 住房
+  level: 1
+  definition: 居民在住房取得、居住使用、产权与住房资金方面的诉求。
+  scope_rule: 凡诉求指向具体房屋/小区的买卖、质量、物业、产权、租赁、保障、改造，归本类。
+  l2_count: 10
+  secondary:
+  - l2_id: c01s01
+    l2_name: 商品房买卖与交付
+    parent_id: c01_housing
+    definition: 商品房预售、买卖、交付及合同履行引发的诉求。
+    include:
+    - 延期交房、烂尾、开发商违约
+    - 商品房买卖合同、退房与退款
+    exclude:
+    - 房屋结构质量与渗漏→c01s04
+    - 保障性住房配租配售→c01s09
+    confusable_with: c01s04 房屋质量；c02s04 征收拆迁安置
+    priority: 先看争议标的：合同与交付→本类；质量缺陷→c01s04。
+    positive_example: 合成例：某楼盘延期交房八个月，业主请求督促履约并支付违约金。
+    negative_example: 合成例：入住后墙面大面积渗水，要求维修——归房屋质量。
+    source: client
+    evidence_rows_v1: 1363
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s02
+    l2_name: 物业服务
+    parent_id: c01_housing
+    definition: 物业服务合同履行、收费与服务质量引发的诉求。
+    include:
+    - 物业费收取争议、服务不达标
+    - 物业公司更换、交接与日常管理
+    exclude:
+    - 业主委员会成立与公共收益→c01s03
+    - 房屋维修资金使用→c01s06
+    confusable_with: c01s03 业主维权；c01s06 维修基金
+    priority: 指向物业公司日常服务→本类；指向业主自治或共有权益→c01s03。
+    positive_example: 合成例：某小区物业擅自提高物业费且保洁不到位，居民要求整改。
+    negative_example: 合成例：业主要求公示小区电梯广告收益——归业主维权。
+    source: client
+    evidence_rows_v1: 1076
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s03
+    l2_name: 业主维权
+    parent_id: c01_housing
+    definition: 业主自治、共有权益及开发商/物业侵权引发的集体维权诉求。
+    include:
+    - 业主委员会成立、换届与表决争议
+    - 公共收益、公共区域被侵占
+    exclude:
+    - 单个业主的合同交付纠纷→c01s01
+    - 物业日常服务投诉→c01s02
+    confusable_with: c01s02 物业服务；c01s06 维修基金
+    priority: 诉求主体为业主集体或涉及共有权益→本类；个体合同争议→c01s01。
+    positive_example: 合成例：业主联名要求公示并追回小区公共停车位收益。
+    negative_example: 合成例：某业主投诉物业保洁频次不足——归物业服务。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s04
+    l2_name: 房屋质量
+    parent_id: c01_housing
+    definition: 房屋主体结构、渗漏、开裂等质量缺陷及维修责任诉求。
+    include:
+    - 墙体开裂、屋面渗漏、结构安全隐患
+    - 开发商/施工方质量保修与赔偿
+    exclude:
+    - 危房鉴定与老旧改造→c01s10
+    - 物业服务问题→c01s02
+    confusable_with: c01s10 危房及老旧住房改造；c01s01 商品房买卖与交付
+    priority: 质量缺陷本身→本类；若诉求为纳入危房改造/老旧改造→c01s10。
+    positive_example: 合成例：新房交付两年内多处墙体开裂，业主要求鉴定并维修。
+    negative_example: 合成例：居民申请将自家危房纳入改造计划——归危房及老旧住房改造。
+    source: client
+    evidence_rows_v1: 1751
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s05
+    l2_name: 产权办理
+    parent_id: c01_housing
+    definition: 不动产登记、房产证办理及产权确认诉求。
+    include:
+    - 房产证/不动产权证办理与补办
+    - 历史遗留产权确认、过户登记
+    exclude:
+    - 房屋买卖合同的交付争议→c01s01
+    - 宅基地权属纠纷→c15s02
+    confusable_with: c01s01 商品房买卖与交付；c15s02 宅基地纠纷
+    priority: 诉求落点在登记发证→本类；合同履行→c01s01。
+    positive_example: 合成例：某小区交房多年未办证，业主请求督促办理不动产权证。
+    negative_example: 合成例：农村宅基地边界争议——归宅基地纠纷。
+    source: client
+    evidence_rows_v1: 1045
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s06
+    l2_name: 维修基金
+    parent_id: c01_housing
+    definition: 住宅专项维修资金的交存、使用与监管诉求。
+    include:
+    - 维修基金申请使用难、账目公示
+    - 维修基金被挪用或交存争议
+    exclude:
+    - 物业费争议→c01s02
+    - 房屋质量问题维修→c01s04
+    confusable_with: c01s02 物业服务；c01s04 房屋质量
+    priority: 资金账户与使用程序→本类；维修施工质量→c01s04。
+    positive_example: 合成例：小区电梯大修需动用维修基金，业主质疑审批流程要求公示。
+    negative_example: 合成例：业主投诉电梯长期故障物业不修——归物业服务。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s07
+    l2_name: 住房租赁
+    parent_id: c01_housing
+    definition: 住房租赁中的合同、押金、租金与中介服务诉求。
+    include:
+    - 押金退还、租金上涨、提前解约
+    - 长租公寓、中介违规与租赁备案
+    exclude:
+    - 保障性租赁住房申请→c01s09
+    - 商品房买卖→c01s01
+    confusable_with: c01s09 保障性住房；c12s01 消费投诉
+    priority: 市场化租赁关系→本类；保障性房源配租→c01s09。
+    positive_example: 合成例：租客退租后中介拖欠押金三个月，请求协调退还。
+    negative_example: 合成例：新市民申请保障性租赁住房资格——归保障性住房。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s08
+    l2_name: 公积金
+    parent_id: c01_housing
+    definition: 住房公积金缴存、提取、贷款及账户管理诉求。
+    include:
+    - 公积金提取受阻、贷款额度与利率
+    - 单位少缴漏缴公积金
+    exclude:
+    - 社保缴纳争议→c08s03
+    - 商业住房贷款→c13s03 银行服务
+    - 公积金中心办事流程→若指向办事程序可按 c17s02 辅助
+    confusable_with: c08s03 社保缴纳/补缴/转移；c13s03 银行服务与收费
+    priority: 资金性质为公积金→本类；诉求纯为窗口办事流程→c17s02（辅助主题记本类）。
+    positive_example: 合成例：职工离职后公积金提取申请被退回，请求说明并办理。
+    negative_example: 合成例：单位未缴社保要求补缴——归社保缴纳/补缴/转移。
+    source: client
+    evidence_rows_v1: 2550
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c01s09
+    l2_name: 保障性住房
+    parent_id: c01_housing
+    definition: 保障性住房（公租房、廉租房、保障性租赁住房、共有产权房等）的申请、配租配售与退出管理诉求。
+    include:
+    - 公租房/廉租房申请条件、轮候与配租
+    - 保障性租赁住房、共有产权房政策咨询与办理
+    - 保障房资格审核、退出与租金补贴
+    exclude:
+    - 市场化住房租赁纠纷→c01s07
+    - 棚改征收补偿→c02s04
+    confusable_with: c01s07 住房租赁；c02s04 征收拆迁安置；c08s04 低保/特困救助
+    priority: 房源属性为保障性→本类；市场化租售→c01s07/c01s01。
+    positive_example: 合成例：新就业大学生咨询保障性租赁住房申请条件并反映轮候过久。
+    negative_example: 合成例：租客与房东因押金发生纠纷——归住房租赁。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 426
+      review_rows:
+      - 131
+      - 156
+      clusters:
+      - 36
+    migration:
+      from: null
+      change: added
+  - l2_id: c01s10
+    l2_name: 危房及老旧住房改造
+    parent_id: c01_housing
+    definition: 危房鉴定处置、老旧小区（住房）改造及配套设施更新诉求。
+    include:
+    - 危房鉴定、加固、拆除与安置
+    - 老旧小区改造范围、进度、电梯加装、管线更新
+    - 老旧住房安全隐患整治
+    exclude:
+    - 房屋个体质量保修→c01s04
+    - 棚户区征收拆迁补偿→c02s03/c02s04
+    confusable_with: c01s04 房屋质量；c02s03 棚改动迁；c02s04 征收拆迁安置
+    priority: 诉求为纳入改造/整治计划或改造实施→本类；征收补偿→c02s04。
+    positive_example: 合成例：某老旧小区居民联名申请纳入改造并加装电梯。
+    negative_example: 合成例：居民要求开发商修复保修期内渗漏——归房屋质量。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 469
+      review_rows:
+      - 8
+      - 27
+      - 79
+      clusters:
+      - 15
+      - 2
+    migration:
+      from: null
+      change: added
+- label_id: c02_urban_planning_construction_renewal
+  name: 城市规划建设与更新
+  level: 1
+  definition: 城市空间规划、开发建设、更新改造及工程实施引发的诉求。
+  scope_rule: 诉求指向规划方案、片区开发、征收拆迁、道路桥梁工程、施工管理，归本类。
+  l2_count: 6
+  secondary:
+  - l2_id: c02s01
+    l2_name: 城市规划
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 国土空间规划、控制性详细规划及规划许可相关的咨询与异议。
+    include:
+    - 规划方案公示异议、用地性质调整
+    - 规划许可与规划核实咨询
+    exclude:
+    - 具体项目施工影响→c02s06
+    - 道路桥梁修建→c02s05
+    confusable_with: c02s02 片区开发；c02s06 工程建设管理
+    priority: 诉求对象为规划方案/许可→本类；施工过程问题→c02s06。
+    positive_example: 合成例：居民对某地块由绿地调整为商住用地的规划公示提出异议。
+    negative_example: 合成例：工地夜间施工扰民——归工程建设管理（噪音可按 c10s01 辅助）。
+    source: client
+    evidence_rows_v1: 2088
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c02s02
+    l2_name: 片区开发
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 片区综合开发、城市更新单元及重大项目的整体开发诉求。
+    include:
+    - 片区开发计划、进度与配套
+    - 城市更新项目范围与实施
+    exclude:
+    - 单体老旧小区改造→c01s10
+    - 征收补偿安置→c02s04
+    confusable_with: c02s01 城市规划；c01s10 危房及老旧住房改造
+    priority: 成片开发统筹→本类；具体征收补偿→c02s04。
+    positive_example: 合成例：居民咨询某滨江片区综合开发的时间表与公建配套。
+    negative_example: 合成例：某小区申请加装电梯——归危房及老旧住房改造。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c02s03
+    l2_name: 棚改动迁
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 棚户区改造的计划、动迁组织与安置房建设诉求。
+    include:
+    - 棚改计划、动迁时间与安置房交付
+    - 棚改范围内的过渡安置
+    exclude:
+    - 征收补偿标准争议→c02s04
+    - 老旧小区改造→c01s10
+    confusable_with: c02s04 征收拆迁安置；c01s10 危房及老旧住房改造
+    priority: 棚改项目整体推进与安置房→本类；补偿标准与协议→c02s04。
+    positive_example: 合成例：棚改居民反映安置房逾期两年未交付，请求督促。
+    negative_example: 合成例：居民对拆迁补偿标准不满要求重新评估——归征收拆迁安置。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c02s04
+    l2_name: 征收拆迁安置
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 征收拆迁的补偿标准、协议履行与人员安置诉求。
+    include:
+    - 补偿标准、评估与协议争议
+    - 拆迁安置资格、安置房分配
+    exclude:
+    - 棚改项目整体进度→c02s03
+    - 农村宅基地权属→c15s02
+    confusable_with: c02s03 棚改动迁；c15s02 宅基地纠纷
+    priority: 补偿与安置权益→本类；权属边界争议→c15s02。
+    positive_example: 合成例：被征收人对房屋评估价有异议，要求复核补偿方案。
+    negative_example: 合成例：两户村民对宅基地边界各执一词——归宅基地纠纷。
+    source: client
+    evidence_rows_v1: 1744
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c02s05
+    l2_name: 道路桥梁修建
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 市政道路、桥梁、隧道的新建与改扩建诉求。
+    include:
+    - 道路桥梁修建计划、进度与质量
+    - 断头路打通、道路拓宽
+    exclude:
+    - 道路日常养护与通行秩序→c03s08/c05s02
+    - 交通信号设置→c05s04
+    confusable_with: c03s08 市政设施维护；c05s02 道路通行/拥堵
+    priority: 工程新建改扩建→本类；既有设施养护→c03s08。
+    positive_example: 合成例：居民咨询规划道路何时开工，反映出行绕行不便。
+    negative_example: 合成例：路面井盖破损要求修复——归市政设施维护。
+    source: client
+    evidence_rows_v1: 2475
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c02s06
+    l2_name: 工程建设管理
+    parent_id: c02_urban_planning_construction_renewal
+    definition: 建筑工程施工组织、工地管理及建设程序诉求。
+    include:
+    - 工地扬尘噪音、围挡与夜间施工
+    - 施工许可、竣工验收与建设程序
+    exclude:
+    - 道路桥梁工程本身→c02s05
+    - 房屋质量缺陷→c01s04
+    confusable_with: c02s05 道路桥梁修建；c10s07 扬尘
+    priority: 施工行为与程序→本类；污染后果可加 c10 辅助主题。
+    positive_example: 合成例：居民投诉工地夜间浇筑混凝土噪声扰民且无降尘措施。
+    negative_example: 合成例：业主收房发现墙面空鼓——归房屋质量。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c03_urban_management
+  name: 城市管理
+  level: 1
+  definition: 城市日常运行秩序与市容环境管理方面的诉求。
+  scope_rule: 诉求指向街面秩序、环境卫生、违建、不文明行为、市政设施养护，归本类。
+  l2_count: 8
+  secondary:
+  - l2_id: c03s01
+    l2_name: 市容市貌
+    parent_id: c03_urban_management
+    definition: 市容市貌秩序、户外广告与城市立面管理诉求。
+    include:
+    - 广告牌匾破损、乱贴乱画
+    - 城市家具、立面脏污
+    exclude:
+    - 占道经营→c03s02
+    - 市政设施损坏→c03s08
+    confusable_with: c03s02 占道经营；c03s08 市政设施维护
+    priority: 影响市容观感→本类；占用道路经营→c03s02。
+    positive_example: 合成例：沿街商铺招牌破损存安全隐患，居民要求整治。
+    negative_example: 合成例：流动摊贩占用盲道经营——归占道经营/流动摊贩。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s02
+    l2_name: 占道经营
+    parent_id: c03_urban_management
+    definition: 商铺、摊点占用人行道与公共空间经营的诉求。
+    include:
+    - 店外经营、占道摆卖
+    - 占道堆放物料影响通行
+    exclude:
+    - 流动摊贩管理→c03s03
+    - 乱堆乱放杂物→c03s06
+    confusable_with: c03s03 流动摊贩；c03s06 乱堆乱放
+    priority: 固定商铺越门经营→本类；无固定场所摊贩→c03s03。
+    positive_example: 合成例：餐饮店长期占用人行道摆桌经营，行人通行受阻。
+    negative_example: 合成例：小区楼道堆放废旧家具——归乱堆乱放。
+    source: client
+    evidence_rows_v1: 1175
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s03
+    l2_name: 流动摊贩
+    parent_id: c03_urban_management
+    definition: 流动摊贩经营、疏导点设置与执法管理诉求。
+    include:
+    - 流动摊贩占道、喇叭叫卖
+    - 摊贩疏导区设置与管理
+    exclude:
+    - 固定商铺占道→c03s02
+    - 食品安全问题→c11s03
+    - 消费纠纷→c12s01
+    confusable_with: c03s02 占道经营；c11s03 食品药品安全
+    priority: 经营形态为流动摊贩→本类；食药安全→c11s03。
+    positive_example: 合成例：夜市摊贩油烟与噪音影响居民，要求规范疏导点。
+    negative_example: 合成例：超市销售过期食品——归食品药品安全。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s04
+    l2_name: 违章建筑
+    parent_id: c03_urban_management
+    definition: 违法建设、私搭乱建的发现、认定与拆除诉求。
+    include:
+    - 小区违建、楼顶加建
+    - 违建认定与拆除进度
+    exclude:
+    - 合法建筑的产权问题→c01s05
+    - 危房加固改造→c01s10
+    confusable_with: c01s10 危房及老旧住房改造；c03s06 乱堆乱放
+    priority: 建设行为合法性→本类；安全鉴定与改造→c01s10。
+    positive_example: 合成例：业主在公共露台私搭阳光房，邻居要求依法拆除。
+    negative_example: 合成例：居民申请危房加固审批——归危房及老旧住房改造。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s05
+    l2_name: 垃圾清运与分类
+    parent_id: c03_urban_management
+    definition: 生活垃圾清运、分类投放与中转设施管理诉求。
+    include:
+    - 垃圾清运不及时、垃圾桶设置
+    - 垃圾分类督导与投放点管理
+    exclude:
+    - 建筑垃圾与杂物堆放→c03s06
+    - 农村人居环境→c15s05
+    confusable_with: c03s06 乱堆乱放；c15s05 农村人居环境
+    priority: 生活垃圾收运体系→本类；农村村容整治→c15s05。
+    positive_example: 合成例：小区垃圾房两天未清运，异味扰民要求整改。
+    negative_example: 合成例：村民反映村道两侧柴草乱堆——归农村人居环境。
+    source: client
+    evidence_rows_v1: 958
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s06
+    l2_name: 乱堆乱放
+    parent_id: c03_urban_management
+    definition: 公共区域杂物、建筑垃圾乱堆乱放的清理诉求。
+    include:
+    - 楼道/消防通道堆放杂物
+    - 装修垃圾、废旧家具乱倒
+    exclude:
+    - 生活垃圾清运→c03s05
+    - 消防隐患整改→c11s02
+    confusable_with: c03s05 垃圾清运与分类；c11s02 消防安全
+    priority: 堆放行为本身→本类；涉及消防通道安全可按 c11s02 辅助。
+    positive_example: 合成例：住户长期在楼道堆放纸箱，影响通行且存在火险。
+    negative_example: 合成例：垃圾转运站臭味大——归垃圾清运与分类。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s07
+    l2_name: 不文明行为(养犬/广场舞)
+    parent_id: c03_urban_management
+    definition: 养犬、广场舞、噪声型不文明行为等城市文明秩序诉求。
+    include:
+    - 遛犬不牵绳、犬吠扰民
+    - 广场舞音响扰民、公共场所喧哗
+    exclude:
+    - 经营性噪音→c10s01
+    - 治安案件→c11s01
+    confusable_with: c10s01 噪音扰民；c11s01 社会治安
+    priority: 行为人违反文明规范且非经营性→本类；固定设备噪音→c10s01。
+    positive_example: 合成例：小区广场舞每晚音响过大，居民要求限定时间与音量。
+    negative_example: 合成例：楼下烧烤店风机噪声持续到凌晨——归噪音扰民。
+    source: client
+    evidence_rows_v1: 482
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c03s08
+    l2_name: 市政设施维护（路灯/井盖）
+    parent_id: c03_urban_management
+    definition: 路灯、井盖、护栏、公厕等市政设施的养护与维修诉求。
+    include:
+    - 路灯不亮、井盖缺失、护栏损坏
+    - 公厕、果皮箱等设施维护
+    exclude:
+    - 道路桥梁新建→c02s05
+    - 小区内部设施维修基金→c01s06
+    confusable_with: c02s05 道路桥梁修建；c04s05 排水/下水道
+    priority: 既有市政设施养护→本类；管网排水功能→c04s05。
+    positive_example: 合成例：主干道连续多盏路灯不亮，夜间出行存在安全隐患。
+    negative_example: 合成例：小区污水井堵塞返水——归排水/下水道。
+    source: data_research
+    evidence_rows_v1: 2186
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c04_public_utilities
+  name: 公用事业
+  level: 1
+  definition: 水、电、气、暖、通信等公用事业供应与服务方面的诉求。
+  scope_rule: 诉求指向公用产品的供应、报装、故障、收费与设施，归本类。
+  l2_count: 8
+  secondary:
+  - l2_id: c04s01
+    l2_name: 供暖
+    parent_id: c04_public_utilities
+    definition: 集中供暖的供应、温度、收费与设施维护诉求。
+    include:
+    - 室温不达标、提前停暖
+    - 供暖收费与报停、管道维修
+    exclude:
+    - 燃气供应→c04s04
+    - 供电→c04s03
+    confusable_with: c04s04 燃气；c04s07 公用事业收费
+    priority: 热力供应→本类；费用争议若针对供暖按本类处理并可在备注说明。
+    positive_example: 合成例：供暖季室温长期低于16度，居民要求排查并退费。
+    negative_example: 合成例：居民反映天然气气压不足——归燃气。
+    source: client
+    evidence_rows_v1: 798
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s02
+    l2_name: 供水/停水
+    parent_id: c04_public_utilities
+    definition: 自来水供应、水质、停水与供水设施诉求。
+    include:
+    - 频繁停水、水压不足
+    - 水质浑浊异味、二次供水设施
+    exclude:
+    - 排水与污水→c04s05
+    - 农村饮水工程→c15s04
+    confusable_with: c04s05 排水/下水道；c15s04 农村基础设施
+    priority: 供水端→本类；排水端→c04s05；农村集中供水工程→c15s04。
+    positive_example: 合成例：高层住户长期水压不足，高峰时段无水可用。
+    negative_example: 合成例：村内自来水管网老化申请改造——归农村基础设施。
+    source: client
+    evidence_rows_v1: 1616
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s03
+    l2_name: 供电
+    parent_id: c04_public_utilities
+    definition: 电力供应、停电、电价与用电报装诉求。
+    include:
+    - 频繁停电、电压不稳
+    - 电表报装、电价与电费争议
+    exclude:
+    - 公用事业综合收费→c04s07
+    - 充电桩安装→c04s08
+    confusable_with: c04s07 公用事业收费；c04s08 充电设施安装
+    priority: 供电服务与电价→本类；充电设施报装→c04s08。
+    positive_example: 合成例：小区夏季频繁跳闸停电，居民要求增容改造。
+    negative_example: 合成例：业主申请在车位安装充电桩被拒——归充电设施安装。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s04
+    l2_name: 燃气
+    parent_id: c04_public_utilities
+    definition: 天然气、液化气供应与燃气安全诉求。
+    include:
+    - 气压不足、停气通知
+    - 燃气管道改造、入户安检与安全隐患
+    exclude:
+    - 供暖→c04s01
+    - 燃气价格监管→c12s08 可辅助
+    confusable_with: c04s01 供暖；c11s07 安全生产
+    priority: 居民用气服务→本类；生产经营性燃气安全→c11s07。
+    positive_example: 合成例：老旧小区燃气立管锈蚀，居民要求尽快更换。
+    negative_example: 合成例：餐馆燃气泄漏被责令停业——归安全生产。
+    source: client
+    evidence_rows_v1: 630
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s05
+    l2_name: 排水/下水道
+    parent_id: c04_public_utilities
+    definition: 排水管网、污水外溢、内涝与下水道堵塞诉求。
+    include:
+    - 污水外溢、下水道堵塞
+    - 雨季内涝、排水管网改造
+    exclude:
+    - 供水问题→c04s02
+    - 河道水污染→c10s04
+    confusable_with: c04s02 供水/停水；c10s04 水污染
+    priority: 排水设施功能→本类；水体污染后果→c10s04。
+    positive_example: 合成例：暴雨后小区门口积水齐膝，居民要求改造排水管网。
+    negative_example: 合成例：河道出现死鱼与异味——归水污染。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s06
+    l2_name: 通信网络(宽带/话费/信号)
+    parent_id: c04_public_utilities
+    definition: 宽带、移动信号、话费与广电网络服务诉求。
+    include:
+    - 宽带装维、网速不达标
+    - 手机信号盲区、资费争议
+    exclude:
+    - 通信基础设施规划→c02s01 可辅助
+    - 消费欺诈→c12s01
+    confusable_with: c12s01 消费投诉；c12s08 价格与收费监管
+    priority: 通信服务本身→本类；纯粹价格违法→c12s08。
+    positive_example: 合成例：新建小区无宽带覆盖，运营商迟迟不入场。
+    negative_example: 合成例：运营商未经同意开通增值业务扣费——归消费投诉。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s07
+    l2_name: 公用事业收费
+    parent_id: c04_public_utilities
+    definition: 水电气暖等公用事业收费项目、标准与计量的综合诉求。
+    include:
+    - 表计不准、分摊费用争议
+    - 公用事业收费项目不清
+    exclude:
+    - 单一行业供应问题→c04s01-c04s06
+    - 市场价格监管→c12s08
+    confusable_with: c12s08 价格与收费监管；c04s03 供电
+    priority: 公用事业计费与分摊→本类；普遍性价格违法→c12s08。
+    positive_example: 合成例：小区公摊水电费逐年上涨且明细不清，业主请求核查。
+    negative_example: 合成例：商家不明码标价——归价格与收费监管。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c04s08
+    l2_name: 充电设施安装
+    parent_id: c04_public_utilities
+    definition: 居民小区及公共区域充电设施的建设、报装与管理诉求。
+    include:
+    - 个人车位充电桩安装受阻
+    - 小区集中充电棚建设与安全管理
+    exclude:
+    - 电动车违规充电消防隐患→c11s02
+    - 供电增容→c04s03
+    confusable_with: c04s03 供电；c11s02 消防安全
+    priority: 设施建设安装→本类；已发生的消防隐患→c11s02。
+    positive_example: 合成例：物业以电容不足为由拒绝业主安装充电桩，请求协调。
+    negative_example: 合成例：楼道内电动车飞线充电存在火灾风险——归消防安全。
+    source: data_research
+    evidence_rows_v1: 508
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c05_transport
+  name: 交通出行
+  level: 1
+  definition: 居民出行相关的交通设施、运输服务与交通管理诉求。
+  scope_rule: 诉求指向公共交通、道路通行、停车、信号、车驾管、事故处理，归本类。
+  l2_count: 8
+  secondary:
+  - l2_id: c05s01
+    l2_name: 公交地铁
+    parent_id: c05_transport
+    definition: 公交、地铁线路、班次、站点与服务诉求。
+    include:
+    - 线路调整、站点设置、班次间隔
+    - 公交地铁服务与票价
+    exclude:
+    - 客运班线→c05s07
+    - 道路拥堵→c05s02
+    confusable_with: c05s07 客运班线；c05s02 道路通行/拥堵
+    priority: 城市公共交通→本类；城际/农村客运→c05s07。
+    positive_example: 合成例：新建小区附近无公交站点，居民请求延伸线路。
+    negative_example: 合成例：县城到乡镇班车停运——归客运班线。
+    source: client
+    evidence_rows_v1: 2078
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s02
+    l2_name: 道路通行/拥堵
+    parent_id: c05_transport
+    definition: 道路通行秩序、交通拥堵与限行管理诉求。
+    include:
+    - 早晚高峰拥堵、路口组织优化
+    - 限行、禁行与货车通行
+    exclude:
+    - 道路修建工程→c02s05
+    - 交通信号灯故障→c05s04
+    confusable_with: c05s04 交通信号；c02s05 道路桥梁修建
+    priority: 通行组织与管理→本类；设施建设→c02s05。
+    positive_example: 合成例：学校周边上下学时段严重拥堵，建议优化交通组织。
+    negative_example: 合成例：路口红绿灯配时不合理——归交通信号。
+    source: client
+    evidence_rows_v1: 2655
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s03
+    l2_name: 停车难
+    parent_id: c05_transport
+    definition: 停车泊位供给、停车收费与停车秩序诉求。
+    include:
+    - 停车位不足、违停占道
+    - 停车收费标准与智慧停车
+    exclude:
+    - 充电桩安装→c04s08
+    - 小区内部车位产权→c01s03 可辅助
+    confusable_with: c05s02 道路通行/拥堵；c12s08 价格与收费监管
+    priority: 泊位供给与停车管理→本类；普遍性乱收费→c12s08。
+    positive_example: 合成例：老旧小区周边夜间停车困难，居民建议增设限时泊位。
+    negative_example: 合成例：停车场未公示收费标准强行收费——归价格与收费监管。
+    source: client
+    evidence_rows_v1: 1023
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s04
+    l2_name: 交通信号
+    parent_id: c05_transport
+    definition: 交通信号灯、标志标线与监控设施的设置与故障诉求。
+    include:
+    - 信号灯故障、配时不合理
+    - 标志标线缺失、监控设置
+    exclude:
+    - 道路拥堵治理→c05s02
+    - 市政路灯→c03s08
+    confusable_with: c05s02 道路通行/拥堵；c03s08 市政设施维护
+    priority: 交通管理设施→本类；照明路灯→c03s08。
+    positive_example: 合成例：事故多发路口无信号灯，居民请求增设。
+    negative_example: 合成例：巷道照明路灯损坏——归市政设施维护。
+    source: client
+    evidence_rows_v1: 1273
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s05
+    l2_name: 驾照车辆管理
+    parent_id: c05_transport
+    definition: 驾驶证、车辆登记、年检与车驾管业务诉求。
+    include:
+    - 驾照考试与换证、车辆上牌过户
+    - 年检、报废与车管窗口服务
+    exclude:
+    - 交通事故责任→c05s08
+    - 客运经营许可→c05s07
+    confusable_with: c05s08 交通事故处理；c17s03 证照办理
+    priority: 车驾管专门业务→本类；其他证照→c17s03。
+    positive_example: 合成例：居民反映车辆过户预约长期约满，请求增加号源。
+    negative_example: 合成例：两车剐蹭后责任认定争议——归交通事故处理。
+    source: client
+    evidence_rows_v1: 1427
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s06
+    l2_name: 共享单车
+    parent_id: c05_transport
+    definition: 共享单车、共享电单车的投放、停放与管理诉求。
+    include:
+    - 共享单车乱停放、淤积
+    - 投放数量与企业运营管理
+    exclude:
+    - 私人电动车管理→c05s05 可辅助
+    - 慢行系统规划→c02s01
+    confusable_with: c03s02 占道经营；c05s03 停车难
+    priority: 共享两轮车运营→本类；摊贩占道→c03s02。
+    positive_example: 合成例：地铁口共享单车堆积占压盲道，要求企业清运。
+    negative_example: 合成例：摊贩占用人行道卖水果——归占道经营。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s07
+    l2_name: 客运班线
+    parent_id: c05_transport
+    definition: 长途客运、农村客运班线与客运站服务诉求。
+    include:
+    - 班线停运、班次减少
+    - 客运站服务与农村客运补贴
+    exclude:
+    - 城市公交地铁→c05s01
+    - 校车服务→c06s05 可辅助
+    confusable_with: c05s01 公交地铁；c15s04 农村基础设施
+    priority: 道路客运班线→本类；村内道路建设→c15s04。
+    positive_example: 合成例：撤乡并镇后原班线取消，村民出行困难请求恢复。
+    negative_example: 合成例：城区公交末班车过早——归公交地铁。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c05s08
+    l2_name: 交通事故处理
+    parent_id: c05_transport
+    definition: 道路交通事故的责任认定、事故处理、调解与赔付诉求。
+    include:
+    - 事故责任认定异议、事故处理进度
+    - 事故赔偿调解、肇事逃逸追查
+    exclude:
+    - 交通违法处罚争议→c17s07 可辅助
+    - 车辆保险理赔→c13s05
+    - 工伤认定中的交通事故→c09s13（工作原因）
+    confusable_with: c05s05 驾照车辆管理；c13s05 保险纠纷；c09s13 工伤与职业病
+    priority: 事故处理程序与责任→本类；保险赔付合同→c13s05；工伤认定→c09s13。
+    positive_example: 合成例：交通事故后对方肇事逃逸，家属请求尽快追查并出具责任认定。
+    negative_example: 合成例：车主对保险拒赔不满——归保险纠纷。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 693
+      review_rows:
+      - 111
+      clusters: []
+    migration:
+      from: null
+      change: added
+- label_id: c06_education
+  name: 教育
+  level: 1
+  definition: 学前教育至高等教育及校外教育中的教学、管理与权益诉求。
+  scope_rule: 诉求指向学校/教育机构的招生、教学、收费、安全、教师与学籍，归本类。
+  l2_count: 10
+  secondary:
+  - l2_id: c06s01
+    l2_name: 学区入学/招生
+    parent_id: c06_education
+    definition: 义务教育阶段学区划分、入学招生与学位安排诉求。
+    include:
+    - 学区划分、划片调整
+    - 入学条件、摇号与学位分配
+    exclude:
+    - 幼儿园入园→c06s03
+    - 转学学籍→c06s02 可辅助
+    confusable_with: c06s02 义务教育；c06s03 幼儿园/学前
+    priority: 招生入学环节→本类；在校教学管理→c06s02。
+    positive_example: 合成例：新建小区未划入学区，业主请求就近入学。
+    negative_example: 合成例：家长投诉学校作业过多——归义务教育。
+    source: client
+    evidence_rows_v1: 1519
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s02
+    l2_name: 义务教育
+    parent_id: c06_education
+    definition: 义务教育学校日常教学、管理与学生权益诉求。
+    include:
+    - 课程开设、作业负担、分班
+    - 转学休学、学籍与课后服务
+    exclude:
+    - 招生入学→c06s01
+    - 考试与假期安排→c06s09
+    - 校园安全→c06s05
+    confusable_with: c06s01 学区入学/招生；c06s09 考试、教学与假期安排
+    priority: 在校日常教学管理→本类；统一考试/校历→c06s09。
+    positive_example: 合成例：学校强制购买指定教辅，家长要求规范。
+    negative_example: 合成例：家长咨询中考体育考试安排——归考试、教学与假期安排。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s03
+    l2_name: 幼儿园/学前
+    parent_id: c06_education
+    definition: 幼儿园入园、保教质量与学前教育管理诉求。
+    include:
+    - 入园难、普惠园学位
+    - 保教质量、收费与师资
+    exclude:
+    - 义务教育入学→c06s01
+    - 校外早教培训→c06s04
+    confusable_with: c06s01 学区入学/招生；c06s04 校外培训
+    priority: 学前机构内事项→本类；校外培训→c06s04。
+    positive_example: 合成例：小区配套幼儿园迟迟未开园，居民请求督促。
+    negative_example: 合成例：家长投诉英语培训机构退费难——归校外培训。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s04
+    l2_name: 校外培训
+    parent_id: c06_education
+    definition: 学科类与非学科类校外培训机构的办学、收费与退费诉求。
+    include:
+    - 培训机构退费难、跑路
+    - 违规补课、培训资质与监管
+    exclude:
+    - 学校内部补课→c06s02 或 c06s06（有偿补课）
+    - 预付卡跑路→c12s02 可辅助
+    confusable_with: c06s02 义务教育；c12s02 预付式消费/商家跑路
+    priority: 培训服务与资质→本类；纯预付资金纠纷可加 c12s02 辅助。
+    positive_example: 合成例：学科培训机构停课不退费，家长集体维权。
+    negative_example: 合成例：在职教师私下有偿补课——归教师师德。
+    source: client
+    evidence_rows_v1: 1228
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s05
+    l2_name: 校园安全
+    parent_id: c06_education
+    definition: 校园及周边治安、设施、食品与校车安全诉求。
+    include:
+    - 校园欺凌、周边治安
+    - 校车安全、食堂与设施隐患
+    exclude:
+    - 学生心理与教学管理→c06s02
+    - 食品安全监管处罚→c11s03 可辅助
+    confusable_with: c11s03 食品药品安全；c11s01 社会治安
+    priority: 场景在学校→本类；面向社会商家的食药违法→c11s03。
+    positive_example: 合成例：学校门口上下学时段车辆乱停，学生过街存在风险。
+    negative_example: 合成例：校外小卖部售卖过期零食——归食品药品安全。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s06
+    l2_name: 教师师德
+    parent_id: c06_education
+    definition: 教师师德师风失范行为的反映与处理诉求。
+    include:
+    - 体罚、辱骂、歧视学生
+    - 有偿补课、收受礼品、师生不当关系
+    exclude:
+    - 教师招聘、评优、职称与调动→c06s10
+    - 师生一般教学分歧→c06s02
+    confusable_with: c06s10 教师队伍与教育人事；c06s02 义务教育
+    priority: 行为违反师德规范→本类；人事管理事项→c06s10。
+    positive_example: 合成例：家长反映班主任多次言语侮辱学生，要求调查处理。
+    negative_example: 合成例：教师咨询职称评审材料要求——归教师队伍与教育人事。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s07
+    l2_name: 教育收费
+    parent_id: c06_education
+    definition: 学校及幼儿园收费项目、标准与退费诉求。
+    include:
+    - 择校费、赞助费、代收费争议
+    - 民办学校学费与退费
+    exclude:
+    - 校外培训收费→c06s04
+    - 教育乱收费的行政处罚→c12s08 可辅助
+    confusable_with: c06s04 校外培训；c12s08 价格与收费监管
+    priority: 学校主体收费→本类；培训机构收费→c06s04。
+    positive_example: 合成例：学校以“捐资助学”名义变相收取择校费，家长举报。
+    negative_example: 合成例：培训机构宣称包过并高额收费——归校外培训。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s08
+    l2_name: 毕业生档案
+    parent_id: c06_education
+    definition: 高校毕业生及流动人员人事档案、报到证与转递诉求。
+    include:
+    - 档案转递、存放与查档
+    - 报到证、三方协议与改派
+    exclude:
+    - 人才引进政策→c09s12
+    - 户籍迁移→c17s04
+    confusable_with: c09s12 人才引进；c17s04 户籍户政
+    priority: 档案实体与手续→本类；引进待遇→c09s12。
+    positive_example: 合成例：毕业生档案寄回原籍后查询不到，请求协查。
+    negative_example: 合成例：硕士毕业生咨询人才引进安家补贴——归人才引进。
+    source: client
+    evidence_rows_v1: 763
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c06s09
+    l2_name: 考试、教学与假期安排
+    parent_id: c06_education
+    definition: 统一考试（中考、高考、期末等）、教学计划与校历假期安排诉求。
+    include:
+    - 中考高考报名、成绩与录取咨询
+    - 期末考试、开学放假时间、校历调整
+    - 课程计划、教材使用与课后服务时间安排
+    exclude:
+    - 招生学区与学位→c06s01
+    - 校内日常教学管理→c06s02
+    - 教师个人事务→c06s10
+    confusable_with: c06s01 学区入学/招生；c06s02 义务教育；c09s04 招聘考试
+    priority: 统一考试与校历安排→本类；招生录取政策→c06s01；人事招考→c09s04。
+    positive_example: 合成例：家长咨询中考成绩公布时间及假期安排，反映学校补课。
+    negative_example: 合成例：事业单位教师招聘报名条件咨询——归招聘考试。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 1398
+      review_rows:
+      - 113
+      - 152
+      - 160
+      - 162
+      clusters:
+      - 20
+    migration:
+      from: null
+      change: added
+  - l2_id: c06s10
+    l2_name: 教师队伍与教育人事
+    parent_id: c06_education
+    definition: 教师招聘、评优评先、骨干评选、职称、调动与资格管理诉求。
+    include:
+    - 教师招聘考试、编制与调动
+    - 优秀教师/骨干/学科带头人评选
+    - 教师资格认定、职称评审（教育系统）
+    exclude:
+    - 师德失范行为→c06s06
+    - 通用职称评审→c09s10
+    - 事业单位人事考试（非教师）→c09s04
+    confusable_with: c06s06 教师师德；c09s10 职称评审；c09s04 招聘考试
+    priority: 对象为教师队伍管理→本类；教师师德问题→c06s06；非教育系统职称→c09s10。
+    positive_example: 合成例：教师反映骨干教师评选程序不透明，请求公开评审标准。
+    negative_example: 合成例：工程师咨询中级职称申报条件——归职称评审。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 804
+      review_rows:
+      - 176
+      - 177
+      - 185
+      clusters:
+      - 13
+      - 29
+      - 53
+    migration:
+      from: null
+      change: added
+- label_id: c07_healthcare
+  name: 医疗
+  level: 1
+  definition: 医疗服务的可及性、质量、费用及医疗机构监管诉求。
+  scope_rule: 诉求指向就医过程、医患关系、医疗费用、公共卫生与医疗机构执业，归本类。
+  l2_count: 7
+  secondary:
+  - l2_id: c07s01
+    l2_name: 就医/挂号
+    parent_id: c07_healthcare
+    definition: 挂号、就诊、预约与转诊等就医流程诉求。
+    include:
+    - 挂号难、号源分配
+    - 预约、转诊与急诊流程
+    exclude:
+    - 医疗费用报销→c07s05
+    - 医院服务态度→c07s04
+    confusable_with: c07s04 医院服务；c07s05 医疗费用
+    priority: 就医流程→本类；服务体验→c07s04。
+    positive_example: 合成例：专家号一号难求，患者建议增加放号并整治号贩子。
+    negative_example: 合成例：住院费用清单不明——归医疗费用。
+    source: client
+    evidence_rows_v1: 363
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s02
+    l2_name: 医患纠纷
+    parent_id: c07_healthcare
+    definition: 诊疗过错、知情同意与医患沟通引发的纠纷诉求。
+    include:
+    - 误诊漏诊、手术并发症争议
+    - 知情同意、病历封存与医疗鉴定
+    exclude:
+    - 医疗服务态度→c07s04
+    - 医疗费用争议→c07s05
+    - 非法行医→c07s07
+    confusable_with: c07s04 医院服务；c07s07 医疗机构与执业监管
+    priority: 诊疗行为争议→本类；机构资质违法→c07s07。
+    positive_example: 合成例：患者术后出现严重并发症，家属要求封存病历并鉴定。
+    negative_example: 合成例：举报无证诊所非法行医——归医疗机构与执业监管。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s03
+    l2_name: 药品安全
+    parent_id: c07_healthcare
+    definition: 药品、疫苗、医疗器械的质量与安全诉求。
+    include:
+    - 假药劣药、药品不良反应
+    - 疫苗管理与医疗器械质量
+    exclude:
+    - 食品经营违法→c11s03
+    - 药品价格→c12s08 可辅助
+    confusable_with: c11s03 食品药品安全；c12s08 价格与收费监管
+    priority: 药品/器械质量安全→本类；食品经营→c11s03。
+    positive_example: 合成例：药店销售过期药品，居民举报要求查处。
+    negative_example: 合成例：超市熟食变质——归食品药品安全。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s04
+    l2_name: 医院服务
+    parent_id: c07_healthcare
+    definition: 医院服务态度、流程管理、护理与后勤服务诉求。
+    include:
+    - 医护态度、导诊与排队管理
+    - 住院护理、病房环境与后勤
+    exclude:
+    - 诊疗过错→c07s02
+    - 挂号流程→c07s01
+    confusable_with: c07s01 就医/挂号；c07s02 医患纠纷
+    priority: 服务体验与管理→本类；诊疗后果争议→c07s02。
+    positive_example: 合成例：患者反映住院部卫生间长期无人清扫，要求整改。
+    negative_example: 合成例：患者认为医生误诊要求赔偿——归医患纠纷。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s05
+    l2_name: 医疗费用
+    parent_id: c07_healthcare
+    definition: 医疗费用、医保结算与收费透明性诉求（非参保缴费）。
+    include:
+    - 住院费用清单争议、重复收费
+    - 医保结算比例与自费项目
+    exclude:
+    - 医保参保缴费→c08s02
+    - 大病救助→c08s09
+    - 药品价格政策→c12s08 可辅助
+    confusable_with: c08s02 医疗保险(参保缴费)；c08s09 医疗救助
+    priority: 就医发生费用→本类；参保与缴费→c08s02；救助申请→c08s09。
+    positive_example: 合成例：住院清单出现未使用的耗材收费，家属要求核查退费。
+    negative_example: 合成例：居民咨询城乡居民医保缴费档次——归医疗保险(参保缴费)。
+    source: client
+    evidence_rows_v1: 1152
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s06
+    l2_name: 公共卫生
+    parent_id: c07_healthcare
+    definition: 疾病预防、疫苗接种、健康管理与公共卫生事件诉求。
+    include:
+    - 疫苗接种安排、传染病防控
+    - 健康体检、慢病管理与健康教育
+    exclude:
+    - 医疗机构诊疗→c07s01-c07s05
+    - 突发应急响应→c11s06 可辅助
+    confusable_with: c11s06 应急防疫；c08s02 医疗保险(参保缴费)
+    priority: 公共卫生服务→本类；应急管控措施→c11s06。
+    positive_example: 合成例：社区接种点预约困难，居民建议增加周末场次。
+    negative_example: 合成例：疫情防控期间小区封控管理投诉——归应急防疫。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c07s07
+    l2_name: 医疗机构与执业监管
+    parent_id: c07_healthcare
+    definition: 医疗机构设置、执业许可、非法行医与过度医疗等执业监管诉求。
+    include:
+    - 举报非法行医、黑诊所、无证执业
+    - 医疗机构执业许可、校验与广告监管
+    - 过度医疗、诱导消费与医疗欺诈
+    exclude:
+    - 具体诊疗纠纷→c07s02
+    - 药品质量→c07s03
+    - 医疗广告中的虚假宣传可加 c12s03 辅助
+    confusable_with: c07s02 医患纠纷；c11s03 食品药品安全；c12s03 虚假宣传
+    priority: 机构/人员执业资质与监管→本类；诊疗后果→c07s02。
+    positive_example: 合成例：居民举报某门诊部无证行医并发布夸大疗效广告。
+    negative_example: 合成例：患者与医院就手术效果发生争议——归医患纠纷。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 40
+      review_rows:
+      - 99
+      clusters: []
+    migration:
+      from: null
+      change: added
+- label_id: c08_social_security_assistance
+  name: 社会保障与社会救助
+  level: 1
+  definition: 社会保险、社会救助、社会福利与优抚安置诉求。
+  scope_rule: 诉求指向参保待遇、缴费转移、救助帮扶、残疾人/退役军人权益，归本类。
+  l2_count: 9
+  secondary:
+  - l2_id: c08s01
+    l2_name: 养老保险
+    parent_id: c08_social_security_assistance
+    definition: 职工/城乡居民养老保险的参保、待遇与转移诉求。
+    include:
+    - 养老金计发、调整与资格认证
+    - 养老保险转移接续、补缴
+    exclude:
+    - 退休审批与工龄认定中的人事档案→c17s02 可辅助
+    - 低保→c08s04
+    confusable_with: c08s03 社保缴纳/补缴/转移；c08s04 低保/特困救助
+    priority: 养老待遇→本类；缴费环节→c08s03。
+    positive_example: 合成例：退休人员反映养老金调整未到账，请求核查。
+    negative_example: 合成例：企业漏缴职工社保要求补缴——归社保缴纳/补缴/转移。
+    source: client
+    evidence_rows_v1: 1685
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s02
+    l2_name: 医疗保险(参保缴费)
+    parent_id: c08_social_security_assistance
+    definition: 基本医疗保险的参保登记、缴费与待遇资格诉求。
+    include:
+    - 居民医保参保、缴费档次
+    - 医保关系转移、待遇等待期
+    exclude:
+    - 就医费用结算→c07s05
+    - 大病救助→c08s09
+    - 生育保险→c08s07
+    confusable_with: c07s05 医疗费用；c08s09 医疗救助
+    priority: 参保与资格→本类；已发生的就医费用→c07s05。
+    positive_example: 合成例：灵活就业人员咨询医保参保条件与缴费方式。
+    negative_example: 合成例：住院报销比例过低投诉——归医疗费用。
+    source: client
+    evidence_rows_v1: 722
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s03
+    l2_name: 社保缴纳/补缴/转移
+    parent_id: c08_social_security_assistance
+    definition: 养老、医疗、失业等社会保险的缴纳、补缴与转移诉求。
+    include:
+    - 单位少缴漏缴、基数争议
+    - 跨省转移、补缴年限
+    exclude:
+    - 养老待遇→c08s01
+    - 医保参保→c08s02
+    - 公积金→c01s08
+    confusable_with: c08s01 养老保险；c08s02 医疗保险(参保缴费)
+    priority: 缴费行为与记录→本类；待遇计发→对应险种类。
+    positive_example: 合成例：离职后发现原单位两年未缴社保，要求补缴。
+    negative_example: 合成例：退休金计算有误——归养老保险。
+    source: client
+    evidence_rows_v1: 558
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s04
+    l2_name: 低保/特困救助
+    parent_id: c08_social_security_assistance
+    definition: 最低生活保障、特困供养与低收入认定的救助诉求。
+    include:
+    - 低保申请、复核与退出
+    - 特困供养、低保边缘认定
+    exclude:
+    - 临时性救助→c08s06
+    - 医疗支出型救助→c08s09
+    - 残疾人补贴→c08s05
+    confusable_with: c08s06 临时救助；c08s09 医疗救助；c08s05 残疾人/优抚
+    priority: 长期基本生活救助→本类；突发临时困难→c08s06。
+    positive_example: 合成例：重病家庭申请低保，反映审核周期过长。
+    negative_example: 合成例：突发火灾家庭申请临时救助金——归临时救助。
+    source: client
+    evidence_rows_v1: 919
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s05
+    l2_name: 残疾人/优抚
+    parent_id: c08_social_security_assistance
+    definition: 残疾人证、两项补贴、无障碍与优抚对象待遇诉求。
+    include:
+    - 残疾人证办理、两项补贴
+    - 无障碍改造、康复辅助器具
+    - 烈属、伤残军人等优抚待遇
+    exclude:
+    - 退役军人安置与军龄→c08s08
+    - 低保→c08s04
+    confusable_with: c08s08 退役军人安置；c08s04 低保/特困救助
+    priority: 残疾/优抚身份待遇→本类；退役军人安置与就业→c08s08。
+    positive_example: 合成例：残疾人反映护理补贴未按时发放，请求核查。
+    negative_example: 合成例：退役士兵咨询安置岗位——归退役军人安置。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s06
+    l2_name: 临时救助
+    parent_id: c08_social_security_assistance
+    definition: 因突发事件、意外事故导致的临时性救助诉求。
+    include:
+    - 火灾、灾害、意外致困的临时救助
+    - 流浪乞讨人员救助
+    exclude:
+    - 长期低保→c08s04
+    - 大病医疗救助→c08s09
+    confusable_with: c08s04 低保/特困救助；c08s09 医疗救助
+    priority: 一次性/短期救助→本类；医疗支出型→c08s09。
+    positive_example: 合成例：家中突发火灾生活无着，申请临时救助。
+    negative_example: 合成例：长期患病家庭申请低保——归低保/特困救助。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s07
+    l2_name: 生育保险待遇
+    parent_id: c08_social_security_assistance
+    definition: 生育保险参保、津贴与产假待遇诉求。
+    include:
+    - 生育津贴申领、产假待遇
+    - 生育医疗费用报销
+    exclude:
+    - 生育相关医疗费用→c07s05 可辅助
+    - 育儿补贴→c08s06 可辅助
+    confusable_with: c07s05 医疗费用；c08s02 医疗保险(参保缴费)
+    priority: 生育保险待遇→本类；一般医疗费用→c07s05。
+    positive_example: 合成例：女职工产假期间生育津贴未足额发放，请求核查。
+    negative_example: 合成例：产检费用报销比例咨询——归医疗费用（可按本类辅助）。
+    source: data_research
+    evidence_rows_v1: 814
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c08s08
+    l2_name: 退役军人安置
+    parent_id: c08_social_security_assistance
+    definition: 退役军人、军转干部的安置、军龄认定、待遇与就业创业扶持诉求。
+    include:
+    - 退役士兵安置、安置费与军龄工龄认定
+    - 军转干部安置、随军家属就业
+    - 退役军人优待证、就业创业扶持
+    exclude:
+    - 残疾军人抚恤优待→c08s05 可辅助
+    - 公务员招考→c09s04
+    confusable_with: c08s05 残疾人/优抚；c09s04 招聘考试；c09s12 人才引进
+    priority: 退役军人身份与安置待遇→本类；通用招聘考试→c09s04。
+    positive_example: 合成例：退役士兵反映安置费迟迟未发放，请求督促。
+    negative_example: 合成例：退役军人报考公务员咨询条件——归招聘考试。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 497
+      review_rows:
+      - 161
+      - 200
+      clusters:
+      - 36
+    migration:
+      from: null
+      change: added
+  - l2_id: c08s09
+    l2_name: 医疗救助
+    parent_id: c08_social_security_assistance
+    definition: 大病保险、医疗救助与因病致贫的专项救助诉求。
+    include:
+    - 大病保险报销、医疗救助申请
+    - 因病致贫救助、慈善援助衔接
+    exclude:
+    - 基本医保参保→c08s02
+    - 就医费用清单争议→c07s05
+    - 低保→c08s04
+    confusable_with: c07s05 医疗费用；c08s02 医疗保险(参保缴费)；c08s04 低保/特困救助
+    priority: 救助性质（大病/医疗支出型）→本类；保险参保→c08s02；费用争议→c07s05。
+    positive_example: 合成例：白血病患儿家庭申请大病医疗救助，反映材料多、周期长。
+    negative_example: 合成例：退休职工咨询住院报销比例——归医疗费用。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 176
+      review_rows:
+      - 59
+      clusters:
+      - 40
+    migration:
+      from: null
+      change: added
+- label_id: c09_labor_employment_income
+  name: 劳动就业收入
+  level: 1
+  definition: 劳动就业、收入分配与职业发展权益诉求。
+  scope_rule: 诉求指向工资、合同、工时、招聘、失业、争议、职业资格与工伤，归本类。
+  l2_count: 13
+  secondary:
+  - l2_id: c09s01
+    l2_name: 欠薪/讨薪
+    parent_id: c09_labor_employment_income
+    definition: 用人单位拖欠工资、工程款连带欠薪的追讨诉求。
+    include:
+    - 企业欠薪、农民工讨薪
+    - 包工头跑路、工程款拖欠导致欠薪
+    exclude:
+    - 一般劳动仲裁争议→c09s06
+    - 工伤待遇→c09s13
+    confusable_with: c09s06 劳动争议；c09s13 工伤与职业病
+    priority: 核心诉求为支付工资→本类；其他合同争议→c09s06。
+    positive_example: 合成例：项目停工后包工头失联，20名工人被拖欠三个月工资。
+    negative_example: 合成例：员工对解除劳动合同赔偿不服——归劳动争议。
+    source: client
+    evidence_rows_v1: 1246
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s02
+    l2_name: 劳动合同
+    parent_id: c09_labor_employment_income
+    definition: 劳动合同签订、解除、终止与经济补偿诉求。
+    include:
+    - 未签合同、违法解除
+    - 经济补偿金、竞业限制
+    exclude:
+    - 欠薪→c09s01
+    - 加班费→c09s03
+    - 仲裁程序→c09s06 可辅助
+    confusable_with: c09s06 劳动争议；c09s01 欠薪/讨薪
+    priority: 合同本身效力与解除→本类；工资支付→c09s01。
+    positive_example: 合成例：公司以业绩不达标为由辞退员工且拒付补偿金。
+    negative_example: 合成例：离职后公司拖欠最后一个月工资——归欠薪/讨薪。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s03
+    l2_name: 加班工时
+    parent_id: c09_labor_employment_income
+    definition: 加班认定、加班费与工时休假诉求。
+    include:
+    - 强制加班、996
+    - 加班费计算、年休假未休补偿
+    exclude:
+    - 欠薪→c09s01
+    - 劳动合同解除→c09s02
+    confusable_with: c09s01 欠薪/讨薪；c09s02 劳动合同
+    priority: 工时与加班费→本类；基本工资拖欠→c09s01。
+    positive_example: 合成例：企业长期要求单休且不支付加班费，员工集体反映。
+    negative_example: 合成例：公司无故辞退且不补偿——归劳动合同。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s04
+    l2_name: 招聘考试
+    parent_id: c09_labor_employment_income
+    definition: 公务员、事业单位及企业招聘考试的组织与公平性诉求。
+    include:
+    - 招考公告、报名条件与资格审查
+    - 考试组织、成绩与舞弊举报
+    exclude:
+    - 教师招聘→c06s10
+    - 人才引进政策→c09s12
+    - 职业资格考试→c09s07
+    confusable_with: c06s10 教师队伍与教育人事；c09s07 职业资格
+    priority: 招聘考试本身→本类；教师岗位招聘→c06s10；资格准入考试→c09s07。
+    positive_example: 合成例：考生反映事业单位招聘面试流程不规范，要求复核。
+    negative_example: 合成例：咨询教师资格证考试报名——归职业资格。
+    source: client
+    evidence_rows_v1: 2077
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s05
+    l2_name: 失业
+    parent_id: c09_labor_employment_income
+    definition: 失业保险待遇、失业登记与再就业服务诉求。
+    include:
+    - 失业金申领、停发争议
+    - 失业登记、就业援助
+    exclude:
+    - 就业创业补贴→c09s09
+    - 社保补缴→c08s03
+    confusable_with: c09s09 就业创业扶持；c08s03 社保缴纳/补缴/转移
+    priority: 失业保险待遇→本类；政策性扶持→c09s09。
+    positive_example: 合成例：被裁员后失业金申请被拒，请求说明理由。
+    negative_example: 合成例：大学生咨询创业担保贷款——归就业创业扶持。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s06
+    l2_name: 劳动争议
+    parent_id: c09_labor_employment_income
+    definition: 劳动仲裁、劳动关系确认与劳动监察投诉。
+    include:
+    - 劳动仲裁申请与执行
+    - 劳动关系确认、违法用工举报
+    exclude:
+    - 欠薪→c09s01
+    - 工伤→c09s13
+    - 合同解除→c09s02
+    confusable_with: c09s01 欠薪/讨薪；c09s02 劳动合同
+    priority: 程序性争议与综合劳动关系→本类；具体工资/合同事项优先对应类。
+    positive_example: 合成例：员工申请劳动仲裁要求确认劳动关系并补缴社保。
+    negative_example: 合成例：工伤职工要求认定工伤——归工伤与职业病。
+    source: client
+    evidence_rows_v1: 1143
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s07
+    l2_name: 职业资格
+    parent_id: c09_labor_employment_income
+    definition: 职业资格考试、证书发放与执业注册诉求。
+    include:
+    - 资格考试报名、成绩复核
+    - 证书领取、注册与继续教育
+    exclude:
+    - 教师招聘与评优→c06s10
+    - 职称评审→c09s10
+    - 技能培训→c09s11
+    confusable_with: c06s10 教师队伍与教育人事；c09s10 职称评审；c09s11 职业技能培训
+    priority: 准入类资格→本类；职称→c09s10；培训→c09s11。
+    positive_example: 合成例：执业药师资格证制发延迟，考生多次咨询无果。
+    negative_example: 合成例：工程师申报高级职称被退回——归职称评审。
+    source: client
+    evidence_rows_v1: 1378
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s08
+    l2_name: 个税
+    parent_id: c09_labor_employment_income
+    definition: 个人所得税申报、汇算与扣缴争议（不含契税等规费）。
+    include:
+    - 个税汇算退税、专项附加扣除
+    - 单位代扣代缴争议
+    exclude:
+    - 契税、社保费等规费→c17s08
+    - 企业税务→c17s08
+    confusable_with: c17s08 税务(契税/各类规费，不含个税)
+    priority: 个人工资薪金所得税→本类；其他税种规费→c17s08。
+    positive_example: 合成例：年度汇算显示需补税，纳税人对收入明细有异议。
+    negative_example: 合成例：购房契税缴纳咨询——归税务(契税/各类规费)。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s09
+    l2_name: 就业创业扶持
+    parent_id: c09_labor_employment_income
+    definition: 就业补贴、创业扶持、担保贷款与见习岗位诉求。
+    include:
+    - 高校毕业生就业补贴、创业担保贷款
+    - 就业见习、公益性岗位
+    exclude:
+    - 失业金→c09s05
+    - 技能培训→c09s11
+    - 人才引进→c09s12
+    confusable_with: c09s05 失业；c09s11 职业技能培训；c09s12 人才引进
+    priority: 政策性就业创业扶持→本类；人才引进专项→c09s12。
+    positive_example: 合成例：高校毕业生咨询一次性就业补贴申领条件。
+    negative_example: 合成例：硕士人才咨询安家费政策——归人才引进。
+    source: data_research
+    evidence_rows_v1: 451
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s10
+    l2_name: 职称评审
+    parent_id: c09_labor_employment_income
+    definition: 专业技术职称评审、认定与聘任诉求（非教师队伍管理）。
+    include:
+    - 职称申报条件、评审结果
+    - 职称证书、聘任与破格认定
+    exclude:
+    - 教师职称与评优→c06s10
+    - 职业资格→c09s07
+    confusable_with: c06s10 教师队伍与教育人事；c09s07 职业资格
+    priority: 职称评审制度→本类；教师职称→c06s10；准入资格→c09s07。
+    positive_example: 合成例：工程师反映中级职称评审标准不公开，要求复核。
+    negative_example: 合成例：教师咨询骨干教师评选——归教师队伍与教育人事。
+    source: data_research
+    evidence_rows_v1: 734
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s11
+    l2_name: 职业技能培训
+    parent_id: c09_labor_employment_income
+    definition: 职业技能培训、补贴性培训与技工教育诉求。
+    include:
+    - 政府补贴培训报名、机构质量
+    - 技能等级认定、技工院校
+    exclude:
+    - 职业资格准入→c09s07
+    - 就业补贴→c09s09
+    confusable_with: c09s07 职业资格；c09s09 就业创业扶持
+    priority: 培训过程与补贴→本类；资格准入考试→c09s07。
+    positive_example: 合成例：失业人员参加补贴培训被机构额外收费，要求核查。
+    negative_example: 合成例：焊工职业资格证书查询——归职业资格。
+    source: data_research
+    evidence_rows_v1: 674
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s12
+    l2_name: 人才引进
+    parent_id: c09_labor_employment_income
+    definition: 人才引进政策、落户补贴与高层次人才服务诉求。
+    include:
+    - 人才引进条件、安家补贴
+    - 人才落户、子女入学配套
+    exclude:
+    - 毕业生档案→c06s08
+    - 户籍办理→c17s04
+    confusable_with: c06s08 毕业生档案；c17s04 户籍户政
+    priority: 引进政策待遇→本类；档案/户籍手续→对应类。
+    positive_example: 合成例：引进人才反映安家补贴两年未兑现，请求督促。
+    negative_example: 合成例：毕业生档案转递查询——归毕业生档案。
+    source: data_research
+    evidence_rows_v1: 528
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c09s13
+    l2_name: 工伤与职业病
+    parent_id: c09_labor_employment_income
+    definition: 工伤认定、劳动能力鉴定、工伤待遇与职业病权益诉求。
+    include:
+    - 工伤认定申请、认定异议
+    - 劳动能力鉴定、伤残待遇与停工留薪
+    - 职业病诊断与待遇
+    exclude:
+    - 一般劳动争议→c09s06
+    - 交通事故责任→c05s08
+    - 安全生产事故监管→c11s07
+    confusable_with: c09s06 劳动争议；c05s08 交通事故处理；c11s07 安全生产
+    priority: 工伤/职业病身份与待遇→本类；事故责任认定→c05s08；企业安全违法→c11s07（辅助）。
+    positive_example: 合成例：工地受伤后单位不配合工伤认定，工人请求协调。
+    negative_example: 合成例：员工被违法解除劳动合同——归劳动争议。
+    source: phase41_revision
+    evidence_rows_v1: 0
+    evidence_v11:
+      probe_77801: 234
+      review_rows:
+      - 183
+      clusters:
+      - 1
+      - 51
+    migration:
+      from: null
+      change: added
+- label_id: c10_environmental_pollution
+  name: 环境污染
+  level: 1
+  definition: 生产生活活动造成的环境污染及环境权益诉求。
+  scope_rule: 诉求指向噪音、废气、水、土壤、异味、扬尘等具体污染影响，归本类。
+  l2_count: 7
+  secondary:
+  - l2_id: c10s01
+    l2_name: 噪音扰民
+    parent_id: c10_environmental_pollution
+    definition: 工业生产、建筑施工、商业经营及设备运行产生的噪音扰民。
+    include:
+    - 工地夜间施工、风机空调外机噪音
+    - KTV、酒吧、商铺音响噪音
+    exclude:
+    - 广场舞等生活噪音→c03s07
+    - 交通噪音治理→c05s02 可辅助
+    confusable_with: c03s07 不文明行为(养犬/广场舞)；c02s06 工程建设管理
+    priority: 固定源/经营源噪音→本类；人的活动噪音→c03s07。
+    positive_example: 合成例：楼下餐饮店排风机昼夜轰鸣，楼上住户无法休息。
+    negative_example: 合成例：广场舞音响扰民——归不文明行为。
+    source: client
+    evidence_rows_v1: 2048
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s02
+    l2_name: 餐饮油烟
+    parent_id: c10_environmental_pollution
+    definition: 餐饮经营油烟排放影响居民生活的诉求。
+    include:
+    - 餐馆油烟直排、净化器闲置
+    - 夜市烧烤油烟
+    exclude:
+    - 工业废气→c10s03
+    - 异味来源不明→c10s06
+    confusable_with: c10s03 废气/大气污染；c10s06 异味
+    priority: 明确餐饮油烟→本类；工业工艺废气→c10s03。
+    positive_example: 合成例：小区底商餐馆油烟直排，住户窗户无法开启。
+    negative_example: 合成例：化工厂排放刺鼻气体——归废气/大气污染。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s03
+    l2_name: 废气/大气污染
+    parent_id: c10_environmental_pollution
+    definition: 工业废气、机动车尾气与区域性大气污染诉求。
+    include:
+    - 工厂废气、烟尘排放
+    - 大气质量、重污染天气应对
+    exclude:
+    - 餐饮油烟→c10s02
+    - 施工扬尘→c10s07
+    confusable_with: c10s02 餐饮油烟；c10s07 扬尘
+    priority: 工业/交通废气→本类；施工扬尘→c10s07。
+    positive_example: 合成例：工业园区夜间排放黄烟，周边居民要求监测查处。
+    negative_example: 合成例：工地土方作业尘土飞扬——归扬尘。
+    source: client
+    evidence_rows_v1: 967
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s04
+    l2_name: 水污染
+    parent_id: c10_environmental_pollution
+    definition: 河流、湖泊、地下水及饮用水源的水污染诉求。
+    include:
+    - 河道黑臭、污水直排
+    - 水源地保护、地下水污染
+    exclude:
+    - 生活污水外溢→c04s05
+    - 海洋生态影响→若涉及排污可按本类
+    confusable_with: c04s05 排水/下水道；c10s05 土壤污染
+    priority: 水体污染后果→本类；管网排水功能→c04s05。
+    positive_example: 合成例：村旁河道被养殖场污水污染，鱼虾死亡。
+    negative_example: 合成例：小区污水井满溢——归排水/下水道。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s05
+    l2_name: 土壤污染
+    parent_id: c10_environmental_pollution
+    definition: 土壤污染、重金属与农业面源污染的诉求。
+    include:
+    - 土地污染调查与修复
+    - 重金属、农药化肥污染
+    exclude:
+    - 地下水污染→c10s04
+    - 农产品质量→c11s03 可辅助
+    confusable_with: c10s04 水污染；c11s03 食品药品安全
+    priority: 污染介质为土壤→本类。
+    positive_example: 合成例：废弃厂址复垦地散发异味，村民担忧土壤污染。
+    negative_example: 合成例：蔬菜农药残留超标——归食品药品安全。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s06
+    l2_name: 异味
+    parent_id: c10_environmental_pollution
+    definition: 来源不明的异味、臭气扰民诉求。
+    include:
+    - 不明臭气、垃圾场异味
+    - 异味溯源与监测
+    exclude:
+    - 明确餐饮油烟→c10s02
+    - 明确工业废气→c10s03
+    confusable_with: c10s02 餐饮油烟；c10s03 废气/大气污染
+    priority: 无法确定来源的异味→本类；查明后按来源归 c10s02/c10s03。
+    positive_example: 合成例：夜间小区弥漫刺鼻臭味，来源不明请求排查。
+    negative_example: 合成例：隔壁餐馆油烟味浓——归餐饮油烟。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c10s07
+    l2_name: 扬尘
+    parent_id: c10_environmental_pollution
+    definition: 建设施工、道路运输与堆场产生的扬尘污染诉求。
+    include:
+    - 工地裸土未覆盖、渣土车遗撒
+    - 堆场扬尘
+    exclude:
+    - 施工噪音→c10s01
+    - 工业烟尘→c10s03
+    confusable_with: c02s06 工程建设管理；c10s03 废气/大气污染
+    priority: 扬尘颗粒物→本类；施工组织其他问题→c02s06（辅助）。
+    positive_example: 合成例：拆迁工地未洒水降尘，周边住户不敢开窗。
+    negative_example: 合成例：水泥厂烟囱冒黑烟——归废气/大气污染。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c11_public_safety
+  name: 公共安全
+  level: 1
+  definition: 影响人身财产安全的治安、消防、食药与生产安全诉求。
+  scope_rule: 诉求指向违法犯罪、消防隐患、食药风险、诈骗、秩序与安全生产，归本类。
+  l2_count: 7
+  secondary:
+  - l2_id: c11s01
+    l2_name: 社会治安
+    parent_id: c11_public_safety
+    definition: 治安案件、盗窃、打架斗殴与社区治安诉求。
+    include:
+    - 盗窃、诈骗以外治安案件
+    - 社区巡逻、治安隐患
+    exclude:
+    - 电信诈骗→c11s04
+    - 矛盾纠纷调解→c17s07 可辅助
+    confusable_with: c11s04 诈骗；c11s05 社会秩序
+    priority: 治安违法→本类；诈骗→c11s04。
+    positive_example: 合成例：小区连续发生电动车被盗，居民要求加强巡逻。
+    negative_example: 合成例：遭遇刷单诈骗——归诈骗。
+    source: client
+    evidence_rows_v1: 1197
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s02
+    l2_name: 消防安全
+    parent_id: c11_public_safety
+    definition: 消防通道、设施与火灾隐患诉求。
+    include:
+    - 消防通道占用、灭火器缺失
+    - 电动车违规充电、三合一场所
+    exclude:
+    - 充电设施建设→c04s08
+    - 安全生产事故→c11s07
+    confusable_with: c04s08 充电设施安装；c03s06 乱堆乱放
+    priority: 消防隐患本身→本类；设施报装→c04s08。
+    positive_example: 合成例：楼道停放电动车并飞线充电，居民担忧火灾。
+    negative_example: 合成例：业主申请安装充电桩——归充电设施安装。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s03
+    l2_name: 食品药品安全
+    parent_id: c11_public_safety
+    definition: 食品、药品经营环节的安全与质量诉求。
+    include:
+    - 过期食品、无证经营餐饮
+    - 食物中毒、假劣食品
+    exclude:
+    - 药品生产质量→c07s03
+    - 餐饮油烟→c10s02
+    confusable_with: c07s03 药品安全；c12s01 消费投诉
+    priority: 食药安全风险→本类；纯消费纠纷→c12s01。
+    positive_example: 合成例：学校周边小卖部售卖三无零食，家长举报。
+    negative_example: 合成例：药店售卖假药——归药品安全。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s04
+    l2_name: 诈骗
+    parent_id: c11_public_safety
+    definition: 电信网络诈骗、非法集资诈骗的报案与防范诉求。
+    include:
+    - 刷单、冒充客服、杀猪盘诈骗
+    - 反诈宣传与账户冻结
+    exclude:
+    - 非法集资理财→c13s02
+    - 民间借贷→c13s06
+    confusable_with: c13s02 非法集资/理财骗局；c11s01 社会治安
+    priority: 刑事诈骗案件→本类；投资理财骗局→c13s02。
+    positive_example: 合成例：老人被冒充公检法诈骗转账，家属求助追回。
+    negative_example: 合成例：P2P平台暴雷无法兑付——归非法集资/理财骗局。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s05
+    l2_name: 社会秩序
+    parent_id: c11_public_safety
+    definition: 公共场所秩序、大型活动安保与社会面稳定诉求。
+    include:
+    - 聚集活动秩序、重点场所安保
+    - 犬类管理等公共秩序
+    exclude:
+    - 养犬扰民→c03s07
+    - 治安案件→c11s01
+    confusable_with: c03s07 不文明行为(养犬/广场舞)；c11s01 社会治安
+    priority: 公共秩序管理→本类；具体不文明行为→c03s07。
+    positive_example: 合成例：商业广场促销活动人流密集，居民担忧踩踏风险。
+    negative_example: 合成例：邻居犬只深夜吠叫——归不文明行为。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s06
+    l2_name: 应急防疫
+    parent_id: c11_public_safety
+    definition: 疫情防控、应急响应与灾害防控措施诉求。
+    include:
+    - 封控管理、核酸检测安排
+    - 防汛防台、应急物资
+    exclude:
+    - 公共卫生日常服务→c07s06
+    - 消防救援→c11s02
+    confusable_with: c07s06 公共卫生；c11s02 消防安全
+    priority: 应急状态下的管控与响应→本类；日常公卫→c07s06。
+    positive_example: 合成例：暴雨预警后地下车库未设挡水板，业主担忧被淹。
+    negative_example: 合成例：社区疫苗接种预约难——归公共卫生。
+    source: client
+    evidence_rows_v1: 1212
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c11s07
+    l2_name: 安全生产
+    parent_id: c11_public_safety
+    definition: 生产经营单位的安全生产条件、事故与监管诉求。
+    include:
+    - 企业安全隐患、事故举报
+    - 危化品、矿山、建筑施工安全
+    exclude:
+    - 居民消防隐患→c11s02
+    - 工伤待遇→c09s13
+    confusable_with: c11s02 消防安全；c09s13 工伤与职业病
+    priority: 生产经营安全→本类；工伤个人待遇→c09s13。
+    positive_example: 合成例：工厂违规存放危化品，周边居民举报安全隐患。
+    negative_example: 合成例：职工工伤后单位拒付待遇——归工伤与职业病。
+    source: client
+    evidence_rows_v1: 1649
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c12_market_regulation_consumer
+  name: 市场监管与消费维权
+  level: 1
+  definition: 市场主体经营行为、市场秩序与消费者权益诉求。
+  scope_rule: 诉求指向消费纠纷、预付卡、虚假宣传、产品质量、价格收费与经营许可，归本类。
+  l2_count: 9
+  secondary:
+  - l2_id: c12s01
+    l2_name: 消费投诉
+    parent_id: c12_market_regulation_consumer
+    definition: 商品与服务消费中的质量、售后与欺诈投诉。
+    include:
+    - 退换货、维修售后争议
+    - 价格欺诈、强制消费
+    exclude:
+    - 预付卡跑路→c12s02
+    - 食品药品安全→c11s03
+    - 虚假宣传→c12s03
+    confusable_with: c12s02 预付式消费/商家跑路；c11s03 食品药品安全
+    priority: 一般消费争议→本类；预付式→c12s02；安全风险→c11s03。
+    positive_example: 合成例：购买家电出现故障，商家拒绝履行三包义务。
+    negative_example: 合成例：健身房关门预付卡无法退款——归预付式消费/商家跑路。
+    source: client
+    evidence_rows_v1: 1962
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s02
+    l2_name: 预付式消费/商家跑路
+    parent_id: c12_market_regulation_consumer
+    definition: 预付卡、会员费商家关门跑路的维权诉求。
+    include:
+    - 健身房、美容院、教培机构跑路
+    - 预付卡退费与资金监管
+    exclude:
+    - 校外培训教学与资质→c06s04
+    - 单次消费纠纷→c12s01
+    confusable_with: c12s01 消费投诉；c06s04 校外培训
+    priority: 预付资金损失→本类；培训服务本身→c06s04（可并用辅助）。
+    positive_example: 合成例：连锁美容院突然闭店，数百名会员预付卡余额无法退还。
+    negative_example: 合成例：培训班教学质量差要求退剩余课时费——归校外培训。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s03
+    l2_name: 虚假宣传
+    parent_id: c12_market_regulation_consumer
+    definition: 虚假广告、夸大宣传与误导消费的举报。
+    include:
+    - 保健品夸大功效、虚假折扣
+    - 直播带货虚假宣传
+    exclude:
+    - 产品质量问题→c12s04
+    - 医疗广告→c07s07 可辅助
+    confusable_with: c12s01 消费投诉；c12s04 产品质量
+    priority: 宣传行为虚假→本类；商品本身不合格→c12s04。
+    positive_example: 合成例：商家宣称普通食品具有治病功效，老年消费者举报。
+    negative_example: 合成例：购买的商品存在质量缺陷——归产品质量。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s04
+    l2_name: 产品质量
+    parent_id: c12_market_regulation_consumer
+    definition: 生产销售不合格商品的质量监管诉求。
+    include:
+    - 假冒伪劣、三无产品
+    - 产品缺陷与召回
+    exclude:
+    - 食品药品→c11s03/c07s03
+    - 虚假宣传→c12s03
+    confusable_with: c12s01 消费投诉；c12s03 虚假宣传
+    priority: 商品质量违法→本类；售后服务争议→c12s01。
+    positive_example: 合成例：市场在售儿童玩具无3C认证，居民举报。
+    negative_example: 合成例：已购手机屏幕失灵售后推诿——归消费投诉。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s05
+    l2_name: 企业经营
+    parent_id: c12_market_regulation_consumer
+    definition: 企业注册经营、年报与营商环境诉求。
+    include:
+    - 企业开办、变更与注销
+    - 年报公示、经营异常名录
+    exclude:
+    - 营业执照具体办理→c12s06
+    - 招商引资→c12s07
+    confusable_with: c12s06 营业执照；c17s02 办事流程
+    priority: 企业经营资格管理→本类；具体执照办理→c12s06。
+    positive_example: 合成例：小微企业反映年报系统故障导致被列入异常名录。
+    negative_example: 合成例：个体户申请营业执照材料咨询——归营业执照。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s06
+    l2_name: 营业执照
+    parent_id: c12_market_regulation_consumer
+    definition: 营业执照的注册、变更、注销办理诉求。
+    include:
+    - 执照办理、变更经营范围
+    - 注销难、证照联办
+    exclude:
+    - 企业经营综合管理→c12s05
+    - 其他证照→c17s03
+    confusable_with: c12s05 企业经营；c17s03 证照办理
+    priority: 市场主体登记执照→本类；个人证照→c17s03。
+    positive_example: 合成例：个体户办理营业执照被要求重复提交材料，投诉窗口。
+    negative_example: 合成例：居民办理身份证——归证照办理。
+    source: client
+    evidence_rows_v1: 1062
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s07
+    l2_name: 招商
+    parent_id: c12_market_regulation_consumer
+    definition: 招商引资政策、项目落地与企业服务诉求。
+    include:
+    - 招商政策咨询、项目审批
+    - 园区入驻与企业扶持
+    exclude:
+    - 企业经营许可→c12s05
+    - 人才引进→c09s12
+    confusable_with: c12s05 企业经营；c09s12 人才引进
+    priority: 招商项目与政策→本类；人才政策→c09s12。
+    positive_example: 合成例：企业咨询园区入驻条件与招商优惠兑现。
+    negative_example: 合成例：企业办理经营范围变更——归营业执照。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s08
+    l2_name: 价格与收费监管
+    parent_id: c12_market_regulation_consumer
+    definition: 市场价格、收费项目与明码标价的监管诉求。
+    include:
+    - 乱收费、未明码标价
+    - 物业/停车/教育等价格违法
+    exclude:
+    - 公用事业计费→c04s07
+    - 医疗费用→c07s05
+    confusable_with: c04s07 公用事业收费；c05s03 停车难
+    priority: 价格违法行为→本类；行业服务问题→对应类。
+    positive_example: 合成例：景区周边餐馆两套菜单宰客，游客举报。
+    negative_example: 合成例：小区公摊电费明细不清——归公用事业收费。
+    source: client
+    evidence_rows_v1: 679
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c12s09
+    l2_name: 消费补贴(以旧换新)
+    parent_id: c12_market_regulation_consumer
+    definition: 以旧换新、消费券等促消费补贴的申领与兑现诉求。
+    include:
+    - 家电汽车以旧换新补贴
+    - 消费券发放与核销
+    exclude:
+    - 惠农补贴→c15s03
+    - 人才购房补贴→c09s12 可辅助
+    confusable_with: c15s03 惠农补贴；c09s12 人才引进
+    priority: 消费端补贴→本类；农业生产补贴→c15s03。
+    positive_example: 合成例：汽车以旧换新补贴审核通过后长期未到账。
+    negative_example: 合成例：种粮补贴未发放——归惠农补贴。
+    source: data_research
+    evidence_rows_v1: 764
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c13_finance
+  name: 金融理财
+  level: 1
+  definition: 借贷、理财、银行、征信与保险等金融活动纠纷。
+  scope_rule: 诉求指向金融产品/服务引发的资金与信用争议，归本类。
+  l2_count: 6
+  secondary:
+  - l2_id: c13s01
+    l2_name: 网贷/网络借贷纠纷
+    parent_id: c13_finance
+    definition: 网络借贷平台的借款、催收与利率争议。
+    include:
+    - 网贷高息、暴力催收
+    - 平台借贷合同与结清
+    exclude:
+    - 非法集资→c13s02
+    - 民间个人借贷→c13s06
+    - 征信→c13s04
+    confusable_with: c13s02 非法集资/理财骗局；c13s06 民间借贷
+    priority: 持牌/平台网贷→本类；个人间借贷→c13s06。
+    positive_example: 合成例：网贷平台收取高额服务费并骚扰通讯录亲友。
+    negative_example: 合成例：亲戚借款不还——归民间借贷。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c13s02
+    l2_name: 非法集资/理财骗局
+    parent_id: c13_finance
+    definition: 非法集资、传销式理财与投资骗局的报案挽损诉求。
+    include:
+    - P2P暴雷、私募违规
+    - 养老理财骗局、传销
+    exclude:
+    - 电信诈骗→c11s04
+    - 银行正规理财纠纷→c13s03
+    confusable_with: c11s04 诈骗；c13s03 银行服务与收费
+    priority: 投资理财名义的非法集资→本类；电信诈骗→c11s04。
+    positive_example: 合成例：养老公寓以高息返利吸收存款后资金链断裂。
+    negative_example: 合成例：接到冒充客服诈骗电话——归诈骗。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c13s03
+    l2_name: 银行服务与收费
+    parent_id: c13_finance
+    definition: 银行账户、存贷款、理财与收费服务诉求。
+    include:
+    - 账户冻结、存贷款业务
+    - 银行理财与手续费争议
+    exclude:
+    - 征信记录→c13s04
+    - 保险产品→c13s05
+    confusable_with: c13s04 征信问题；c13s05 保险纠纷
+    priority: 银行服务本身→本类；信用记录→c13s04。
+    positive_example: 合成例：银行卡被莫名限额，客户要求恢复并说明原因。
+    negative_example: 合成例：征信报告出现错误逾期记录——归征信问题。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c13s04
+    l2_name: 征信问题
+    parent_id: c13_finance
+    definition: 征信记录错误、异议处理与信用修复诉求。
+    include:
+    - 错误逾期、冒名贷款记录
+    - 征信异议申请
+    exclude:
+    - 银行账户问题→c13s03
+    - 网贷纠纷→c13s01
+    confusable_with: c13s01 网贷/网络借贷纠纷；c13s03 银行服务与收费
+    priority: 信用记录本身→本类；借贷合同争议→c13s01。
+    positive_example: 合成例：身份被冒用办理贷款导致征信不良，要求消除记录。
+    negative_example: 合成例：网贷平台拒绝协商还款——归网贷/网络借贷纠纷。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c13s05
+    l2_name: 保险纠纷
+    parent_id: c13_finance
+    definition: 保险投保、理赔与退保争议。
+    include:
+    - 拒赔、理赔慢
+    - 销售误导、退保损失
+    exclude:
+    - 社保医保→c08
+    - 交通事故责任→c05s08
+    confusable_with: c08s02 医疗保险(参保缴费)；c05s08 交通事故处理
+    priority: 商业保险合同→本类；社会保险→c08；事故责任→c05s08。
+    positive_example: 合成例：意外险理赔被以既往症为由拒赔，投保人申诉。
+    negative_example: 合成例：交通事故对方全责但不赔付——归交通事故处理。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c13s06
+    l2_name: 民间借贷
+    parent_id: c13_finance
+    definition: 自然人之间借款、担保与债务纠纷诉求。
+    include:
+    - 个人借贷不还、借条争议
+    - 民间担保纠纷
+    exclude:
+    - 网贷平台→c13s01
+    - 非法集资→c13s02
+    confusable_with: c13s01 网贷/网络借贷纠纷；c13s02 非法集资/理财骗局
+    priority: 个人间资金往来→本类；平台化借贷→c13s01。
+    positive_example: 合成例：借款人到期不还并有借条，出借人请求调解。
+    negative_example: 合成例：投资公司承诺高息后失联——归非法集资/理财骗局。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c14_culture_sports_tourism
+  name: 文体旅游
+  level: 1
+  definition: 文化、体育、旅游设施与活动服务诉求。
+  scope_rule: 诉求指向景区、文体设施、文化活动、公园与演出审批，归本类。
+  l2_count: 5
+  secondary:
+  - l2_id: c14s01
+    l2_name: 景区/旅游服务
+    parent_id: c14_culture_sports_tourism
+    definition: 景区、旅行社、酒店民宿等旅游服务诉求。
+    include:
+    - 景区收费、服务与安全
+    - 旅行社退费、强制购物
+    exclude:
+    - 旅游交通→c05 可辅助
+    - 文体设施→c14s02
+    confusable_with: c12s01 消费投诉；c14s02 文体设施
+    priority: 旅游服务链条→本类；一般商品消费→c12s01。
+    positive_example: 合成例：跟团游被强制购物，游客要求退货退款。
+    negative_example: 合成例：健身房会员卡退费——归预付式消费/商家跑路。
+    source: client
+    evidence_rows_v1: 1212
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c14s02
+    l2_name: 文体设施
+    parent_id: c14_culture_sports_tourism
+    definition: 体育场馆、文化馆、图书馆等文体设施建设与开放诉求。
+    include:
+    - 场馆开放时间、预约
+    - 体育设施、健身器材配置
+    exclude:
+    - 公园→c14s04
+    - 学校体育设施→c06s05 可辅助
+    confusable_with: c14s04 公园；c03s08 市政设施维护
+    priority: 文体专用设施→本类；公园绿地→c14s04。
+    positive_example: 合成例：社区体育场夜间不开放，居民建议延长时段。
+    negative_example: 合成例：公园健身器材损坏——归公园（设施维护可辅助）。
+    source: client
+    evidence_rows_v1: 774
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c14s03
+    l2_name: 文化活动
+    parent_id: c14_culture_sports_tourism
+    definition: 群众文化活动、非遗与文艺演出的组织诉求。
+    include:
+    - 社区文化活动、非遗保护
+    - 文艺演出内容与组织
+    exclude:
+    - 大型演出审批→c14s05
+    - 景区活动→c14s01
+    confusable_with: c14s05 大型演出活动审批；c14s02 文体设施
+    priority: 活动组织与内容→本类；行政审批→c14s05。
+    positive_example: 合成例：居民建议传统节日举办非遗展演活动。
+    negative_example: 合成例：演唱会审批进度咨询——归大型演出活动审批。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c14s04
+    l2_name: 公园
+    parent_id: c14_culture_sports_tourism
+    definition: 公园、绿地、广场的建设、开放与管理诉求。
+    include:
+    - 公园规划建设、开放时间
+    - 绿地养护、广场管理
+    exclude:
+    - 文体场馆→c14s02
+    - 市政道路绿化→c03s08 可辅助
+    confusable_with: c14s02 文体设施；c03s01 市容市貌
+    priority: 公园绿地整体→本类；市容秩序→c03。
+    positive_example: 合成例：新建小区周边缺少公园，居民建议利用闲置地建设。
+    negative_example: 合成例：公园内广场舞噪音——归不文明行为。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c14s05
+    l2_name: 大型演出活动审批
+    parent_id: c14_culture_sports_tourism
+    definition: 大型营业性演出、赛事活动的审批与监管诉求。
+    include:
+    - 演唱会、赛事审批
+    - 活动噪音、安保与票务监管
+    exclude:
+    - 群众文化活动→c14s03
+    - 活动噪音扰民→c10s01 可辅助
+    confusable_with: c14s03 文化活动；c11s05 社会秩序
+    priority: 大型活动行政审批→本类；活动安保秩序→c11s05。
+    positive_example: 合成例：主办方咨询万人演唱会审批流程与材料。
+    negative_example: 合成例：社区文艺汇演组织——归文化活动。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c15_agriculture_rural
+  name: 农业农村
+  level: 1
+  definition: 农业生产、农村土地与农村基础设施相关诉求。
+  scope_rule: 诉求指向承包地、宅基地、惠农补贴、村路饮水与人居环境，归本类。
+  l2_count: 5
+  secondary:
+  - l2_id: c15s01
+    l2_name: 土地承包/流转
+    parent_id: c15_agriculture_rural
+    definition: 农村土地承包、流转与经营纠纷诉求。
+    include:
+    - 承包地确权、流转合同
+    - 土地租金与经营纠纷
+    exclude:
+    - 宅基地→c15s02
+    - 征收补偿→c02s04
+    confusable_with: c15s02 宅基地纠纷；c02s04 征收拆迁安置
+    priority: 承包经营地→本类；宅基地→c15s02。
+    positive_example: 合成例：土地流转后承租方拖欠租金，农户请求协调。
+    negative_example: 合成例：宅基地边界与邻居争议——归宅基地纠纷。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c15s02
+    l2_name: 宅基地纠纷
+    parent_id: c15_agriculture_rural
+    definition: 农村宅基地权属、审批与建房纠纷诉求。
+    include:
+    - 宅基地边界、权属争议
+    - 宅基地审批与建房管理
+    exclude:
+    - 承包地→c15s01
+    - 征收拆迁→c02s04
+    - 违建→c03s04 可辅助
+    confusable_with: c15s01 土地承包/流转；c02s04 征收拆迁安置
+    priority: 宅基地权属与审批→本类；征收补偿→c02s04。
+    positive_example: 合成例：两户村民因宅基地界址发生争执，请求确权。
+    negative_example: 合成例：承包地被征用补偿过低——归征收拆迁安置。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c15s03
+    l2_name: 惠农补贴
+    parent_id: c15_agriculture_rural
+    definition: 种粮、农机、耕地地力等惠农补贴的发放诉求。
+    include:
+    - 种粮补贴、农机购置补贴
+    - 补贴名单公示与到账
+    exclude:
+    - 消费补贴→c12s09
+    - 农村低保→c08s04
+    confusable_with: c12s09 消费补贴(以旧换新)；c08s04 低保/特困救助
+    priority: 农业生产补贴→本类；消费端补贴→c12s09。
+    positive_example: 合成例：种粮大户反映补贴面积核定有误，请求复核。
+    negative_example: 合成例：购买家电申请以旧换新补贴——归消费补贴。
+    source: client
+    evidence_rows_v1: 894
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c15s04
+    l2_name: 农村基础设施(村路/饮水)
+    parent_id: c15_agriculture_rural
+    definition: 村道、农村饮水、农田水利等基础设施建设诉求。
+    include:
+    - 村道硬化、生产路修建
+    - 农村集中供水、灌溉设施
+    exclude:
+    - 城市道路→c02s05
+    - 城市供水→c04s02
+    confusable_with: c02s05 道路桥梁修建；c04s02 供水/停水
+    priority: 农村区域基础设施→本类；城市市政→对应城市类。
+    positive_example: 合成例：村内主干道未硬化，雨天无法通行，村民请求修建。
+    negative_example: 合成例：城区自来水停水——归供水/停水。
+    source: client
+    evidence_rows_v1: 1343
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c15s05
+    l2_name: 农村人居环境
+    parent_id: c15_agriculture_rural
+    definition: 农村垃圾污水治理、村容村貌提升诉求。
+    include:
+    - 农村生活垃圾、污水治理
+    - 村庄清洁与美化
+    exclude:
+    - 城市垃圾清运→c03s05
+    - 农业面源污染→c10s05 可辅助
+    confusable_with: c03s05 垃圾清运与分类；c10s04 水污染
+    priority: 村庄人居环境整治→本类；具体污染后果可加 c10 辅助。
+    positive_example: 合成例：村庄生活污水直排沟渠，村民要求建设处理设施。
+    negative_example: 合成例：城区小区垃圾清运不及时——归垃圾清运与分类。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c16_civil_affairs
+  name: 民政与社会事务
+  level: 1
+  definition: 婚姻、殡葬、社会组织与养老服务等民政事务诉求。
+  scope_rule: 诉求指向民政登记、殡葬、社会组织管理与社区养老，归本类。
+  l2_count: 4
+  secondary:
+  - l2_id: c16s01
+    l2_name: 婚姻登记
+    parent_id: c16_civil_affairs
+    definition: 结婚、离婚登记及婚姻档案查询诉求。
+    include:
+    - 婚姻登记办理、补领证件
+    - 离婚冷静期与档案查询
+    exclude:
+    - 家庭纠纷调解→c18s01 可辅助
+    - 户籍婚姻状况变更→c17s04
+    confusable_with: c17s04 户籍户政
+    priority: 民政婚姻登记→本类；户籍信息变更→c17s04。
+    positive_example: 合成例：结婚证遗失补办被要求回原籍，当事人请求异地办理。
+    negative_example: 合成例：户口本婚姻状况更新——归户籍户政。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c16s02
+    l2_name: 殡葬服务
+    parent_id: c16_civil_affairs
+    definition: 殡仪馆、公墓与殡葬服务管理诉求。
+    include:
+    - 殡葬收费、服务态度
+    - 公墓管理、散埋乱葬整治
+    exclude:
+    - 死亡证明→c07s04 可辅助
+    - 丧葬补助→c08s01 可辅助
+    confusable_with: c12s08 价格与收费监管
+    priority: 殡葬服务与管理→本类；价格违法可加 c12s08 辅助。
+    positive_example: 合成例：殡仪馆强制搭售骨灰盒，家属投诉。
+    negative_example: 合成例：丧葬费申领咨询——归养老保险（丧葬补助）。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c16s03
+    l2_name: 社会组织
+    parent_id: c16_civil_affairs
+    definition: 社会团体、基金会与社会服务机构的登记管理诉求。
+    include:
+    - 社会组织登记、年检
+    - 公益组织监管
+    exclude:
+    - 企业登记→c12s06
+    - 社区组织活动→c16s04 可辅助
+    confusable_with: c12s06 营业执照；c17s03 证照办理
+    priority: 社会组织法人登记→本类；企业执照→c12s06。
+    positive_example: 合成例：公益协会办理年检被要求重复提交材料。
+    negative_example: 合成例：公司变更法人办理——归营业执照。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c16s04
+    l2_name: 社区养老服务
+    parent_id: c16_civil_affairs
+    definition: 社区居家养老、日间照料与养老服务供给诉求。
+    include:
+    - 社区养老服务中心、助餐
+    - 居家上门服务、适老化改造
+    exclude:
+    - 机构养老审批→c16s03 可辅助
+    - 养老金待遇→c08s01
+    confusable_with: c08s01 养老保险；c08s05 残疾人/优抚
+    priority: 养老服务供给→本类；养老金发放→c08s01。
+    positive_example: 合成例：社区老年餐桌停办，独居老人就餐困难。
+    negative_example: 合成例：退休金未按时发放——归养老保险。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c17_government_services
+  name: 政务服务
+  level: 1
+  definition: 面向政府部门的办事、咨询、公开与效能诉求。
+  scope_rule: 诉求指向政策咨询、流程、证照、户籍、信息公开、效能与执法争议，归本类。
+  l2_count: 9
+  secondary:
+  - l2_id: c17s01
+    l2_name: 政策咨询
+    parent_id: c17_government_services
+    definition: 面向政府部门的政策咨询与解释诉求。
+    include:
+    - 政策适用、补贴资格咨询
+    - 法规解释与办事口径
+    exclude:
+    - 具体办事流程→c17s02
+    - 政府信息公开→c17s05
+    confusable_with: c17s02 办事流程；c17s05 政府信息公开
+    priority: 问政策内容→本类；问怎么办→c17s02；要文件→c17s05。
+    positive_example: 合成例：居民咨询灵活就业社保补贴政策是否适用于自己。
+    negative_example: 合成例：申请公开某项目审批文件——归政府信息公开。
+    source: client
+    evidence_rows_v1: 841
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s02
+    l2_name: 办事流程
+    parent_id: c17_government_services
+    definition: 行政审批与公共服务事项的办理流程、材料与时限诉求。
+    include:
+    - 办事材料、流程与预约
+    - 窗口服务与跨省通办
+    exclude:
+    - 政策内容咨询→c17s01
+    - 证照具体办理→c17s03
+    confusable_with: c17s01 政策咨询；c17s03 证照办理
+    priority: 流程与办理方式→本类；具体证照→c17s03。
+    positive_example: 合成例：办理居住证被要求提供清单外材料，居民投诉。
+    negative_example: 合成例：咨询积分落户政策条件——归政策咨询。
+    source: client
+    evidence_rows_v1: 836
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s03
+    l2_name: 证照办理
+    parent_id: c17_government_services
+    definition: 身份证、护照、许可证等证照的办理与补换诉求。
+    include:
+    - 身份证、居住证、护照办理
+    - 各类行政许可证书
+    exclude:
+    - 营业执照→c12s06
+    - 车驾管证照→c05s05
+    confusable_with: c12s06 营业执照；c05s05 驾照车辆管理
+    priority: 个人通用证照→本类；专门领域证照→对应类。
+    positive_example: 合成例：身份证异地补办预约长期无号，居民请求协调。
+    negative_example: 合成例：驾驶证换证——归驾照车辆管理。
+    source: client
+    evidence_rows_v1: 1984
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s04
+    l2_name: 户籍户政
+    parent_id: c17_government_services
+    definition: 户籍登记、迁移、户口本与身份信息变更诉求。
+    include:
+    - 落户、户口迁移
+    - 户口本补办、信息更正
+    exclude:
+    - 身份证办理→c17s03
+    - 居住证→c17s03
+    confusable_with: c17s03 证照办理；c09s12 人才引进
+    priority: 户籍登记事项→本类；人才落户政策→c09s12（可辅助）。
+    positive_example: 合成例：购房后落户被拒，居民请求说明政策依据。
+    negative_example: 合成例：护照办理进度查询——归证照办理。
+    source: client
+    evidence_rows_v1: 1689
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s05
+    l2_name: 政府信息公开
+    parent_id: c17_government_services
+    definition: 依法申请公开政府信息、查阅文件诉求。
+    include:
+    - 申请公开审批文件、财政信息
+    - 信息公开答复异议
+    exclude:
+    - 政策咨询→c17s01
+    - 数据咨询→c17s01 可辅助
+    confusable_with: c17s01 政策咨询
+    priority: 索取具体政府信息载体→本类；政策解释→c17s01。
+    positive_example: 合成例：居民申请公开小区旁垃圾站环评报告。
+    negative_example: 合成例：咨询垃圾分类政策——归政策咨询。
+    source: client
+    evidence_rows_v1: 1845
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s06
+    l2_name: 行政效率
+    parent_id: c17_government_services
+    definition: 政府部门办事效率、推诿拖延与作风诉求。
+    include:
+    - 超期办理、部门推诿
+    - 窗口作风与首问负责
+    exclude:
+    - 行政不作为的执法争议→c17s07
+    - 办事流程咨询→c17s02
+    confusable_with: c17s07 行政不作为/执法争议；c17s02 办事流程
+    priority: 效率与作风→本类；执法行为合法性→c17s07。
+    positive_example: 合成例：投诉件转办三个月无回复，居民反映部门推诿。
+    negative_example: 合成例：城管执法程序争议——归行政不作为/执法争议。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s07
+    l2_name: 行政不作为/执法争议
+    parent_id: c17_government_services
+    definition: 行政不作为、乱作为及执法争议诉求。
+    include:
+    - 执法不公、选择性执法
+    - 行政不作为举报与复议
+    exclude:
+    - 办事效率→c17s06
+    - 具体领域违法行为→对应领域类（可辅助）
+    confusable_with: c17s06 行政效率；c11s01 社会治安
+    priority: 行政行为合法性→本类；领域违法事实→对应主题类。
+    positive_example: 合成例：同一路段违建只拆一户，居民质疑选择性执法。
+    negative_example: 合成例：违建长期无人处理——主题归违章建筑，可加本类辅助。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s08
+    l2_name: 税务(契税/各类规费，不含个税)
+    parent_id: c17_government_services
+    definition: 契税、社保费、行政事业性收费等税费规费诉求（不含个税）。
+    include:
+    - 契税缴纳与退税
+    - 行政事业性收费、社保费征收
+    exclude:
+    - 个人所得税→c09s08
+    - 市场价格收费→c12s08
+    confusable_with: c09s08 个税；c12s08 价格与收费监管
+    priority: 政府税费规费→本类；个人工资所得税→c09s08。
+    positive_example: 合成例：购房契税多缴申请退税，税务窗口久拖不办。
+    negative_example: 合成例：个税汇算补税异议——归个税。
+    source: client
+    evidence_rows_v1: 796
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c17s10
+    l2_name: 政务网站服务
+    parent_id: c17_government_services
+    definition: 政府网站、政务APP与线上办事系统的使用与故障诉求。
+    include:
+    - 网站无法登录、材料上传失败
+    - 政务APP功能与数据错误
+    exclude:
+    - 线下办事流程→c17s02
+    - 政府信息公开→c17s05
+    confusable_with: c17s02 办事流程；c17s05 政府信息公开
+    priority: 线上系统故障与体验→本类；政策内容→c17s01。
+    positive_example: 合成例：政务APP人脸认证反复失败，居民无法办理业务。
+    negative_example: 合成例：申请公开文件被拒——归政府信息公开。
+    source: data_research
+    evidence_rows_v1: 1021
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+- label_id: c18_other_comprehensive
+  name: 其他/综合
+  level: 1
+  definition: 无法归入上述具体领域、但语义明确的诉求兜底类。
+  scope_rule: 仅当主诉求经全部二级议题判定仍无归属，或确属跨领域综合事项时使用；文本不足/表单噪声不得使用本类。
+  l2_count: 2
+  secondary:
+  - l2_id: c18s01
+    l2_name: 跨领域综合事项
+    parent_id: c18_other_comprehensive
+    definition: 确实跨两个及以上领域、无单一主诉求的综合事项。
+    include:
+    - 同一诉求同时要求解决住房与就业等多领域问题且无主次
+    - 跨部门综合历史遗留问题
+    exclude:
+    - 可判定单一主诉求→对应具体类
+    - 文本不足/表单噪声→data_quality_status
+    confusable_with: c18s02 其他明确事项
+    priority: 先尝试单一主诉求归类；仅当确无主次且跨领域时使用。
+    positive_example: 合成例：历史遗留问题同时涉及房屋产权、社保补缴与户籍，请求综合协调。
+    negative_example: 合成例：小区停水三天——归供水/停水。
+    source: client
+    evidence_rows_v1: 0
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+  - l2_id: c18s02
+    l2_name: 其他明确事项
+    parent_id: c18_other_comprehensive
+    definition: 语义明确但经全部二级议题判定仍无归属的其他诉求。
+    include:
+    - 新兴事项且现有议题均不适用
+    - 明确诉求但归属存在争议且无更近类别
+    exclude:
+    - 文本不足、空文本、表单噪声→data_quality_status
+    - 跨领域综合→c18s01
+    confusable_with: c18s01 跨领域综合事项
+    priority: 最后兜底；使用时应记录“为何其他类均不适用”的判定说明。
+    positive_example: 合成例：居民反映某新型共享设备占道且无对应管理议题，请求规范。
+    negative_example: 合成例：投诉快递员态度恶劣——归消费投诉（服务类）。
+    source: client
+    evidence_rows_v1: 915
+    migration:
+      from: phase4-taxonomy-1.0.0
+      change: unchanged
+retired_topics:
+- retired_id: c17s09
+  name: 表扬感谢
+  effective: '2026-12-05'
+  disposition: demand_nature=表扬
+  reason: 表扬属于诉求性质而非主题，迁移至 demand_nature=表扬
+- retired_id: c18s03
+  name: 平台表单噪声
+  effective: '2026-12-05'
+  disposition: data_quality_status=form_noise
+  reason: 表单噪声属于数据质量状态，迁移至 data_quality_status=form_noise
