@@ -1,0 +1,8 @@
+{
+ "note": "Synthetic examples only; no resident data.",
+ "examples": [
+  {"capability":"national_statistics","response":{"status":"OK","data":{"current_identity_messages":4582548,"classification_input_messages":4582432,"valid_text_messages":4582418}}},
+  {"capability":"city_topics","params":{"city_id":"320500","level":"l2","top_n":3},"response":{"status":"OK","data":{"reporting_city_id":"320500","topics":[{"l1_id":"c01","messages":123},{"l1_id":"c03","messages":99}]}}},
+  {"capability":"report_fact_pack","params":{"city_id":"370200","quarter":"2026-Q2"},"response":{"status":"OK","data_ref":"city_reports/fact_packs/370200-2026-Q2.json"}}
+ ]
+}

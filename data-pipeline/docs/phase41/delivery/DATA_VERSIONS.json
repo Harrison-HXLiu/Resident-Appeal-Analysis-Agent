@@ -1,0 +1,20 @@
+{
+ "release_id": "RADS_PHASE41_CANDIDATE",
+ "approval_status": "CANDIDATE_PENDING_APPROVAL",
+ "manual_validation": "PENDING_MANUAL_VALIDATION",
+ "rc2_current_identities": 4582548,
+ "observation_baseline": 5306866,
+ "classification_input_rows": 4582432,
+ "valid_text_rows": 4582418,
+ "taxonomy_version": "phase41-taxonomy-1.1.0",
+ "l1_labels": 18,
+ "l2_labels": 133,
+ "classification_release_id": "national-classification-v2-candidate",
+ "statistics_version": "STATISTICS_POLICY_V2.0.0",
+ "privacy_version": "phase2-privacy-v0.2.2-candidate",
+ "model_version": "phase41-macbert-hier-1.0.0",
+ "model_selection": "D_macbert_hier",
+ "gate5_test_rows": 200,
+ "gate5_test_status": "FROZEN_SAME_SOURCE_BLIND_LABELS",
+ "human_gold": false
+}
