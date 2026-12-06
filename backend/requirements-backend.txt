@@ -1,0 +1,10 @@
+# Business backend dependencies.
+# Local/demo: SQLite + local artifact store. Production adds psycopg and minio.
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0
+httptools>=0.6,<1.0
+PyYAML>=6.0,<7.0
+
+# Production only (not installed for local demo)
+# psycopg[binary]>=3.1,<4
+# minio>=7.2,<8
