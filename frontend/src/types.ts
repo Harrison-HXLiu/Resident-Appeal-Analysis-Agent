@@ -39,6 +39,10 @@ export interface NationalOverview {
   unknown_geography_rows: number
   unverified_geography_rows: number
   unmapped_geography_rows: number
+  reportable_no_valid_quarter_rows?: number
+  reportable_dated_topic_not_ok_rows?: number
+  map_scope_rows?: number
+  map_scope_note?: string
   distinct_reporting_city_ids: number
   distinct_quarters: number
   distinct_l1: number
@@ -103,7 +107,15 @@ export interface MapRow {
 export interface MapAggregate {
   rows: MapRow[]
   group_by?: string
-  scope?: { kind: string; kinds?: string[]; city_id?: string | null; province?: string | null }
+  scope?: {
+    kind: string
+    kinds?: string[]
+    city_id?: string | null
+    province?: string | null
+    topic_ok_rows?: number
+    statistical_record_count?: number
+    quarters?: string[]
+  }
   coverage?: Record<string, unknown>
   [k: string]: unknown
 }
@@ -349,6 +361,9 @@ export interface FactPack {
     denominator?: number
     denominator_definition?: string
     items: TopIssueItem[]
+    summary_sentence?: string
+    available_issue_count?: number
+    topic_coverage?: number | null
   } | null
   part3_features: FeaturePart | null
   part4_cases: CasesPart | null

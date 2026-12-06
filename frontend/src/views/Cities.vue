@@ -34,13 +34,13 @@ const filtered = computed(() => {
   if (state.province) list = list.filter((r) => r.reporting_province === state.province)
   if (state.region) list = list.filter((r) => r.reporting_region === state.region)
   const t = state.text.trim()
-  if (t) list = list.filter((r) => r.reporting_city_name.includes(t) || r.reporting_city_id.includes(t))
+  if (t) list = list.filter((r) => r.reporting_city_name.includes(t) || r.reporting_city_id.includes(t) || r.reporting_province.includes(t))
   const copy = [...list]
   if (state.sort === 'messages') copy.sort((a, b) => b.messages - a.messages)
   else if (state.sort === 'coverage')
     copy.sort((a, b) => b.topic_ok_rows / Math.max(1, b.messages) - a.topic_ok_rows / Math.max(1, a.messages))
   else if (state.sort === 'quarters') copy.sort((a, b) => b.distinct_quarters - a.distinct_quarters)
-  else copy.sort((a, b) => a.reporting_city_id.localeCompare(b.reporting_city_id))
+  else copy.sort((a, b) => a.reporting_city_name.localeCompare(b.reporting_city_name, 'zh-CN'))
   return copy
 })
 
@@ -60,6 +60,8 @@ const totals = computed(() => ({
   cities: filtered.value.length,
   messages: filtered.value.reduce((s, r) => s + r.messages, 0),
 }))
+
+const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarters === 0).map((r) => r.reporting_city_name))
 </script>
 
 <template>
@@ -92,12 +94,12 @@ const totals = computed(() => ({
           <option value="messages">统计诉求量</option>
           <option value="coverage">主题覆盖率</option>
           <option value="quarters">覆盖季度数</option>
-          <option value="name">城市编码</option>
+          <option value="name">城市名称</option>
         </select>
       </div>
       <div class="field grow">
         <label>快速查找</label>
-        <input class="input" v-model="state.text" placeholder="输入城市名或编码" />
+        <input class="input" v-model="state.text" placeholder="输入城市名、省份或编码" />
       </div>
       <div class="summary tiny muted">
         当前 {{ totals.cities }} 城 · 合计 {{ fmtInt(totals.messages) }} 条
@@ -115,6 +117,7 @@ const totals = computed(() => ({
               <th class="r">统计诉求量</th>
               <th class="r">主题分类覆盖率</th>
               <th class="r">覆盖季度数</th>
+              <th>数据状态</th>
               <th style="width: 160px">操作</th>
             </tr>
           </thead>
@@ -130,6 +133,10 @@ const totals = computed(() => ({
               <td class="r num">{{ fmtPct(coveragePct(r), 1) }}</td>
               <td class="r num">{{ r.distinct_quarters }}</td>
               <td>
+                <span v-if="r.distinct_quarters === 0" class="chip warn">无季度数据</span>
+                <span v-else class="chip ok">可生成简报</span>
+              </td>
+              <td>
                 <button class="btn small" @click="openReport(r.reporting_city_id)">查看简报</button>
                 <button class="btn ghost small" @click="locate(r.reporting_city_id)">地图定位</button>
               </td>
@@ -141,6 +148,9 @@ const totals = computed(() => ({
 
     <p class="tiny muted foot">
       覆盖率 = 主题分类成功记录 / 统计可用记录；合计行的分母来自全国统计口径，与身份总量（含重复排除）不同。
+      <template v-if="noQuarterNames.length">
+        <br/>无季度数据城市：{{ noQuarterNames.join('、') }}（记录无有效发帖日期，不虚构季度；累计量正常显示）。
+      </template>
     </p>
   </div>
 </template>

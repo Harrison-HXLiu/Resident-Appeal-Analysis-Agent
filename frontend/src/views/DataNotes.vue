@@ -12,6 +12,12 @@ const coverage = ref<SearchCoverage | null>(null)
 const provenance = ref<Record<string, unknown> | null>(null)
 const versions = reactive<Record<string, string>>({})
 
+function num(key: string): number | null {
+  const ov = national.value?.overview as Record<string, unknown> | undefined
+  const v = ov?.[key]
+  return typeof v === 'number' ? v : null
+}
+
 onMounted(async () => {
   try {
     await ensureMeta()
@@ -41,7 +47,7 @@ const limitNotes = [
   '未知与未确认归属的地域记录单列，未并入任何城市。',
   '主要回复部门为回复部门口径，不代表实际承办部门。',
   '典型市民声音：真实脱敏原声与匿名化摘要需逐条复核与展示授权，当前公开服务以议题级聚合描述呈现（非居民原话）。',
-  '语义检索为试点（SEMANTIC_SEARCH_PILOT），未建设全国向量索引。',
+  '语义检索尚未建设（SEMANTIC_SEARCH_NOT_READY）：无全国向量语料与索引服务；检索页的“联合检索”仅为结构化条件与关键词全文的联合过滤，不是语义检索。',
 ]
 </script>
 
@@ -67,6 +73,7 @@ const limitNotes = [
                 <tr><th>审批状态</th><td><span class="chip warn">{{ versions.data_status ?? versions.approval_status ?? '—' }}</span></td></tr>
                 <tr><th>人工验证</th><td><span class="chip warn">{{ versions.manual_validation ?? '—' }}</span></td></tr>
                 <tr><th>重复排除策略</th><td>{{ versions.duplicate_policy_version ?? '—' }}</td></tr>
+                <tr><th>语义检索</th><td><span class="chip warn">未建设（SEMANTIC_SEARCH_NOT_READY）</span> · 联合检索 ≠ 语义检索</td></tr>
               </tbody>
             </table>
           </div>
@@ -108,6 +115,10 @@ const limitNotes = [
                 <tr><th>数据发布生成时间</th><td class="num">{{ meta.versions ? '见各响应 generated_at' : '—' }}</td></tr>
                 <tr><th>数据采集更新时间</th><td>未记录（系统未提供采集批次时间，不以系统时间替代）</td></tr>
                 <tr><th>未知地域记录</th><td class="num">{{ fmtInt(national?.overview.unknown_geography_rows) }} 条（单列，不并入任何城市）</td></tr>
+                <tr><th>地图统计口径</th><td class="num">{{ fmtInt(num('map_scope_rows') ?? undefined) }} 条（有有效发帖日期且主题分类成功）</td></tr>
+                <tr><th>无有效发帖日期</th><td class="num">{{ fmtInt(num('reportable_no_valid_quarter_rows') ?? undefined) }} 条（可归属城市但无日期，不进入季度地图，不虚构季度）</td></tr>
+                <tr><th>主题未成功分类</th><td class="num">{{ fmtInt(num('reportable_dated_topic_not_ok_rows') ?? undefined) }} 条（有日期但分类失败，不进入议题统计）</td></tr>
+                <tr><th>覆盖重指派待确认</th><td class="num">{{ fmtInt(num('reassigned_by_override_rows') ?? undefined) }} 条（地域覆盖记录，未并入城市统计）</td></tr>
                 <tr><th>候选报告城市</th><td class="num">{{ fmtInt(national?.overview.distinct_reporting_city_ids) }} 个</td></tr>
                 <tr><th>全文索引记录</th><td class="num">{{ fmtInt(coverage?.search_documents) }} 条</td></tr>
                 <tr><th>全文覆盖率（准入 / 统计）</th><td class="num">

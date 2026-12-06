@@ -3,8 +3,11 @@ import type { ChangeItem } from '../types'
 
 defineProps<{ items: ChangeItem[] }>()
 
-function fmtShare(v: number | null): string {
+function fmtShare(v: number | null | undefined): string {
   return v === null || v === undefined ? '—' : `${v.toFixed(2)}%`
+}
+function fmtDelta(v: number): string {
+  return Math.abs(v).toFixed(1)
 }
 </script>
 
@@ -13,37 +16,34 @@ function fmtShare(v: number | null): string {
     <article v-for="it in items" :key="it.l2_id" class="change-card">
       <header>
         <span class="name" :title="it.l2_name">{{ it.l2_name }}</span>
-        <span class="l1 tiny muted">{{ it.l1_name }}</span>
+        <span class="delta num" :class="it.direction === 'up' ? 'up' : it.direction === 'down' ? 'down' : 'flat'">
+          <span aria-hidden="true">{{ it.direction === 'up' ? '↗' : it.direction === 'down' ? '↘' : '·' }}</span>
+          {{ fmtDelta(it.diff_pp) }}
+        </span>
       </header>
-      <div class="shares num">
-        <span class="prev">{{ fmtShare(it.previous_share_pct) }}</span>
-        <span class="arrow" aria-hidden="true">→</span>
-        <span class="cur">{{ fmtShare(it.current_share_pct) }}</span>
-      </div>
-      <div class="delta" :class="it.diff_pp > 0 ? 'up' : 'down'">
-        <span aria-hidden="true">{{ it.diff_pp > 0 ? '↗' : '↘' }}</span>
-        <span class="num">{{ it.diff_pp > 0 ? '+' : '' }}{{ it.diff_pp.toFixed(2) }}pp</span>
-        <span class="tiny">{{ it.diff_pp > 0 ? '占比上升' : '占比下降' }}</span>
-      </div>
+      <p class="shares num">
+        {{ fmtShare(it.previous_share_pct) }} <span class="arrow">→</span> {{ fmtShare(it.current_share_pct) }}
+      </p>
+      <p class="tiny muted l1">{{ it.l1_name }}</p>
     </article>
   </div>
 </template>
 
 <style scoped>
-.change-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.change-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .change-card {
   border: 1px solid var(--c-line);
   border-radius: var(--r-md);
-  padding: 12px 14px;
-  background: var(--c-surface);
+  padding: 10px 14px 9px;
+  background: var(--c-surface-soft);
 }
-.change-card header { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
-.change-card .name { font-weight: 600; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shares { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-size: var(--text-lg); }
-.shares .prev { color: var(--c-muted); font-size: var(--text-sm); }
-.shares .arrow { color: var(--c-faint); }
-.delta { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; font-weight: 600; }
+.change-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.change-card .name { font-weight: 600; font-size: var(--text-sm); line-height: 1.4; }
+.delta { font-weight: 600; font-size: var(--text-sm); white-space: nowrap; }
 .delta.up { color: var(--c-up); }
 .delta.down { color: var(--c-down); }
-.delta .tiny { font-weight: 400; color: var(--c-muted); }
+.delta.flat { color: var(--c-muted); }
+.shares { margin-top: 4px; font-size: var(--text-sm); color: var(--c-ink); }
+.shares .arrow { color: var(--c-faint); margin: 0 2px; }
+.l1 { margin-top: 1px; }
 </style>

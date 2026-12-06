@@ -139,70 +139,72 @@ onBeforeUnmount(() => ac?.abort())
     <header class="page-head">
       <h1>全国诉求检索</h1>
       <p class="muted small">
-        研究工具：结构化筛选 + PostgreSQL 全文索引联合检索（hybrid = 结构化与全文的联合过滤，<b>不是</b>向量语义检索）。
-        检索结果为匹配样本，精确排名与占比请使用统计页面。
+        输入关键词即可检索居民诉求文本（PostgreSQL 中文分词全文索引）。「联合检索」= 结构化条件与关键词同时过滤，
+        <b>不是</b>向量语义检索；语义检索尚未建设。检索结果为匹配样本，精确排名与占比请使用统计页面。
       </p>
     </header>
 
     <section class="panel search-form">
       <div class="row wrap" style="gap: 12px">
         <div class="field grow" style="min-width: 260px">
-          <label>关键词（留空 = 纯结构化查询）</label>
-          <input class="input" v-model="form.keyword" placeholder="如：物业 收费 / 噪音 / 医保报销" @keyup.enter="run(0)" />
+          <label>关键词</label>
+          <input class="input" v-model="form.keyword" placeholder="如：物业 收费 / 噪音 / 医保报销（留空则为纯结构化查询）" @keyup.enter="run(0)" />
         </div>
         <div class="field">
           <label>检索方式</label>
           <select class="select" v-model="form.mode" :disabled="!form.keyword.trim()">
-            <option value="fulltext">全文检索</option>
-            <option value="hybrid">联合检索（结构化+全文）</option>
+            <option value="fulltext">关键词全文检索</option>
+            <option value="hybrid">结构 + 关键词联合</option>
           </select>
         </div>
-        <div class="field">
-          <label>城市</label>
-          <select class="select" v-model="form.cityId">
-            <option value="">全部城市</option>
-            <option v-for="c in meta.cities" :key="c.reporting_city_id" :value="c.reporting_city_id">
-              {{ c.reporting_city_name }}（{{ c.reporting_province }}）
-            </option>
-          </select>
-        </div>
-        <div class="field">
-          <label>季度</label>
-          <select class="select" v-model="form.quarter">
-            <option value="">全部季度</option>
-            <option v-for="q in meta.quarters" :key="q" :value="q">{{ quarterLabel(q) }}</option>
-          </select>
-        </div>
-      </div>
-      <div class="row wrap" style="gap: 12px; margin-top: 10px">
-        <div class="field">
-          <label>一级主题</label>
-          <select class="select" v-model="form.l1" @change="onL1Change">
-            <option value="">全部</option>
-            <option v-for="t in meta.topics?.l1 ?? []" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>二级议题</label>
-          <select class="select" v-model="form.l2">
-            <option value="">全部</option>
-            <option v-for="t in l2Options" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>诉求性质</label>
-          <select class="select" v-model="form.ctype">
-            <option value="">全部</option>
-            <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ c.id }}</option>
-          </select>
-        </div>
-        <div class="grow"></div>
         <div class="row" style="gap: 8px; align-self: end">
           <button class="btn ghost small" @click="clearAll">清除条件</button>
           <button v-if="state.loading" class="btn small" @click="cancel">取消查询</button>
           <button class="btn primary" @click="run(0)">开始检索</button>
         </div>
       </div>
+      <details class="advanced">
+        <summary class="tiny muted">高级筛选（城市 / 季度 / 主题 / 性质）</summary>
+        <div class="row wrap" style="gap: 12px; margin-top: 10px">
+          <div class="field">
+            <label>城市</label>
+            <select class="select" v-model="form.cityId">
+              <option value="">全部城市</option>
+              <option v-for="c in meta.cities" :key="c.reporting_city_id" :value="c.reporting_city_id">
+                {{ c.reporting_city_name }}（{{ c.reporting_province }}）
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label>季度</label>
+            <select class="select" v-model="form.quarter">
+              <option value="">全部季度</option>
+              <option v-for="q in meta.quarters" :key="q" :value="q">{{ quarterLabel(q) }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>一级主题</label>
+            <select class="select" v-model="form.l1" @change="onL1Change">
+              <option value="">全部</option>
+              <option v-for="t in meta.topics?.l1 ?? []" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>二级议题</label>
+            <select class="select" v-model="form.l2">
+              <option value="">全部</option>
+              <option v-for="t in l2Options" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>诉求性质</label>
+            <select class="select" v-model="form.ctype">
+              <option value="">全部</option>
+              <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ c.id }}</option>
+            </select>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section class="coverage-strip panel">
@@ -291,6 +293,8 @@ onBeforeUnmount(() => ac?.abort())
 .page-head h1 { font-size: var(--text-xl); }
 .page-head p { margin-top: 4px; max-width: 980px; }
 .search-form { padding: 14px 16px; }
+.advanced { margin-top: 10px; border-top: 1px dashed var(--c-line); padding-top: 8px; }
+.advanced summary { cursor: pointer; }
 .coverage-strip {
   display: flex; align-items: center; gap: 26px; flex-wrap: wrap;
   padding: 10px 16px; margin-top: 10px;
