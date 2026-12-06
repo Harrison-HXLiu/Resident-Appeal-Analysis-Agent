@@ -53,7 +53,8 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
     quality_cfg = cfg.section("quality")
     min_l2_support = int(quality_cfg.get("min_l2_national_support", 1000))
 
-    lf = pl.scan_parquet(facts_path)
+    lf_all = pl.scan_parquet(facts_path)
+    lf = lf_all.filter(pl.col("statistics_eligible"))
 
     log("[stats] national overview ...")
     totals = lf.select(
@@ -85,9 +86,20 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
         pl.col("post_date_effective").max().alias("observed_end"),
     ).collect()
 
+    identity_totals = lf_all.select(
+        pl.len().alias("identity_rows"),
+        (~pl.col("statistics_eligible")).sum().alias("duplicate_ingestion_rows"),
+        (pl.col("geo_status") == "reassigned_by_override").sum().alias("reassigned_by_override_rows"),
+    ).collect().to_dicts()[0]
+
     overview = totals.to_dicts()[0]
+    overview.update(identity_totals)
     overview["observed_start"] = None if overview["observed_start"] is None else str(overview["observed_start"])
     overview["observed_end"] = None if overview["observed_end"] is None else str(overview["observed_end"])
+    overview["denominator_note"] = (
+        "current_identity_rows 及以下统计均基于 statistics_eligible=true 的记录；"
+        "identity_rows 为全部当前身份记录数（含重复入库行），两者差额为 duplicate_ingestion_rows。"
+    )
     overview["release_id"] = cfg.release_id
     overview["statistics_version"] = cfg.statistics_version
     overview["taxonomy_version"] = cfg.taxonomy_version
@@ -214,6 +226,40 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
     )
     artifacts.append(_write(city, stats_dir / "city.parquet"))
 
+    log("[stats] city cumulative (temporal coverage aware) ...")
+    cumulative = (
+        lf.filter(pl.col("geo_status") == "reportable")
+        .group_by(
+            [
+                "reporting_city_id",
+                "reporting_city_name",
+                "reporting_province",
+                "reporting_region",
+                "reporting_macro_region",
+            ]
+        )
+        .agg(
+            pl.len().alias("messages"),
+            (pl.col("v3_status") == "ok").sum().alias("topic_ok_rows"),
+            (pl.col("v3_ctype_status") == "ok").sum().alias("ctype_ok_rows"),
+            (pl.col("post_status") == 3).sum().alias("valid_post_date_rows"),
+            pl.col("reply_date").is_not_null().sum().alias("reply_date_present_rows"),
+            pl.col("interval_valid_v3").sum().alias("valid_reply_interval_rows"),
+            pl.col("quarter_effective").drop_nulls().n_unique().alias("distinct_quarters"),
+            pl.col("post_date_effective").min().alias("observed_start"),
+            pl.col("post_date_effective").max().alias("observed_end"),
+        )
+        .with_columns(
+            pl.when(pl.col("valid_post_date_rows") == 0)
+            .then(pl.lit("NO_VALID_POST_DATE"))
+            .otherwise(pl.lit("HAS_VALID_POST_DATE"))
+            .alias("temporal_status")
+        )
+        .sort("messages", descending=True)
+        .collect()
+    )
+    artifacts.append(_write(cumulative, stats_dir / "city_cumulative.parquet"))
+
     log("[stats] city-quarter and city-month indexes ...")
     cq = (
         lf.filter((pl.col("geo_status") == "reportable") & pl.col("quarter_effective").is_not_null())
@@ -229,6 +275,7 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
             pl.col("department_normalized").n_unique().alias("distinct_departments"),
             pl.col("post_date_effective").min().alias("observed_start"),
             pl.col("post_date_effective").max().alias("observed_end"),
+            pl.col("post_date_effective").n_unique().alias("observed_days"),
             (pl.col("v3_l1_confidence") < topic_low).sum().alias("low_confidence_rows"),
             (pl.col("v3_l1_confidence") >= tiers[0]).sum().alias("conf_ge_0_6_rows"),
             (pl.col("v3_l1_confidence") >= tiers[1]).sum().alias("conf_ge_0_8_rows"),
@@ -315,6 +362,32 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
         .collect()
     )
     artifacts.append(_write(cqctype, map_dir / "city_quarter_ctype.parquet"))
+
+    l1_ctype = (
+        lf.filter(
+            (pl.col("geo_status") == "reportable")
+            & pl.col("quarter_effective").is_not_null()
+            & (pl.col("v3_status") == "ok")
+            & (pl.col("v3_ctype_status") == "ok")
+        )
+        .group_by(["reporting_city_id", "quarter_effective", "v3_topic_l1_id", "v3_predicted_type"])
+        .agg(pl.len().alias("messages"))
+        .collect()
+    )
+    artifacts.append(_write(l1_ctype, map_dir / "city_quarter_l1_ctype.parquet"))
+
+    l2_ctype = (
+        lf.filter(
+            (pl.col("geo_status") == "reportable")
+            & pl.col("quarter_effective").is_not_null()
+            & (pl.col("v3_status") == "ok")
+            & (pl.col("v3_ctype_status") == "ok")
+        )
+        .group_by(["reporting_city_id", "quarter_effective", "v3_topic_l2_id", "v3_predicted_type"])
+        .agg(pl.len().alias("messages"))
+        .collect()
+    )
+    artifacts.append(_write(l2_ctype, map_dir / "city_quarter_l2_ctype.parquet"))
 
     log("[stats] V2 comparison and high-confidence sensitivity tables ...")
     cql2_v2 = (

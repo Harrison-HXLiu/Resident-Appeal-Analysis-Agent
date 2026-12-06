@@ -164,9 +164,13 @@ def build_candidates(
     return candidates
 
 
-def public_case_section(candidates: list[CaseCandidate], reason: str | None = None) -> dict:
+def public_case_section(
+    candidates: list[CaseCandidate],
+    reason: str | None = None,
+    library_status: dict | None = None,
+) -> dict:
     """Section payload for a report that must not expose real cases."""
-    return {
+    payload = {
         "status": "CASE_UNAVAILABLE",
         "reason": reason
         or (
@@ -178,6 +182,9 @@ def public_case_section(candidates: list[CaseCandidate], reason: str | None = No
         "candidate_count": len(candidates),
         "authorization_required": True,
     }
+    if library_status:
+        payload["case_library_status"] = library_status
+    return payload
 
 
 def local_case_section(candidates: list[CaseCandidate], selected: int = 2) -> dict:

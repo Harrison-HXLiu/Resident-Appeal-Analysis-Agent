@@ -83,6 +83,13 @@ class Phase42Config:
     def section(self, key: str) -> dict[str, Any]:
         return dict(self.raw.get(key, {}))
 
+    def package_config(self, name: str) -> Path:
+        """Resolve a config file that ships with the repository, not with the data."""
+        override = os.getenv("RADS_GEOGRAPHY_OVERRIDES")
+        if name == "geography_overrides_v1.yaml" and override:
+            return Path(override).expanduser().resolve()
+        return (_REPO_DIR / "configs" / name).resolve()
+
 
 @lru_cache(maxsize=1)
 def get_config() -> Phase42Config:

@@ -34,6 +34,25 @@ from national_agent.phase42.report import render_html, render_markdown, validate
 from national_agent.phase42.taxonomy import Taxonomy  # noqa: E402
 
 
+def _load_case_library_status(cfg) -> dict | None:
+    import json as _json
+    from pathlib import Path as _Path
+
+    register = _Path(
+        cfg.output_path("evidence_dir").parent.parent / "gate_c3_cases" / "CASE_REVIEW_REGISTER.json"
+    )
+    if not register.exists():
+        return None
+    summary = _json.loads(register.read_text(encoding="utf-8"))["summary"]
+    return {
+        "total_candidates": summary["candidates_total"],
+        "display_approved": summary["display_approved"],
+        "pending_approval": summary["pending_approval"],
+        "case_unavailable": summary["case_unavailable"],
+        "review_register_status": "REGISTERED",
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--city-id", required=True)
@@ -83,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         cases = local_case_section(candidates)
     else:
-        cases = public_case_section([])
+        cases = public_case_section([], library_status=_load_case_library_status(cfg))
 
     pack = assemble_fact_pack(store, args.city_id, args.quarter, cases=cases)
     markdown = render_markdown(pack)

@@ -36,6 +36,13 @@ def _fmt_pp(value: Any) -> str:
     return f"{sign}{float(value):.2f}pp"
 
 
+def _fmt_ratio(value: Any) -> str:
+    """Render a 0..1 share as a percentage without implying a different unit."""
+    if value is None:
+        return "—"
+    return f"{float(value) * 100:.2f}%"
+
+
 def render_markdown(pack: dict) -> str:
     city = pack.get("city") or {}
     period = pack.get("period") or {}
@@ -57,6 +64,22 @@ def render_markdown(pack: dict) -> str:
         f"> 报告级别 `{level}` ｜ 降级项 `{', '.join(pack.get('degradations') or []) or '无'}` ｜ "
         f"报告ID `{pack.get('report_id')}`"
     )
+    sections = pack.get("sections_status") or {}
+    if sections:
+        lines.append(
+            "> 章节状态：画像 `{profile}` ｜ 十大问题 `{top_issues}` ｜ 本市特色 `{features}` ｜ "
+            "市民声音 `{cases}` ｜ 本季变化 `{changes}` ｜ 完整报告 `{full}`".format(
+                **sections, full="是" if pack.get("full_report_available") else "否"
+            )
+        )
+    acct = pack.get("identity_accounting") or {}
+    if acct:
+        lines.append(
+            f"> 身份量 `{acct.get('identity_count'):,}` ｜ 统计可用量 "
+            f"`{acct.get('statistical_record_count'):,}` ｜ 确认重复排除 "
+            f"`{acct.get('confirmed_duplicate_count'):,}` ｜ 主题成功分类 "
+            f"`{acct.get('topic_classified_count'):,}` ｜ 重复政策 `{acct.get('duplicate_policy_version')}`"
+        )
     lines.append("")
 
     # 一、城市画像
@@ -84,8 +107,17 @@ def render_markdown(pack: dict) -> str:
             f"| {dept_value}（{dept_note}） |"
         )
         lines.append("")
-        if coverage and not coverage.get("complete"):
-            lines.append(f"> 覆盖提示：{coverage.get('note')}")
+        if coverage:
+            lines.append(
+                "> 覆盖字段：观测天数比例 "
+                f"`{coverage.get('observed_days_ratio')}`（{coverage.get('observed_days')}/"
+                f"{coverage.get('quarter_days')} 天）；观测日期跨度 "
+                f"`{(coverage.get('observed_date_span') or {}).get('start')}` 至 "
+                f"`{(coverage.get('observed_date_span') or {}).get('end')}`；"
+                f"采集覆盖率 `{coverage.get('acquisition_coverage')}`；"
+                f"季度完整度 `{coverage.get('quarter_completeness')}`。"
+            )
+            lines.append(f"> {coverage.get('note')}")
             lines.append("")
         dept = pack["part1_profile"]["department"]
         if dept.get("status") == "AVAILABLE":
@@ -153,38 +185,97 @@ def render_markdown(pack: dict) -> str:
     lines.append("## 三、本市特色")
     lines.append("")
     feat = pack.get("part3_features") or {}
-    ref = feat.get("reference") or {}
+    policy = feat.get("policy") or {}
     lines.append(
-        f"参考集合：{ref.get('reference_city_names')}（同一季度，等权平均，"
-        f"目标城市{'包含' if ref.get('primary_includes_target') else '不包含'}在参考集合内）。"
+        f"参考政策 `{policy.get('policy_id')}` v{policy.get('version')}："
+        f"加权方式 `{policy.get('weighting')}`，季度对齐 `{policy.get('quarter_alignment')}`，"
+        f"观测窗口政策 `{policy.get('observation_window_policy')}`。"
     )
-    lines.append(f"该口径假设状态：`{ref.get('assumption_status')}`（甲方 PDF 未明确计算方式）。")
+    lines.append(
+        f"参考城市下限：样本量 {policy.get('minimum_sample_size')}、"
+        f"主题覆盖 {policy.get('minimum_topic_coverage')}、"
+        f"议题支持 {policy.get('minimum_issue_support')}、"
+        f"观测天数覆盖 {policy.get('minimum_day_coverage')}。"
+    )
+    lines.append(
+        f"该口径假设状态：`{policy.get('approval_status')}`"
+        "（甲方 PDF 未明确计算方式，**不得**表述为甲方已批准）。"
+    )
     lines.append("")
     if feat.get("status") == "AVAILABLE":
-        lines.append("| 二级议题 | 本市占比 | 参考均值 | 差异 | 参考城市数 | 留一法差异 |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        primary_id = feat.get("primary_statistic_id")
+        lines.append(f"主统计：`{primary_id}`；A/B/C 三个统计分别返回，**不得混用**。")
+        lines.append("")
+        lines.append("| 二级议题 | 本市占比 | 参考均值 | 差异 | 参考城市数 | 可比性 | 低支持 |")
+        lines.append("| --- | --- | --- | --- | --- | --- | --- |")
         for item in feat["items"]:
+            primary = item["statistics"][primary_id]
             lines.append(
-                f"| {item['l2_name']}（{item['l2_id']}） | {_fmt_pct(item['city_share_pct'])} | "
-                f"{_fmt_pct(item['reference_mean_pct'])} | {_fmt_pp(item['diff_pp'])} | "
-                f"{item['reference_city_count']} | {_fmt_pp(item['leave_one_out_diff_pp'])} |"
+                f"| {item['l2_name']}（{item['l2_id']}） | {_fmt_ratio(primary['city_share'])} | "
+                f"{_fmt_ratio(primary['reference_share'])} | {_fmt_pp(primary['delta_pp'])} | "
+                f"{primary['reference_city_count']} | {primary['comparability_status']} | "
+                f"{'是' if (primary.get('sample_support') or {}).get('low_support') else '否'} |"
             )
         lines.append("")
-        used = ref.get("used") or []
-        lines.append(
-            "实际纳入参考城市："
-            + "、".join(f"{u['city_name']}（{_fmt_int(u['topic_ok_rows'])} 条）" for u in used)
-        )
-        excluded = ref.get("excluded") or []
-        if excluded:
+        lines.append("### 三种参考统计（分别返回）")
+        lines.append("")
+        lines.append("| 议题 | 统计 | 参考均值 | 差异 | 参考城市数 | 可比性 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for item in feat["items"]:
+            for stat_id, payload in item["statistics"].items():
+                lines.append(
+                    f"| {item['l2_name']} | `{stat_id}` | {_fmt_ratio(payload['reference_share'])} | "
+                    f"{_fmt_pp(payload['delta_pp'])} | {payload['reference_city_count']} | "
+                    f"{payload['comparability_status']} |"
+                )
+        lines.append("")
+        for stat_id, cohort in (feat.get("reference_cohorts") or {}).items():
+            lines.append(
+                f"**{cohort['label']}**（`{stat_id}`，角色 `{cohort['role']}`）："
+                f"计划 {cohort.get('planned_city_count')} 城，实际参与 "
+                f"{cohort.get('actual_city_count')} 城，参考质量状态 "
+                f"`{cohort.get('reference_quality_status')}`，有效权重 "
+                f"`{cohort.get('effective_weighting')}`。"
+            )
+            if not cohort.get("is_full_cohort"):
+                lines.append(
+                    "- **注意**：本结果不是完整计划集合均值，不得描述为完整五城均值。"
+                )
+            used = cohort.get("used") or []
+            if used:
+                lines.append(
+                    "- 实际纳入："
+                    + "、".join(
+                        f"{u['city_name']}（{_fmt_int(u['topic_ok_rows'])} 条，"
+                        f"观测天数比例 {u['observed_days_ratio']}，"
+                        f"采集覆盖 {u['acquisition_coverage']}）"
+                        for u in used
+                    )
+                )
+            else:
+                lines.append("- 实际纳入：无")
+            for e in cohort.get("excluded_sample") or []:
+                lines.append(f"- 排除 {e.get('city_id')}：{e.get('reason')}")
+            if cohort.get("excluded_count", 0) > len(cohort.get("excluded_sample") or []):
+                lines.append(
+                    f"- 另有 {cohort['excluded_count'] - len(cohort.get('excluded_sample') or [])} "
+                    f"个城市被排除，原因分布：{json.dumps(cohort.get('excluded_reason_counts'), ensure_ascii=False)}"
+                )
             lines.append("")
-            lines.append("排除的参考城市：")
-            for e in excluded:
-                lines.append(f"- {e['city_name']}：{e['reason']}")
+        for item in feat["items"]:
+            if item.get("national_pooled_share") is not None:
+                lines.append(
+                    f"- {item['l2_name']} 全国合并留言比例："
+                    f"{_fmt_ratio(item['national_pooled_share'])}"
+                    "（独立指标，**不得**冒充五城均值）"
+                )
         lines.append("")
         lines.append(f"图表：{json.dumps(feat['chart'], ensure_ascii=False)}")
     else:
         lines.append(f"不生成特色议题：{feat.get('reason')}")
+        for stat_id, cohort in (feat.get("reference_cohorts") or {}).items():
+            for e in cohort.get("excluded") or []:
+                lines.append(f"- `{stat_id}` 排除 {e.get('city_id')}：{e.get('reason')}")
     lines.append("")
 
     # 四、典型市民声音
@@ -203,6 +294,27 @@ def render_markdown(pack: dict) -> str:
             lines.append(f"- {case.get('summary_kind')}：{case['anonymized_summary']}")
             lines.append(f"- 议题：{case['l2_id']}　提交日期：{case.get('post_date') or '—'}")
             lines.append("")
+    elif cases.get("status") == "AGGREGATE_ONLY":
+        lines.append(
+            "本节以**议题级聚合描述**提供真实可追溯内容。"
+            "以下内容由本期真实统计归纳，**不是具体居民案例，也不是居民原话**。"
+        )
+        lines.append("")
+        for idx, desc in enumerate(cases.get("aggregate_descriptions") or [], start=1):
+            lines.append(f"**议题摘要 {idx}**（{desc['topic_name']}，`{desc['topic_id']}`）")
+            lines.append("")
+            lines.append(f"> {desc['text']}")
+            lines.append("")
+            lines.append(f"- 来源说明：{desc['source_description']}")
+            lines.append("")
+        lines.append(f"- {cases.get('reason_for_no_quotes')}")
+        status = cases.get("case_library_status") or {}
+        if status:
+            lines.append(
+                f"- 真实候选案例库：共 {status.get('total_candidates')} 条，"
+                f"已授权展示 {status.get('display_approved')} 条，"
+                f"待审 {status.get('pending_approval')} 条，不可用 {status.get('case_unavailable')} 条。"
+            )
     else:
         lines.append(f"案例不可用：{cases.get('reason')}")
     lines.append("")
@@ -311,6 +423,44 @@ def _svg_hbar(rows: list[tuple[str, float]], max_value: float, unit: str = "%") 
     return "".join(parts)
 
 
+def _svg_hbar_with_reference(rows: list[tuple[str, float, float]]) -> str:
+    """Horizontal bars for the city share with a dashed reference marker."""
+    if not rows:
+        return ""
+    width = 640
+    label_width = 210
+    bar_area = width - label_width - 70
+    row_h = 30
+    height = row_h * len(rows) + 20
+    max_value = max(max(city, ref) for _, city, ref in rows) or 1.0
+    scale = bar_area / max_value
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img">'
+    ]
+    for i, (label, city, ref) in enumerate(rows):
+        y = 10 + i * row_h
+        bar = max(city * scale, 0)
+        marker = max(ref * scale, 0)
+        parts.append(
+            f'<text x="0" y="{y + 16}" font-size="12" fill="#222">{html.escape(label)}</text>'
+        )
+        parts.append(
+            f'<rect x="{label_width}" y="{y + 4}" width="{bar:.1f}" height="14" fill="#2f7d32" />'
+        )
+        parts.append(
+            f'<line x1="{label_width + marker:.1f}" y1="{y}" '
+            f'x2="{label_width + marker:.1f}" y2="{y + 22}" stroke="#c62828" '
+            'stroke-width="2" stroke-dasharray="4 3" />'
+        )
+        parts.append(
+            f'<text x="{label_width + bar + 6:.1f}" y="{y + 16}" font-size="12" fill="#222">'
+            f"{city:.2f}% / {ref:.2f}%</text>"
+        )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
 def render_html(pack: dict) -> str:
     city = pack.get("city") or {}
     period = pack.get("period") or {}
@@ -377,25 +527,74 @@ def render_html(pack: dict) -> str:
         body.append("<p>该城市季度没有可用于排名的二级议题。</p>")
 
     feat = pack.get("part3_features") or {}
+    policy = feat.get("policy") or {}
     body.append("<h2>三、本市特色</h2>")
-    if feat.get("status") == "AVAILABLE":
-        body.append(
-            _svg_hbar(
-                [(i["l2_name"], i["city_share_pct"]) for i in feat["items"]],
-                max(max(i["city_share_pct"], i["reference_mean_pct"]) for i in feat["items"]),
-            )
+    body.append(
+        "<p class=\"meta\">参考政策 <code>{}</code> v{} ｜ 假设状态 <code>{}</code>"
+        "（甲方 PDF 未明确计算方式，不得表述为甲方已批准）</p>".format(
+            html.escape(str(policy.get("policy_id"))),
+            html.escape(str(policy.get("version"))),
+            html.escape(str(policy.get("approval_status"))),
         )
-        body.append("<table><thead><tr><th>议题</th><th>本市占比</th><th>参考均值</th><th>差异</th></tr></thead><tbody>")
+    )
+    if feat.get("status") == "AVAILABLE":
+        primary_id = feat.get("primary_statistic_id")
+        bars = []
         for item in feat["items"]:
-            body.append(
-                "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
-                    html.escape(item["l2_name"]),
-                    _fmt_pct(item["city_share_pct"]),
-                    _fmt_pct(item["reference_mean_pct"]),
-                    _fmt_pp(item["diff_pp"]),
+            primary = item["statistics"][primary_id]
+            bars.append(
+                (
+                    item["l2_name"],
+                    (primary["city_share"] or 0.0) * 100,
+                    (primary["reference_share"] or 0.0) * 100,
                 )
             )
+        body.append(
+            _svg_hbar_with_reference(bars)
+        )
+        body.append(
+            "<table><thead><tr><th>议题</th><th>统计</th><th>本市占比</th>"
+            "<th>参考均值</th><th>差异</th><th>参考城市数</th><th>可比性</th></tr></thead><tbody>"
+        )
+        for item in feat["items"]:
+            for stat_id, payload in item["statistics"].items():
+                body.append(
+                    "<tr><td>{}</td><td><code>{}</code></td><td>{}</td><td>{}</td>"
+                    "<td>{}</td><td>{}</td><td>{}</td></tr>".format(
+                        html.escape(item["l2_name"]),
+                        html.escape(stat_id),
+                        _fmt_ratio(payload["city_share"]),
+                        _fmt_ratio(payload["reference_share"]),
+                        _fmt_pp(payload["delta_pp"]),
+                        payload["reference_city_count"],
+                        html.escape(str(payload["comparability_status"])),
+                    )
+                )
         body.append("</tbody></table>")
+        for stat_id, cohort in (feat.get("reference_cohorts") or {}).items():
+            used = cohort.get("used") or []
+            body.append(
+                "<p class=\"meta\"><code>{}</code> {}：计划 {} 城，实际 {} 城，"
+                "参考质量 <code>{}</code>，有效权重 <code>{}</code>{}</p>".format(
+                    html.escape(stat_id),
+                    html.escape(cohort["label"]),
+                    cohort.get("planned_city_count"),
+                    cohort.get("actual_city_count"),
+                    html.escape(str(cohort.get("reference_quality_status"))),
+                    html.escape(str(cohort.get("effective_weighting"))),
+                    "；排除 " + "；".join(
+                        f"{e.get('city_id')}（{e.get('reason')}）"
+                        for e in cohort.get("excluded_sample") or []
+                    )
+                    + (
+                        f"；另有 {cohort['excluded_count'] - len(cohort.get('excluded_sample') or [])} 个"
+                        if cohort.get("excluded_count", 0) > len(cohort.get("excluded_sample") or [])
+                        else ""
+                    )
+                    if cohort.get("excluded_count")
+                    else "",
+                )
+            )
     else:
         body.append(f"<p>不生成特色议题：{html.escape(str(feat.get('reason')))}</p>")
 
@@ -409,6 +608,17 @@ def render_html(pack: dict) -> str:
                 "<blockquote>{}</blockquote><p>{}</p>".format(
                     html.escape(case["desensitized_excerpt"]),
                     html.escape(case["anonymized_summary"]),
+                )
+            )
+    elif cases.get("status") == "AGGREGATE_ONLY":
+        body.append(
+            "<p class=\"meta\">本节为议题级聚合描述：由本期真实统计归纳，"
+            "<strong>不是具体居民案例，也不是居民原话</strong>。</p>"
+        )
+        for desc in cases.get("aggregate_descriptions") or []:
+            body.append(
+                "<blockquote>{}</blockquote><p class=\"meta\">{}</p>".format(
+                    html.escape(desc["text"]), html.escape(desc["source_description"])
                 )
             )
     else:

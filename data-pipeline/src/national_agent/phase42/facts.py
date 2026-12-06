@@ -464,6 +464,17 @@ def build_facts_v3(cfg: Phase42Config, log=print) -> dict:
     iv_all = np.concatenate(counters.interval_values) if counters.interval_values else np.array([])
     iv_pos = np.concatenate(counters.interval_positive_values) if counters.interval_positive_values else np.array([])
 
+    overrides_path = cfg.package_config("geography_overrides_v1.yaml")
+    override_result = None
+    if overrides_path.exists():
+        from .overrides import apply_overrides
+
+        log("[facts] applying geography overrides and duplicate marking ...")
+        override_result = apply_overrides(cfg, out_path, overrides_path)
+        log(f"[facts] overrides applied: {json.dumps(override_result, ensure_ascii=False)}")
+    else:
+        log(f"[facts] no geography override file at {overrides_path}; skipping")
+
     def _stats(values: np.ndarray) -> dict:
         if values.size == 0:
             return {"n": 0}
@@ -521,6 +532,7 @@ def build_facts_v3(cfg: Phase42Config, log=print) -> dict:
         "reply_interval_days_positive_only_stats": _stats(iv_pos),
         "overlay_vs_facts_city_code_mismatch_rows": counters.overlay_city_mismatch,
         "overlay_vs_facts_city_code_mismatch_examples": counters.overlay_city_mismatch_examples,
+        "geography_overrides": override_result,
     }
 
     manifest_path = cfg.output_path("facts_manifest")

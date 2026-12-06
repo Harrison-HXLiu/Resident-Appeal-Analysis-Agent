@@ -206,6 +206,9 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
                 "ctype_classification_version": cfg.raw["release"]["ctype_classification_version"],
                 "privacy_version": cfg.raw["release"]["privacy_version"],
                 "date_cutoff": cfg.date_cutoff,
+                "approval_status": cfg.raw["release"]["approval_status"],
+                "manual_validation": cfg.raw["release"]["manual_validation"],
+                "duplicate_policy_version": "statistical-duplicate-policy-v1/1.0.0",
                 "api_version": API_VERSION,
                 "schema_version": SCHEMA_VERSION,
             },
@@ -488,6 +491,10 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
                 "non_conclusive_ctype": cfg.section("quality").get("non_conclusive_ctype"),
             },
         )
+
+    from .api_ext import register as _register_ext
+
+    _register_ext(app, service, check_release)
 
     @app.post("/api/v1/tasks/report-export")
     def create_export_task(
