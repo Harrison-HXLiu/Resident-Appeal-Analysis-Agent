@@ -39,7 +39,7 @@ export const chartColors = {
   up: '#287a60',
   down: '#b74b4b',
   axis: '#cbd5e1',
-  label: '#64748b',
+  label: '#5f6b77',
   ink: '#172b3a',
 }
 

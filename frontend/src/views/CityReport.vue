@@ -4,11 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { AbortedError } from '../api/http'
 import AsyncBlock from '../components/AsyncBlock.vue'
-import BarList from '../components/BarList.vue'
 import ChangeCards from '../components/ChangeCards.vue'
 import FeatureDiff from '../components/FeatureDiff.vue'
+import IssueBarChart from '../components/IssueBarChart.vue'
 import {
-  cityName, cityOf, ensureMeta, fmtInt, fmtPct, fmtPP, levelLabel, meta, quarterLabel,
+  cityOf, ensureMeta, fmtInt, fmtPct, fmtPP, levelLabel, meta, quarterLabel,
 } from '../state/meta'
 import type { CityQuarterRow, FactPack } from '../types'
 
@@ -22,7 +22,10 @@ const pack = ref<FactPack | null>(null)
 const quarters = ref<CityQuarterRow[]>([])
 const loading = ref(false)
 const error = ref('')
+const errorStatus = ref(0)
 const resolving = ref(false)
+const noQuarter = ref(false)
+const autoPicked = ref(false)
 
 let ac: AbortController | null = null
 
@@ -39,11 +42,26 @@ const sortedQuarters = computed(() => {
   return rows
 })
 
+const usableQuarters = computed(() => sortedQuarters.value.filter((r) => String(r.level ?? '') !== 'NO_DATA'))
+
+const yearOptions = computed(() => {
+  const ys = new Set<string>()
+  for (const q of usableQuarters.value) ys.add(String(q.quarter).slice(0, 4))
+  return [...ys].sort((a, b) => b.localeCompare(a))
+})
+
+const currentYear = computed(() => (/^\d{4}-Q[1-4]$/.test(quarterParam.value) ? quarterParam.value.slice(0, 4) : (yearOptions.value[0] ?? '')))
+
+const quarterOptions = computed(() =>
+  usableQuarters.value
+    .filter((r) => String(r.quarter).startsWith(currentYear.value + '-'))
+    .map((r) => ({ value: String(r.quarter), label: quarterLabel(String(r.quarter)) }))
+    .sort((a, b) => b.value.localeCompare(a.value))
+)
+
 function pickQuarter(): string | null {
-  const rows = sortedQuarters.value
-  if (!rows.length) return null
-  const usable = rows.find((r) => String(r.level ?? '') !== 'NO_DATA') ?? rows[0]
-  return String(usable.quarter)
+  const rows = usableQuarters.value
+  return rows.length ? String(rows[0].quarter) : null
 }
 
 async function resolveAndLoad() {
@@ -51,6 +69,9 @@ async function resolveAndLoad() {
   const abc = new AbortController()
   ac = abc
   error.value = ''
+  errorStatus.value = 0
+  noQuarter.value = false
+  autoPicked.value = false
   loading.value = true
   try {
     await ensureMeta()
@@ -63,8 +84,13 @@ async function resolveAndLoad() {
     let target = quarterParam.value
     if (!/^\d{4}-Q[1-4]$/.test(target)) {
       const picked = pickQuarter()
-      if (!picked) throw new Error('该城市暂无可生成报告的季度')
+      if (!picked) {
+        noQuarter.value = true
+        pack.value = null
+        return
+      }
       target = picked
+      autoPicked.value = true
       router.replace(`/report/${cityId.value}/${target}`)
       return
     }
@@ -75,8 +101,10 @@ async function resolveAndLoad() {
     if (e instanceof AbortedError) return
     if ((e as Error).name === 'AbortError') return
     pack.value = null
-    const msg = (e as { status?: number; message?: string }).message ?? String(e)
-    error.value = (e as { status?: number }).status === 404 ? '未找到该城市季度的报告数据' : msg || '报告加载失败'
+    const status = (e as { status?: number }).status ?? 0
+    errorStatus.value = status
+    const msg = (e as { message?: string }).message ?? String(e)
+    error.value = status === 404 ? '未找到该城市季度的报告数据' : msg || '报告加载失败'
   } finally {
     resolving.value = false
     if (!abc.signal.aborted) loading.value = false
@@ -86,19 +114,23 @@ async function resolveAndLoad() {
 watch([cityId, quarterParam], resolveAndLoad, { immediate: true })
 
 function switchQuarter(q: string) {
+  if (!q) return
   router.push(`/report/${cityId.value}/${q}`)
 }
-
+function onYearPick(ev: Event) {
+  const y = (ev.target as HTMLSelectElement).value
+  const q = usableQuarters.value.find((r) => String(r.quarter).startsWith(y + '-'))
+  if (q) switchQuarter(String(q.quarter))
+}
 function switchCity(id: string) {
   if (!id) return
   router.push(`/report/${id}/latest`)
 }
-
 function back() {
   router.push('/')
 }
 
-/* ---- section content helpers ---- */
+/* ---- section content ---- */
 
 const cards = computed(() => pack.value?.part1_profile?.cards ?? [])
 
@@ -108,20 +140,25 @@ const topIssues = computed(() => {
   return p
 })
 
-const issueItems = computed(() =>
-  (topIssues.value?.items ?? []).slice(0, 10).map((it) => ({
-    id: it.l2_id,
-    name: it.l2_name,
-    value: it.messages,
-    sharePct: it.share_pct,
-  }))
-)
+const issueItems = computed(() => (topIssues.value?.items ?? []).slice(0, 10))
+
+const issueLead = computed(() => {
+  const items = (topIssues.value?.items ?? []).slice(0, 3)
+  if (items.length < 3) return ''
+  return `本季最集中：${items.map((x) => x.l2_name).join('、')}`
+})
 
 const issueSummary = computed(() => {
-  const items = topIssues.value?.items ?? []
-  if (items.length < 3) return ''
-  const [a, b, c] = items
-  return `本期最集中的三类议题为「${a.l2_name}」（${a.share_pct.toFixed(2)}%）、「${b.l2_name}」（${b.share_pct.toFixed(2)}%）与「${c.l2_name}」（${c.share_pct.toFixed(2)}%），合计占已成功分类诉求的 ${(a.share_pct + b.share_pct + c.share_pct).toFixed(2)}%。`
+  const p = topIssues.value
+  if (!p) return ''
+  // Always derive the combined share from raw counts; summing already-rounded
+  // percentages can drift by 0.01pp (9.82+4.70+3.73=18.25 vs 132/723=18.26).
+  const items = p.items.slice(0, 3)
+  const denom = p.denominator ?? 0
+  if (!items.length || !denom) return p.summary_sentence ?? ''
+  const sum = items.reduce((s, x) => s + x.messages, 0)
+  const parts = items.map((x) => `${x.l2_name}（${((x.messages / denom) * 100).toFixed(2)}%）`).join('、')
+  return `本期诉求最集中于${parts}，前三项合计占已成功分类诉求的${((sum / denom) * 100).toFixed(2)}%。`
 })
 
 const featurePart = computed(() => pack.value?.part3_features ?? null)
@@ -140,13 +177,12 @@ const featureLines = computed(() =>
   featureItems.value.map((it) => {
     const s = it.statistics?.[featureStat.value]
     if (!s) return ''
-    const cmp = s.comparability_status && s.comparability_status !== 'comparable' ? `（不可比：${s.comparability_status}）` : ''
-    return `「${it.l2_name}」本市占比 ${(it.city_share * 100).toFixed(2)}%，参考均值 ${(s.reference_share * 100).toFixed(2)}%，差异 ${fmtPP(s.delta_pp)}${cmp}`
+    const cmp = s.comparability_status && s.comparability_status !== 'comparable' ? '（不可比：' + s.comparability_status + '）' : ''
+    return `「${it.l2_name}」本市 ${(it.city_share * 100).toFixed(2)}%，参考均值 ${(s.reference_share * 100).toFixed(2)}%，差异 ${fmtPP(s.delta_pp)}${cmp}`
   })
 )
 
 const casesPart = computed(() => pack.value?.part4_cases ?? null)
-
 const changesPart = computed(() => pack.value?.part5_changes ?? null)
 
 const periodCoverageText = computed(() => {
@@ -157,6 +193,31 @@ const periodCoverageText = computed(() => {
   const days = cov.observed_days ?? null
   const ratio = cov.observed_days_ratio
   return `观测 ${days ?? '—'} 天${ratio !== undefined ? `（${(ratio * 100).toFixed(1)}%）` : ''}`
+})
+
+const quarterComplete = computed(() => {
+  const cov = pack.value?.period?.coverage as { complete?: boolean; observed_days_ratio?: number } | undefined
+  if (!cov) return true
+  if (cov.complete === false) return false
+  if (cov.observed_days_ratio !== undefined && cov.observed_days_ratio < 0.6) return false
+  return true
+})
+
+const featureLowSupport = computed(() => {
+  const part = featurePart.value
+  if (!part || part.status !== 'AVAILABLE') return [] as string[]
+  return (part.items ?? [])
+    .filter((it) => {
+      const s = it.statistics?.[featureStat.value]
+      return s?.sample_support?.low_support
+    })
+    .map((it) => it.l2_name)
+})
+
+const cohortNames = computed(() => {
+  const used = featureCohort.value?.used ?? []
+  const names = used.map((u) => u.city_name).filter(Boolean)
+  return names.length ? names.join('、') : '见事实包'
 })
 
 /* ---- export ---- */
@@ -221,7 +282,7 @@ const DEGRADATION_LABELS: Record<string, string> = {
   FEATURE_UNAVAILABLE: '特色议题不可用（参考队列条件不足）',
   DEPARTMENT_UNAVAILABLE: '主要回复部门不可用',
   INSUFFICIENT_SAMPLE: '样本不足（仅描述性呈现）',
-  DESCRIPTIVE_ONLY: '描述性报告（无对比结论）',
+  DESCRIPTIVE_ONLY: '描述性报告（不做结论性推断）',
   NO_DATA: '该季度无可用数据',
 }
 function degradationLabel(code: string): string {
@@ -244,11 +305,12 @@ onBeforeUnmount(() => ac?.abort())
   <div class="report-page">
     <div class="report-toolbar no-print">
       <button class="btn ghost small" @click="back">← 返回全国地图</button>
-      <div class="row grow wrap" style="gap: 10px">
+      <div class="row grow wrap" style="gap: 8px">
+        <select class="select" :value="currentYear" @change="onYearPick" aria-label="切换年份" :disabled="!yearOptions.length">
+          <option v-for="y in yearOptions" :key="y" :value="y">{{ y }} 年</option>
+        </select>
         <select class="select" :value="quarterParam" @change="switchQuarter(($event.target as HTMLSelectElement).value)" aria-label="切换季度">
-          <option v-for="q in sortedQuarters" :key="q.quarter" :value="q.quarter">
-            {{ quarterLabel(String(q.quarter)) }}{{ q.level === 'NO_DATA' ? '（无数据）' : '' }}
-          </option>
+          <option v-for="q in quarterOptions" :key="q.value" :value="q.value">{{ q.label }}</option>
         </select>
         <input class="input" list="city-switch-list" placeholder="切换城市…" @change="onCityPick" aria-label="切换城市" style="width: 180px" />
         <datalist id="city-switch-list">
@@ -262,7 +324,7 @@ onBeforeUnmount(() => ac?.abort())
         <button class="btn small" :disabled="exportState.running" @click="runExport('html')">
           {{ exportState.running && exportState.format === 'html' ? '导出中…' : '导出 HTML' }}
         </button>
-        <button class="btn small" @click="printPage">打印 / PDF</button>
+        <button class="btn small primary" @click="printPage">打印 / 另存 PDF</button>
       </div>
     </div>
 
@@ -276,26 +338,44 @@ onBeforeUnmount(() => ac?.abort())
         <button class="btn small" @click="resolveAndLoad">重试</button>
       </template>
 
-      <article v-if="pack" class="brief">
-        <header class="brief-head report-section">
-          <div class="head-left">
-            <p class="kicker">{{ pack.city.province }} · {{ pack.city.region }}</p>
-            <h1>{{ title }}</h1>
-            <p class="period-line">
-              <span class="num">{{ pack.period.label }}</span>
-              <span class="chip" :class="level.cls">{{ level.text }}</span>
-              <span v-if="periodCoverageText" class="chip">{{ periodCoverageText }}</span>
-              <span v-if="!pack.full_report_available && pack.level !== 'COMPLETE'" class="chip warn">非完整报告</span>
-            </p>
+      <!-- no quarter state -->
+      <article v-if="noQuarter" class="brief empty-brief">
+        <header class="brief-head">
+          <div>
+            <p class="kicker">{{ cityInfo?.reporting_province ?? '' }}<template v-if="cityInfo?.reporting_region"> · {{ cityInfo.reporting_region }}</template></p>
+            <h1>{{ cityInfo?.reporting_city_name ?? cityId }} · 季度简报</h1>
           </div>
-          <dl class="head-meta">
-            <div><dt>数据版本</dt><dd class="tiny">{{ pack.binding.release_id }}</dd></div>
-            <div><dt>统计口径</dt><dd class="tiny">{{ pack.binding.statistics_version }}</dd></div>
-            <div><dt>报告编号</dt><dd class="tiny num">{{ (pack.report_id ?? '').slice(-12) }}</dd></div>
-          </dl>
+        </header>
+        <div class="empty-body">
+          <p class="empty-title">该城市暂无可生成简报的季度数据</p>
+          <p class="muted">
+            该城市记录缺少有效发帖日期，无法归属到任何自然季度，因此不生成季度简报，也不虚构季度归属。
+          </p>
+          <p class="muted small" v-if="cityInfo">
+            城市累计记录 {{ fmtInt(cityInfo.messages) }} 条（主题成功分类 {{ fmtInt(cityInfo.topic_ok_rows) }} 条），可在城市分析页查看。
+          </p>
+          <div class="row" style="gap: 10px; margin-top: 12px">
+            <router-link class="btn small" to="/cities">打开城市分析</router-link>
+            <button class="btn small ghost" @click="back">返回全国地图</button>
+          </div>
+        </div>
+      </article>
+
+      <article v-else-if="pack" class="brief">
+        <header class="brief-head report-section">
+          <p class="kicker">{{ pack.city.province }}<template v-if="pack.city.region"> · {{ pack.city.region }}</template></p>
+          <h1>{{ title }}</h1>
+          <p class="period-line">
+            <span class="period num">{{ pack.period.label }}</span>
+            <span class="chip" :class="level.cls">{{ level.text }}</span>
+            <span v-if="periodCoverageText" class="chip">{{ periodCoverageText }}</span>
+            <span v-if="!quarterComplete" class="chip warn">季度观测不完整</span>
+            <span v-if="autoPicked" class="chip info">自动选择最近有数据季度</span>
+            <span v-if="!pack.full_report_available && pack.level !== 'COMPLETE'" class="chip warn">非完整报告</span>
+          </p>
         </header>
 
-        <p v-if="pack.degradations?.length" class="note warn small report-section">
+        <p v-if="pack.degradations?.length" class="note warn small report-section degradation">
           降级说明：{{ pack.degradations.map(degradationLabel).join('；') }}。本简报按实际数据就绪等级呈现，不生成虚构内容。
         </p>
 
@@ -305,74 +385,77 @@ onBeforeUnmount(() => ac?.abort())
           <div class="portrait-cards">
             <article v-for="c in cards" :key="c.key" class="p-card">
               <p class="p-label">{{ c.label }}</p>
-              <p class="p-value num">
-                {{ typeof c.value === 'number' ? fmtInt(c.value) : c.value }}<span v-if="c.unit" class="p-unit">{{ c.unit }}</span>
+              <p class="p-value" :class="{ num: typeof c.value === 'number', text: typeof c.value !== 'number', dept: c.key === 'main_department' }">
+                <template v-if="c.value === null || c.value === undefined || c.value === ''">不可用</template>
+                <template v-else>{{ typeof c.value === 'number' ? fmtInt(c.value) : c.value }}<span v-if="c.unit" class="p-unit">{{ c.unit }}</span></template>
               </p>
               <p v-if="c.key === 'total_messages' && c.definition" class="p-sub tiny muted">{{ c.definition }}</p>
-              <p v-else-if="c.key === 'period'" class="p-sub tiny muted">观测 {{ c.observed ?? pack.period.observed_start + ' 至 ' + pack.period.observed_end }}</p>
+              <p v-else-if="c.key === 'period'" class="p-sub tiny muted">观测 {{ c.observed ?? (pack.period.observed_start + ' 至 ' + pack.period.observed_end) }}</p>
               <p v-else-if="c.key === 'main_department'" class="p-sub tiny muted">
-                {{ c.category_label ?? '' }}<template v-if="c.messages"> · {{ fmtInt(c.messages) }} 条（{{ fmtPct(c.share_pct) }}）</template>
+                <template v-if="c.value">
+                  {{ c.category_label ?? '' }}<template v-if="c.messages"> · {{ fmtInt(c.messages) }} 条（{{ fmtPct(c.share_pct) }}）</template>
+                </template>
+                <template v-else>该季度无可用回复部门记录</template>
               </p>
             </article>
             <article v-if="!cards.length" class="p-card">
               <p class="p-label">城市画像</p>
               <p class="p-value">不可用</p>
-              <p class="p-sub tiny muted">{{ pack.sections_status?.profile === 'unavailable' ? '该季度无可用记录' : '画像数据缺失' }}</p>
             </article>
           </div>
-          <p class="tiny muted mt6">画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为“主要回复部门”（回复部门口径，不代表实际承办部门）。</p>
+          <p class="tiny muted mt8">画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。</p>
         </section>
 
-        <!-- 2. 最关注十大问题 -->
+        <!-- 2. 最关注的十大问题 -->
         <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">02</span>最关注十大问题</h2>
+          <h2 class="sec-title"><span class="sec-no">02</span>最关注的十大问题</h2>
           <template v-if="topIssues && issueItems.length">
-            <div class="two-col">
-              <BarList :items="issueItems" />
-              <div class="side-facts">
-                <p class="summary-line">{{ issueSummary }}</p>
-                <dl class="mini-facts">
-                  <div><dt>占比分母</dt><dd class="num">{{ fmtInt(topIssues.denominator) }}</dd></div>
-                  <div><dt>分母口径</dt><dd class="tiny muted">{{ topIssues.denominator_definition ?? '主题分类成功记录' }}</dd></div>
-                </dl>
-                <p v-if="topIssues.warning" class="note warn small">{{ topIssues.warning }}</p>
-              </div>
-            </div>
+            <p v-if="issueLead" class="sec-lead">{{ issueLead }}</p>
+            <IssueBarChart :items="issueItems" :denominator="topIssues.denominator ?? 0" />
+            <p v-if="issueSummary" class="summary-line">{{ issueSummary }}</p>
+            <p v-if="topIssues.warning" class="note warn small">{{ topIssues.warning }}</p>
+            <p class="tiny muted mt6">
+              占比分母为本季度主题成功分类记录（{{ fmtInt(topIssues.denominator) }} 条）；横轴为占比，自 0 起始，十项共用同一尺度。
+              不足十项时展示实际有效议题（当前 {{ topIssues.items?.length ?? 0 }} 项）。
+            </p>
           </template>
           <p v-else class="note small">
             {{ topIssues?.warning ?? '该季度议题数据不可用或样本不足，未生成十大问题排名。' }}
           </p>
-          <p class="tiny muted mt6">议题占比分母与事实包一致，前端不重新归一化；不足十项时展示实际有效议题。</p>
         </section>
 
         <!-- 3. 本市特色 -->
         <section class="report-section">
           <h2 class="sec-title"><span class="sec-no">03</span>本市特色</h2>
           <template v-if="featurePart && featurePart.status === 'AVAILABLE' && featureItems.length">
-            <div class="cohort-strip">
-              <span class="chip" :class="featureCohort?.reference_quality_status === 'PARTIAL_COHORT' ? 'warn' : 'info'">
-                {{ featureCohort?.label ?? '参考均值' }}
-              </span>
-              <span class="tiny muted">
-                计划 {{ featureCohort?.planned_city_count ?? 5 }} 城 · 实际参与
-                {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城
-                <template v-if="featureCohort?.reference_quality_status === 'PARTIAL_COHORT'">（部分队列 PARTIAL_COHORT，未按完整五城均值呈现）</template>
-              </span>
-              <span class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
-            </div>
+            <p class="sec-lead">柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。</p>
             <FeatureDiff
               :items="featureItems"
               :statistic-id="featureStat"
-              :cohort-label="featureCohort?.label ?? '参考均值'"
+              :cohort-label="`参考均值（${featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? 0} 城等权）`"
               :cohort-count="featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? 0"
             />
             <ul class="feature-lines">
               <li v-for="(line, i) in featureLines" :key="i">{{ line }}</li>
             </ul>
+            <div class="cohort-strip">
+              <span class="chip" :class="featureCohort?.reference_quality_status === 'PARTIAL_COHORT' ? 'warn' : 'info'">
+                参考均值集合 · {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城等权（含本市）
+              </span>
+              <span class="tiny muted">
+                政策：固定五城等权 · 计划 {{ featureCohort?.planned_city_count ?? 5 }} 城 · 实际
+                {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城
+                <template v-if="featureCohort?.reference_quality_status === 'PARTIAL_COHORT'">（部分队列，未按完整五城呈现）</template>
+              </span>
+              <span class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
+            </div>
             <p class="tiny muted mt6">
-              差异 = 本市占比 − 参考均值；每个议题使用其自身参考均值（虚线）。参考集合
-              {{ (featureCohort?.reference_city_ids ?? []).length ? '：' + (featureCohort?.reference_city_ids ?? []).join(' / ') : '见事实包' }}；
-              仅当差值最显著且满足最小样本时展示，无可比条件时不强行输出结论。
+              差异 = 本市占比 − 参考均值（各议题使用自身参考均值）；参考城市：{{ cohortNames }}。
+              仅展示达到本市最小样本且差值显著为正的议题；参考集合中单城条数低于支持阈值时，参考均值仅作方向性参考。
+            </p>
+            <p v-if="featureLowSupport.length" class="note warn small mt6">
+              参考支持受限：{{ featureLowSupport.join('、') }} 在参考城市中条数低于最小支持阈值（10 条/城），
+              对应虚线位置噪声较大，请勿据此作强结论。
             </p>
           </template>
           <p v-else class="note small">
@@ -390,23 +473,20 @@ onBeforeUnmount(() => ac?.abort())
             </blockquote>
           </template>
           <template v-else-if="casesPart && casesPart.aggregate_descriptions && casesPart.aggregate_descriptions.length">
-            <div class="aggregate-tags">
-              <span class="chip info">聚合议题摘要</span>
-              <span class="tiny muted">基于真实统计的议题概述，<b>不是</b>居民原话；真实脱敏原声待逐条复核与展示授权。</span>
-            </div>
-            <article v-for="(d, i) in casesPart.aggregate_descriptions.slice(0, 2)" :key="i" class="aggregate-card">
+            <p class="sec-lead">本期未获展示授权的居民原声，以下为基于真实统计的议题摘要（非居民原话）。</p>
+            <article v-for="(d, i) in casesPart.aggregate_descriptions.slice(0, 3)" :key="i" class="aggregate-card">
               <header class="row" style="justify-content: space-between">
                 <strong>{{ d.topic_name }}</strong>
-                <span class="chip tiny">{{ d.review_status ?? 'AGGREGATE_STAT_ONLY' }}</span>
+                <span class="chip tiny">统计摘要</span>
               </header>
               <p class="agg-text">{{ d.text }}</p>
               <p class="tiny muted">{{ d.source_description ?? '议题级聚合描述，不含任何具体居民信息。' }}</p>
             </article>
-            <p class="note small mt6">{{ casesPart.reason }}</p>
           </template>
           <p v-else class="note small">{{ casesPart?.reason ?? '该季度未提供案例内容。' }}</p>
           <p class="tiny muted mt6">
-            当前状态：{{ casesPart?.status ?? '—' }}；受控案例候选 {{ casesPart?.candidate_count ?? 0 }} 条，获准展示 {{ casesPart?.cases?.length ?? 0 }} 条。
+            受控案例候选 {{ casesPart?.candidate_count ?? 0 }} 条，获准展示 {{ casesPart?.cases?.length ?? 0 }} 条；
+            直接引用居民原话需逐条复核与展示授权，本轮未获得。
           </p>
         </section>
 
@@ -414,10 +494,13 @@ onBeforeUnmount(() => ac?.abort())
         <section class="report-section">
           <h2 class="sec-title"><span class="sec-no">05</span>本季变化</h2>
           <template v-if="changesPart && changesPart.status === 'AVAILABLE' && changesPart.items.length">
+            <p class="sec-lead">较上季（{{ changesPart.previous_quarter_label ?? changesPart.previous_quarter }}）议题占比变动（百分点）。</p>
             <ChangeCards :items="changesPart.items" />
-            <p class="tiny muted mt6">
-              对比 {{ changesPart.previous_quarter_label ?? changesPart.previous_quarter }}；
-              {{ String(changesPart.comparability?.note ?? '占比变化仅代表议题结构变化，不代表治理成效。') }}
+            <p v-if="changesPart.comparability?.coverage_warning" class="note warn small mt8">
+              {{ String(changesPart.comparability.coverage_warning) }}
+            </p>
+            <p class="tiny muted mt8">
+              {{ String(changesPart.comparability?.note ?? '占比变化仅代表议题结构变化，不代表治理成效或问题严重程度。') }}
             </p>
           </template>
           <p v-else class="note small">
@@ -426,7 +509,7 @@ onBeforeUnmount(() => ac?.abort())
         </section>
 
         <footer class="brief-foot report-section">
-          <h3 class="tiny muted">研究限制</h3>
+          <h3 class="notes-title">研究说明与数据限制</h3>
           <ul class="limits">
             <li v-for="(l, i) in pack.limitations" :key="i">{{ l }}</li>
           </ul>
@@ -434,7 +517,8 @@ onBeforeUnmount(() => ac?.abort())
             数据绑定：{{ pack.binding.release_id }} · {{ pack.binding.statistics_version }} · {{ pack.binding.taxonomy_version }} ·
             模板 {{ pack.binding.template_version ?? '—' }} · 事实哈希 {{ (pack.facts_hash ?? '').slice(0, 12) }}…
           </p>
-          <p class="tiny muted">本简报为研究候选版本（{{ pack.data_status ?? 'candidate_pending_approval' }}），人工验证状态 PENDING_MANUAL_VALIDATION，不构成官方结论。</p>
+          <p class="tiny muted">本简报为研究候选版本（{{ pack.data_status ?? 'candidate_pending_approval' }}），人工质量验证尚未完成（原始状态码 PENDING_MANUAL_VALIDATION），不构成官方结论。</p>
+          <p class="print-foot tiny muted">全国居民诉求研究平台 · 研究候选版本 · 数据版本 {{ pack.binding.release_id }}</p>
         </footer>
       </article>
     </AsyncBlock>
@@ -444,8 +528,9 @@ onBeforeUnmount(() => ac?.abort())
 <style scoped>
 .report-toolbar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 10px 12px; background: var(--c-surface);
+  padding: 8px 12px; background: var(--c-surface);
   border: 1px solid var(--c-line); border-radius: var(--r-lg);
+  max-width: 1080px; margin: 0 auto;
 }
 .brief {
   margin-top: 14px;
@@ -453,71 +538,79 @@ onBeforeUnmount(() => ac?.abort())
   border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
-  padding: 28px 34px 30px;
+  padding: 34px 46px 32px;
   max-width: 1080px;
   margin-left: auto; margin-right: auto;
+  font-size: 15px;
+  line-height: 1.7;
 }
-.brief-head {
-  display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap;
-  border-bottom: 2px solid var(--c-primary);
-  padding-bottom: 14px;
-}
-.kicker { font-size: var(--text-xs); letter-spacing: .08em; color: var(--c-muted); }
-.brief-head h1 { font-size: 26px; letter-spacing: .01em; margin-top: 2px; }
-.period-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--text-sm); }
-.head-meta { display: flex; gap: 18px; margin: 0; align-items: flex-end; }
-.head-meta dt { font-size: var(--text-2xs); color: var(--c-faint); }
-.head-meta dd { margin: 2px 0 0; max-width: 220px; word-break: break-all; }
+.brief-head { padding-bottom: 12px; border-bottom: 2px solid var(--c-primary); }
+.kicker { font-size: var(--text-xs); letter-spacing: .12em; color: var(--c-muted); }
+.brief-head h1 { font-size: 28px; letter-spacing: .01em; margin-top: 4px; line-height: 1.35; }
+.period-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--text-sm); flex-wrap: wrap; }
+.period { font-weight: 600; color: var(--c-ink); }
+.degradation { margin-top: 12px; }
 
 .sec-title {
   display: flex; align-items: baseline; gap: 10px;
-  font-size: var(--text-lg); margin: 26px 0 12px;
-  padding-bottom: 6px; border-bottom: 1px solid var(--c-line);
+  font-size: 19px; margin: 30px 0 10px;
 }
-.sec-no { font-family: var(--font-num); color: var(--c-chart); font-size: var(--text-sm); }
+.sec-no { font-family: var(--font-num); color: var(--c-chart); font-size: var(--text-sm); font-weight: 700; }
+.sec-lead { font-size: var(--text-sm); color: var(--c-muted); margin-bottom: 8px; }
 
 .portrait-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.p-card { border: 1px solid var(--c-line); border-radius: var(--r-md); padding: 14px 16px; background: var(--c-surface-soft); }
+.p-card { border-radius: var(--r-md); padding: 14px 18px; background: #f7f6f2; }
 .p-label { font-size: var(--text-xs); color: var(--c-muted); }
-.p-value { font-size: 28px; font-weight: 600; margin-top: 4px; letter-spacing: -0.01em; }
+.p-value { font-size: 26px; font-weight: 600; margin-top: 6px; letter-spacing: -0.01em; line-height: 1.3; }
+.p-value.text { font-size: 22px; }
+.p-value.dept { font-size: 19px; line-height: 1.45; }
 .p-unit { font-size: var(--text-sm); font-weight: 400; color: var(--c-muted); margin-left: 4px; }
 .p-sub { margin-top: 4px; }
 
-.two-col { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; }
-.side-facts { display: flex; flex-direction: column; gap: 12px; }
-.summary-line { font-size: var(--text-sm); line-height: 1.75; color: var(--c-ink); background: var(--c-info-bg); border-left: 3px solid var(--c-chart); padding: 10px 12px; border-radius: var(--r-md); }
-.mini-facts { display: flex; gap: 26px; margin: 0; }
-.mini-facts dt { font-size: var(--text-2xs); color: var(--c-faint); }
-.mini-facts dd { margin: 2px 0 0; }
+.summary-line {
+  font-size: var(--text-sm); line-height: 1.75; color: var(--c-ink);
+  background: #f2f6fb; border-left: 3px solid var(--c-chart);
+  padding: 10px 12px; border-radius: var(--r-md); margin-top: 10px;
+}
 
-.cohort-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .feature-lines { margin: 8px 0 0; padding-left: 18px; font-size: var(--text-sm); color: var(--c-ink); }
 .feature-lines li { margin: 3px 0; }
+.cohort-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
-.voice-quote { margin: 0 0 12px; padding: 12px 16px; border-left: 3px solid var(--c-chart); background: var(--c-surface-soft); border-radius: var(--r-md); }
-.aggregate-tags { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.aggregate-card { border: 1px dashed var(--c-line-strong); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 10px; }
-.agg-text { font-size: var(--text-sm); line-height: 1.8; margin: 6px 0; }
+.voice-quote { margin: 0 0 12px; padding: 12px 16px; border-left: 3px solid var(--c-chart); background: #f7f6f2; border-radius: var(--r-md); }
+.aggregate-card { border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 10px; background: #f7f6f2; border-left: 3px solid #d3cec3; }
+.aggregate-card strong { font-size: var(--text-sm); }
+.agg-text { font-size: var(--text-sm); line-height: 1.8; margin: 6px 0; color: var(--c-ink); }
 
-.brief-foot { margin-top: 28px; border-top: 1px solid var(--c-line); padding-top: 14px; }
+.brief-foot { margin-top: 30px; border-top: 1px solid var(--c-line); padding-top: 12px; }
+.notes-title { font-size: var(--text-sm); color: var(--c-ink); margin-bottom: 6px; }
 .limits { margin: 8px 0 10px; padding-left: 18px; font-size: var(--text-xs); color: var(--c-muted); }
-.limits li { margin: 2px 0; }
+.limits li { margin: 2px 0; line-height: 1.7; }
 .mt6 { margin-top: 6px; }
+.mt8 { margin-top: 8px; }
+.empty-brief { min-height: 320px; }
+.empty-title { font-size: 19px; font-weight: 600; margin: 18px 0 8px; }
+.empty-body { padding-top: 8px; }
+.print-foot { display: none; }
 
 @media (max-width: 980px) {
   .brief { padding: 18px 16px; }
   .portrait-cards { grid-template-columns: 1fr; }
-  .two-col { grid-template-columns: 1fr; }
-  .head-meta { flex-wrap: wrap; }
+  .brief-head h1 { font-size: 22px; }
 }
 
 @media print {
-  .brief { border: 0; box-shadow: none; padding: 0; max-width: none; margin: 0; }
-  .sec-title { break-after: avoid; }
-  .p-card, .aggregate-card, .change-grid > * { break-inside: avoid; }
-  .brief-head { display: block; }
-  .head-meta { margin-top: 8px; gap: 22px; }
-  .head-meta dd { max-width: none; }
+  .report-toolbar { display: none; }
+  .brief { border: 0; box-shadow: none; padding: 0; max-width: none; margin: 0; font-size: 10.5pt; line-height: 1.6; }
+  .sec-title { break-after: avoid; font-size: 14pt; margin-top: 18pt; }
+  .brief-head { display: block; border-bottom: 1.5pt solid #1d3b52; }
   .brief-head h1 { font-size: 20pt; }
+  .portrait-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :deep(.change-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .p-card, .aggregate-card, .change-grid > *, .voice-quote { break-inside: avoid; }
+  .notes-title { color: #22313d; }
+  .print-foot { display: block; margin-top: 8pt; }
+  .summary-line { background: #f2f6fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .p-card, .aggregate-card { background: #f7f6f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>

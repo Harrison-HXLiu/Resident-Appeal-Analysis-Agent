@@ -6,17 +6,23 @@ import AsyncBlock from './AsyncBlock.vue'
 import BarList from './BarList.vue'
 import KpiStrip from './KpiStrip.vue'
 import { AbortedError } from '../api/http'
-import { chartColors, disposeOnUnmount, echarts, ensureChinaMap, ensureProvinceMap, tooltipBase } from '../charts/echarts'
+import { disposeOnUnmount, echarts, ensureChinaMap, ensureProvinceMap, tooltipBase } from '../charts/echarts'
 import { ensureMeta, fmtInt, fmtShare, l2Name, meta, quarterLabel } from '../state/meta'
-import type { MapAggregate, MapRow, NationalPayload } from '../types'
+import type { CityTopicRow, MapRow, NationalPayload } from '../types'
 
 const router = useRouter()
 const route = useRoute()
 
 const MUNICIPALITIES = new Set(['110000', '120000', '310000', '500000'])
 
+function initQuarter(): string {
+  const q = String(route.query.q ?? '')
+  return /^\d{4}-Q[1-4]$/.test(q) ? q : 'ALL'
+}
+
 const state = reactive({
-  quarter: (route.query.q as string) || 'ALL',
+  year: /^\d{4}$/.test(String(route.query.y ?? '')) ? String(route.query.y) : initQuarter() !== 'ALL' ? initQuarter().slice(0, 4) : '',
+  quarter: initQuarter(),
   l1: (route.query.l1 as string) || '',
   ctype: (route.query.ctype as string) || '',
   provAdcode: (route.query.prov as string) || '',
@@ -31,24 +37,42 @@ const provRows = ref<{ province: string; messages: number }[]>([])
 const national = ref<NationalPayload | null>(null)
 const loading = ref(false)
 const error = ref('')
-const hoverTip = reactive<{ cityId: string; lines: string[] }>({ cityId: '', lines: [] })
+const scopeDenom = ref<number | null>(null)
 
 const mapEl = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
 let currentAc: AbortController | null = null
 let ro: ResizeObserver | null = null
 
-const quarterGroups = computed(() => {
-  const byYear = new Map<string, string[]>()
-  for (const q of meta.quarters) {
-    const y = q.slice(0, 4)
-    if (!byYear.has(y)) byYear.set(y, [])
-    byYear.get(y)!.push(q)
-  }
-  return [...byYear.entries()]
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .slice(0, 12)
-    .map(([year, qs]) => ({ year, quarters: qs.slice().reverse() }))
+/* ---- year / quarter selectors ---- */
+
+const yearOptions = computed(() => {
+  const ys = new Set<string>()
+  for (const q of meta.quarters) ys.add(q.slice(0, 4))
+  return [...ys].sort((a, b) => b.localeCompare(a))
+})
+
+const quarterOptions = computed(() => {
+  if (!state.year) return []
+  return meta.quarters
+    .filter((q) => q.startsWith(state.year + '-'))
+    .map((q) => ({ value: q, label: quarterLabel(q) }))
+    .sort((a, b) => b.value.localeCompare(a.value))
+})
+
+function onYearChange() {
+  if (!state.year) state.quarter = 'ALL'
+  else state.quarter = 'ALL'
+  syncQuery()
+}
+function onQuarterChange() {
+  if (state.quarter !== 'ALL') state.year = state.quarter.slice(0, 4)
+  syncQuery()
+}
+const scopeLabel = computed(() => {
+  if (state.quarter !== 'ALL') return quarterLabel(state.quarter)
+  if (state.year) return `${state.year}年（全年）`
+  return '全部季度累计'
 })
 
 /* ---- scope helpers ---- */
@@ -64,7 +88,6 @@ function normName(s: string): string {
 }
 
 const provinceFeatureIndex = computed(() => {
-  // feature display name (as in geojson) keyed by normalized name
   const idx = new Map<string, string>()
   for (const name of Object.values(provincesMeta.value)) idx.set(normName(name), name)
   return idx
@@ -83,26 +106,40 @@ const drilledProvinceName = computed(() =>
 const scopeTotal = computed(() => cityRows.value.reduce((s, r) => s + (r.messages || 0), 0))
 
 const rankingRows = computed(() =>
-  [...cityRows.value].sort((a, b) => b.messages - a.messages).slice(0, 15)
+  [...cityRows.value].sort((a, b) => b.messages - a.messages).slice(0, 12)
 )
 
-/* ---- tooltip hover data (city TOP3) ---- */
+/* ---- tooltip hover data (city TOP3 topics, bound to scope) ---- */
 
 const topicCache = new Map<string, string[]>()
 const pendingTopics = new Set<string>()
 let lastHoverCity = ''
 
-function cacheKey(cityId: string): string {
-  return `${cityId}|${state.quarter === 'ALL' ? '' : state.quarter}`
+function topicKey(cityId: string): string {
+  return state.quarter !== 'ALL' ? `${cityId}|${state.quarter}` : state.year ? `${cityId}|Y${state.year}` : `${cityId}|ALL`
+}
+
+async function fetchTopics(cityId: string): Promise<CityTopicRow[]> {
+  if (state.quarter !== 'ALL') return (await api.cityTopics(cityId, state.quarter)).data ?? []
+  if (state.year) {
+    const qs = meta.quarters.filter((q) => q.startsWith(state.year + '-'))
+    const parts = await Promise.all(qs.map((q) => api.cityTopics(cityId, q).catch(() => null)))
+    const sum = new Map<string, number>()
+    for (const part of parts) {
+      for (const row of part?.data ?? []) sum.set(row.v3_topic_l2_id, (sum.get(row.v3_topic_l2_id) ?? 0) + (row.messages || 0))
+    }
+    return [...sum.entries()].map(([id, messages]) => ({ v3_topic_l2_id: id, messages }) as CityTopicRow)
+  }
+  return (await api.cityTopics(cityId, null)).data ?? []
 }
 
 async function loadTopicTip(cityId: string) {
-  const key = cacheKey(cityId)
+  const key = topicKey(cityId)
   if (topicCache.has(key) || pendingTopics.has(key)) return
   pendingTopics.add(key)
   try {
-    const r = await api.cityTopics(cityId, state.quarter === 'ALL' ? null : state.quarter)
-    const top = (r.data ?? [])
+    const rows = await fetchTopics(cityId)
+    const top = rows
       .slice()
       .sort((a, b) => (b.messages || 0) - (a.messages || 0))
       .slice(0, 3)
@@ -134,7 +171,7 @@ function roundNice(n: number): number {
   return nice * mag
 }
 
-const mapPalette = ['#b9cfe0', '#8fb2cb', '#5f8fb1', '#35678e', '#1c4666']
+const mapPalette = ['#c9d9e6', '#9fbcd2', '#6f96b4', '#3f6d92', '#1d3b52']
 
 interface LegendSeg { gte: number; lt: number | null; label: string; color: string }
 
@@ -161,11 +198,35 @@ function quantileSegments(values: number[]): LegendSeg[] {
 const legendSegs = ref<LegendSeg[]>([])
 
 function colorFor(value: number, segs: LegendSeg[]): string {
-  if (!value) return '#e6ebf0'
+  if (!value) return '#e9e6df'
   for (const s of segs) {
     if (value >= s.gte && (s.lt === null || value < s.lt)) return s.color
   }
   return mapPalette[4]
+}
+
+/* ---- canvas sizing (fixed, aspect-safe; ECharts centers the map) ---- */
+
+function applyCanvasHeight() {
+  chart?.resize()
+}
+
+/* ---- zoom controls ---- */
+
+function currentZoom(): number {
+  const opt = chart?.getOption() as { geo?: { zoom?: number }[] } | undefined
+  return Number(opt?.geo?.[0]?.zoom ?? 1)
+}
+
+function zoomBy(factor: number) {
+  if (!chart) return
+  const z = Math.min(8, Math.max(0.9, currentZoom() * factor))
+  chart.setOption({ geo: { zoom: z } })
+}
+
+function resetZoom() {
+  if (!chart) return
+  chart.setOption({ geo: { zoom: 1, center: null } })
 }
 
 function buildOption() {
@@ -184,7 +245,6 @@ function buildOption() {
     const byCity = new Map<string, number>()
     for (const r of cityRows.value) byCity.set(r.city_id, r.messages)
     for (const r of cityRows.value) featureVals.set(r.city_name, r.messages)
-    // fetch feature names from registered map via getMap
     const geo = echarts.getMap(regionName)
     const feats = (geo?.geoJSON as { features?: { properties?: { name?: string; adcode?: string } }[] })?.features ?? []
     for (const f of feats) {
@@ -198,84 +258,135 @@ function buildOption() {
   const segs = quantileSegments(valuesList.map(([, v]) => v))
   legendSegs.value = segs
   const mapData = valuesList.map(([name, value]) => ({ name, value }))
-  const geoRegions = valuesList.map(([name, value]) => ({
-    name,
-    itemStyle: { areaColor: colorFor(value, segs) },
-    emphasis: { itemStyle: { areaColor: value ? '#9db9d0' : '#dde4ea' } },
-  }))
+  const geoRegions = valuesList.map(([name, value]) => {
+    const special = name === '海南省' || name === '台湾省'
+    return {
+      name,
+      itemStyle: {
+        areaColor: colorFor(value, segs),
+        ...(special ? { borderColor: '#7f8d99', borderWidth: 1 } : {}),
+      },
+      emphasis: { itemStyle: { areaColor: value ? '#8fb0c8' : '#efece5' } },
+    }
+  })
   const aggById = new Map(cityRows.value.map((r) => [r.city_id, r.messages]))
   const missing: string[] = []
-  const scatterRows = baseCities.value.map((b) => {
-    const aggVal = aggById.get(b.city_id)
-    let value: number | null
-    if (aggVal !== undefined) value = aggVal
-    else if (state.quarter === 'ALL') value = b.messages
-    else value = null
-    if (aggVal === undefined) missing.push(b.city_name)
-    return { base: b, value }
-  })
-  missingInMap.value = missing
+  const scatterRows = isDrill
+    ? cityRows.value.map((r) => ({ base: r, agg: r.messages, all: r.messages }))
+    : baseCities.value.map((b) => {
+        const aggVal = aggById.get(b.city_id)
+        if (aggVal === undefined) missing.push(b.city_name)
+        return { base: b, agg: aggVal, all: b.messages }
+      })
+  missingInMap.value = state.quarter === 'ALL' && !state.year && !isDrill ? missing : []
   const scatterData = scatterRows
     .map((x) => {
       const c = centroids.value[x.base.city_id]
       if (!c || (c[0] === 0 && c[1] === 0)) return null
+      let value: number | null = null
+      let mode: 'map' | 'all' | 'nomap' = 'nomap'
+      if (x.agg !== undefined) {
+        value = x.agg
+        mode = 'map'
+      } else if (state.quarter === 'ALL' && !state.year) {
+        value = x.all
+        mode = 'all'
+      }
       return {
         name: x.base.city_id,
-        value: [c[0], c[1], x.value ?? 0],
+        value: [c[0], c[1], value ?? 0],
         city: x.base,
-        noMap: x.value === null,
+        agg: x.agg ?? null,
+        all: x.all,
+        mode,
+        noMap: value === null,
       }
     })
     .filter(Boolean)
-  const maxBubble = Math.max(1, ...scatterRows.map((x) => x.value ?? 0))
-  const bubbleSize = (v: number) => 5 + 17 * Math.sqrt(v / maxBubble)
+  const maxBubble = Math.max(1, ...scatterRows.map((x) => x.agg ?? x.all ?? 0))
+  const bubbleSize = (v: number) => 6 + 16 * Math.sqrt(v / maxBubble)
 
   chart.setOption(
     {
-      animationDuration: 260,
+      animationDuration: 240,
       tooltip: {
         ...tooltipBase,
         trigger: 'item',
         formatter: (p: any) => {
+          const scopeTip = scopeLabel.value
           if (p.seriesType === 'map') {
             const v = p.value as number
-            if (!v) return `<b>${p.name}</b><br/><span style="color:#8ea0b3">该范围无可用数据</span>`
+            if (!v) return `<b>${p.name}</b><br/><span style="color:#67737f">该范围无可用数据</span>`
             const total = isDrill ? scopeTotal.value : provRows.value.reduce((s, r) => s + r.messages, 0)
-            return `<b>${p.name}</b><br/>诉求量：<b>${fmtInt(v)}</b> 条<br/><span style="color:#64748b">占当前范围 ${fmtShare(total ? v / total : 0)}</span>${
-              isDrill ? '<br/><span style="color:#8ea0b3;font-size:11px">点击进入城市简报</span>' : '<br/><span style="color:#8ea0b3;font-size:11px">点击查看省内城市</span>'
-            }`
+            return [
+              `<div class="tt-head"><b>${p.name}</b></div>`,
+              `<div class="tt-scope">${scopeTip} · ${isDrill ? '省内城市合计' : '省级汇总'}</div>`,
+              `<div class="tt-main">诉求量 <b>${fmtInt(v)}</b> 条 · 占当前范围 ${fmtShare(total ? v / total : 0)}</div>`,
+              `<div class="tt-hint">${isDrill ? '点击色块进入城市简报' : '点击省份查看省内城市'}</div>`,
+            ].join('')
           }
-          if (p.seriesType === 'effectScatter' && p.data?.noMap) {
-            const city = p.data.city as MapRow
-            return `<b>${city.city_name}</b> <span style="color:#8ea0b3">· ${city.province}</span><br/><span style="color:#b07a2a">该季度地图聚合暂缺此城市</span><br/><span style="color:#64748b;font-size:11px">城市统计存在记录；点击仍可打开季度简报</span>`
+          if (p.seriesType !== 'scatter') return ''
+          const d = p.data as { city: MapRow; agg: number | null; all: number; mode: string }
+          const city = d.city
+          const head = `<div class="tt-head"><b>${city.city_name}</b> <span class="tt-prov">${city.province}</span></div>`
+          const scope = `<div class="tt-scope">${scopeTip} · 地图统计口径</div>`
+          if (d.mode === 'nomap') {
+            const reason =
+              state.quarter !== 'ALL' || state.year
+                ? '该城市所选时段无可用季度数据'
+                : '该城市无有效发帖日期，未进入季度地图'
+            return [
+              head,
+              `<div class="tt-warn">${reason}</div>`,
+              `<div class="tt-main">城市累计记录 <b>${fmtInt(d.all)}</b> 条（不含日期归属）</div>`,
+              `<div class="tt-hint">点击查看城市简报</div>`,
+            ].join('')
           }
-          if (p.seriesType === 'scatter' || p.seriesType === 'effectScatter') {
-            const city = p.data.city as MapRow
-            const tips = topicCache.get(cacheKey(city.city_id))
-            const tipLine = tips && tips.length ? tips.map((t) => `· ${t}`).join('<br/>') : '<span style="color:#8ea0b3">热点议题加载中…</span>'
-            return `<b>${city.city_name}</b> <span style="color:#8ea0b3">· ${city.province}</span><br/>诉求量：<b>${fmtInt(city.messages)}</b> 条<br/><span style="color:#64748b">热点议题 TOP3</span><br/>${tipLine}<br/><span style="color:#8ea0b3;font-size:11px">点击进入城市简报</span>`
+          const value = d.mode === 'map' ? (d.agg as number) : d.all
+          const lines = [head, scope, `<div class="tt-main">诉求量 <b>${fmtInt(value)}</b> 条</div>`]
+          if (d.mode === 'all') {
+            lines.push(`<div class="tt-sub">不足：该城市记录无有效发帖日期，未计入季度地图，此处为累计记录</div>`)
+          } else if (d.all > (d.agg ?? 0)) {
+            lines.push(
+              `<div class="tt-sub">城市全部记录 ${fmtInt(d.all)} 条（含无日期或未分类 ${fmtInt(d.all - (d.agg ?? 0))} 条，未计入地图口径）</div>`
+            )
           }
-          return ''
+          const tips = topicCache.get(topicKey(city.city_id))
+          const tipLabel = state.quarter !== 'ALL' ? '本季热点 TOP3' : state.year ? '本年热点 TOP3' : '累计热点 TOP3'
+          lines.push(`<div class="tt-sub">${tipLabel}</div>`)
+          lines.push(
+            tips && tips.length
+              ? `<div class="tt-topics">${tips.map((t) => `<span>${t}</span>`).join('')}</div>`
+              : `<div class="tt-sub" style="color:#67737f">热点议题加载中…</div>`
+          )
+          lines.push(`<div class="tt-hint">点击查看城市季度简报</div>`)
+          return lines.join('')
         },
       },
       geo: {
         map: regionName,
         roam: true,
-        scaleLimit: { min: 0.9, max: 12 },
-        zoom: isDrill ? 1.05 : 1.02,
-        top: 10,
-        bottom: 44,
-        left: 8,
-        right: 8,
-        silent: false,
-        label: { show: false },
+        scaleLimit: { min: 0.9, max: 10 },
+        zoom: 1,
+        top: 12,
+        bottom: 12,
+        left: 14,
+        right: 14,
+        label: isDrill
+          ? { show: false }
+          : {
+              show: true,
+              fontSize: 10,
+              color: '#26343f',
+              textBorderColor: 'rgba(255,255,255,.8)',
+              textBorderWidth: 2,
+              formatter: (pp: { name?: string }) =>
+                String(pp.name ?? '')
+                  .replace(/省$|市$|壮族自治区$|回族自治区$|维吾尔自治区$|自治区$|特别行政区$/g, ''),
+            },
         regions: geoRegions,
-        itemStyle: {
-          areaColor: '#e6ebf0',
-          borderColor: '#ffffff',
-          borderWidth: 1,
-        },
-        emphasis: { itemStyle: { areaColor: '#9db9d0' } },
+        itemStyle: { areaColor: '#e9e6df', borderColor: '#ffffff', borderWidth: 1 },
+        emphasis: { itemStyle: { areaColor: '#8fb0c8' } },
         select: { disabled: true },
       },
       series: [
@@ -286,22 +397,22 @@ function buildOption() {
           data: mapData,
         },
         {
-          type: 'effectScatter',
+          type: 'scatter',
           coordinateSystem: 'geo',
           geoIndex: 0,
-          rippleEffect: { scale: 2.2, brushType: 'stroke' },
-          symbolSize: (val: number[], p: { data?: { noMap?: boolean } }) =>
-            p?.data?.noMap ? 5 : bubbleSize(val[2]),
-          itemStyle: { color: 'rgba(24,53,75,.82)', borderColor: '#ffffff', borderWidth: 1 },
-          emphasis: { itemStyle: { color: '#244c6a' } },
+          symbolSize: (val: number[]) =>
+            val[2] ? bubbleSize(val[2]) : 5,
+          itemStyle: { color: 'rgba(29,59,82,.78)', borderColor: '#ffffff', borderWidth: 1 },
+          emphasis: { scale: 1.35, itemStyle: { color: '#1d3b52' } },
           data: scatterData as never[],
-          zlevel: 2,
+          z: 3,
         },
       ],
     } as never,
     { notMerge: true }
   )
 }
+
 /* ---- data loading ---- */
 
 async function load() {
@@ -315,7 +426,8 @@ async function load() {
       api.national({ signal: ac.signal }).then((r) => (national.value = r.data)).catch(() => {})
     }
     const base = {
-      quarter: state.quarter === 'ALL' ? undefined : state.quarter,
+      year: state.quarter === 'ALL' && state.year ? state.year : undefined,
+      quarter: state.quarter !== 'ALL' ? state.quarter : undefined,
       l1: state.l1 || undefined,
       ctype: state.ctype || undefined,
     }
@@ -326,6 +438,7 @@ async function load() {
       ])
       provRows.value = (prov.data.rows ?? []) as never
       cityRows.value = (city.data.rows ?? []) as MapRow[]
+      scopeDenom.value = city.data.scope?.topic_ok_rows ?? null
     } else {
       await ensureProvinceMap(state.provAdcode)
       const city = await api.mapAggregate(
@@ -334,6 +447,7 @@ async function load() {
       )
       cityRows.value = (city.data.rows ?? []) as MapRow[]
       provRows.value = []
+      scopeDenom.value = city.data.scope?.topic_ok_rows ?? null
     }
     if (ac.signal.aborted) return
     buildOption()
@@ -349,20 +463,16 @@ async function load() {
 function syncQuery() {
   const q: Record<string, string> = {}
   if (state.quarter !== 'ALL') q.q = state.quarter
+  else if (state.year) q.y = state.year
   if (state.l1) q.l1 = state.l1
   if (state.ctype) q.ctype = state.ctype
   if (state.provAdcode) q.prov = state.provAdcode
   router.replace({ query: q })
 }
 
-function onQuarterChange() {
-  syncQuery()
-}
-
 function onL1Change() {
   syncQuery()
 }
-
 function onCtypeChange() {
   syncQuery()
 }
@@ -391,11 +501,10 @@ function onMapClick(params: any) {
         else drillProvince(ad)
       }
     } else {
-      // city polygon click → find row by name
       const row = cityRows.value.find((r) => r.city_name === params.name)
       if (row) openCity(row.city_id)
     }
-  } else if (params.seriesType === 'effectScatter') {
+  } else if (params.seriesType === 'scatter') {
     const city = (params.data as { city?: MapRow } | undefined)?.city
     if (city) openCity(city.city_id)
   }
@@ -436,21 +545,22 @@ onMounted(async () => {
     ;(window as unknown as { __radsChart?: unknown }).__radsChart = chart
     chart.on('click', onMapClick)
     chart.on('mouseover', (p: any) => {
-      if (p.seriesType === 'effectScatter' && p.data?.city) {
+      if (p.seriesType === 'scatter' && p.data?.city) {
         lastHoverCity = p.data.city.city_id
         loadTopicTip(p.data.city.city_id)
       }
     })
     chart.on('mouseout', () => { lastHoverCity = '' })
-    chart.on('georoam', () => undefined)
     await load()
   }
-  ro = new ResizeObserver(() => chart?.resize())
+  ro = new ResizeObserver(() => {
+    applyCanvasHeight()
+  })
   if (mapEl.value) ro.observe(mapEl.value)
 })
 
 watch(
-  () => [state.quarter, state.l1, state.ctype, state.provAdcode],
+  () => [state.quarter, state.year, state.l1, state.ctype, state.provAdcode],
   async () => {
     if (!chart) return
     try {
@@ -469,45 +579,99 @@ onBeforeUnmount(() => {
   disposeOnUnmount(chart)
 })
 
-const kpiItems = computed(() => {
-  const ov = national.value?.overview
-  const scopeText = [
-    state.quarter === 'ALL' ? '全部季度' : quarterLabel(state.quarter),
-    state.l1 ? l2L1Label.value : '',
-    state.ctype || '',
-    drilledProvinceName.value || '全国',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  return [
-    { label: '统计可用记录（全国）', value: fmtInt(ov?.current_identity_rows), sub: '进入业务统计的记录' },
-    { label: '可报告城市', value: fmtInt(ov?.distinct_reporting_city_ids), sub: '仅含已验证地域编码' },
-    { label: '当前范围诉求量', value: fmtInt(scopeTotal.value), sub: (scopeText || '全部季度 · 全国') + ' · 地图可归属城市' },
-    {
-      label: '观测范围',
-      value: ov?.observed_start ? `${ov.observed_start} → ${ov.observed_end}` : '—',
-      sub: ov?.date_cutoff ? `统计截止 ${ov.date_cutoff}` : '',
-    },
-  ]
+/* ---- KPI & reconciliation ---- */
+
+const ov = computed(() => national.value?.overview ?? null)
+
+const mapScopeValue = computed(() => {
+  if (scopeDenom.value !== null) return scopeDenom.value
+  const o = ov.value as Record<string, unknown> | null
+  return o && typeof o.map_scope_rows === 'number' ? o.map_scope_rows : null
 })
 
-const l2L1Label = computed(() => meta.topics?.l1.find((x) => x.id === state.l1)?.name ?? state.l1)
+const kpiItems = computed(() => [
+  {
+    label: '统计可用记录（全国）',
+    value: fmtInt(ov.value?.current_identity_rows),
+    sub: ov.value ? `身份 ${fmtInt(ov.value.identity_rows)} − 重复入库 ${fmtInt(ov.value.duplicate_ingestion_rows)}` : '',
+  },
+  {
+    label: '地图统计口径',
+    value: fmtInt(mapScopeValue.value),
+    sub: `${scopeLabel.value}${drilledProvinceName.value ? ' · ' + drilledProvinceName.value : ''} · 有日期且主题分类成功`,
+  },
+  {
+    label: '可报告城市',
+    value: fmtInt(ov.value?.distinct_reporting_city_ids),
+    sub: '仅含已验证地域编码',
+  },
+  {
+    label: '全国观测范围',
+    value: ov.value?.observed_start ? `${ov.value.observed_start} → ${ov.value.observed_end}` : '—',
+    sub: ov.value?.date_cutoff ? `统计截止 ${ov.value.date_cutoff}（不随筛选变化）` : '',
+  },
+])
 
-const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP15'))
+const recon = computed(() => {
+  const o = ov.value as Record<string, unknown> | null
+  if (!o) return null
+  const total = Number(o.current_identity_rows ?? 0)
+  const mapScope =
+    typeof o.map_scope_rows === 'number' ? Number(o.map_scope_rows) : scopeDenom.value !== null ? scopeDenom.value : null
+  const noQuarter = typeof o.reportable_no_valid_quarter_rows === 'number' ? Number(o.reportable_no_valid_quarter_rows) : null
+  const notOk = typeof o.reportable_dated_topic_not_ok_rows === 'number' ? Number(o.reportable_dated_topic_not_ok_rows) : null
+  const unknown = Number(o.unknown_geography_rows ?? 0)
+  const unverified = Number(o.unverified_geography_rows ?? 0)
+  const unmapped = Number(o.unmapped_geography_rows ?? 0)
+  const override = Number(o.reassigned_by_override_rows ?? 0)
+  if (mapScope === null) return null
+  const parts: { label: string; n: number }[] = [{ label: '地图统计口径', n: mapScope }]
+  if (noQuarter !== null) parts.push({ label: '无有效发帖日期', n: noQuarter })
+  if (notOk !== null) parts.push({ label: '主题未成功分类', n: notOk })
+  if (noQuarter === null && notOk === null) {
+    const combined = Number(o.reportable_geography_rows ?? 0) - mapScope
+    if (combined > 0) parts.push({ label: '无有效日期或主题未分类', n: combined })
+  }
+  if (unknown) parts.push({ label: '未知地域', n: unknown })
+  if (unverified) parts.push({ label: '未确认归属', n: unverified })
+  if (unmapped) parts.push({ label: '未映射来源编码', n: unmapped })
+  if (override) parts.push({ label: '覆盖重指派待确认', n: override })
+  const explained = parts.reduce((s, p) => s + p.n, 0)
+  return { total, parts, explained, complete: explained === total }
+})
+
+const showRecon = computed(
+  () => !state.provAdcode && !state.l1 && !state.ctype && state.quarter === 'ALL' && !state.year && !!recon.value
+)
+
+const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP12'))
+
+const drillMissing = computed(() => {
+  if (!state.provAdcode) return [] as string[]
+  const have = new Set(cityRows.value.map((r) => r.city_id))
+  return baseCities.value
+    .filter((b) => b.province === drilledProvinceName.value && !have.has(b.city_id))
+    .map((b) => b.city_name)
+})
 
 const emptyScope = computed(() => !loading.value && !error.value && cityRows.value.length === 0)
 </script>
 
 <template>
   <section class="map-workbench">
-    <div class="filter-bar panel no-print">
+    <div class="filter-bar no-print">
+      <div class="field">
+        <label>年份</label>
+        <select class="select" v-model="state.year" @change="onYearChange" aria-label="年份">
+          <option value="">全部年份</option>
+          <option v-for="y in yearOptions" :key="y" :value="y">{{ y }} 年</option>
+        </select>
+      </div>
       <div class="field">
         <label>季度</label>
-        <select class="select" v-model="state.quarter" @change="onQuarterChange" aria-label="季度">
-          <option value="ALL">全部季度</option>
-          <optgroup v-for="g in quarterGroups" :key="g.year" :label="g.year + ' 年'">
-            <option v-for="q in g.quarters" :key="q" :value="q">{{ quarterLabel(q) }}</option>
-          </optgroup>
+        <select class="select" v-model="state.quarter" :disabled="!state.year" @change="onQuarterChange" aria-label="季度">
+          <option value="ALL">{{ state.year ? '全年累计' : '全部季度（累计）' }}</option>
+          <option v-for="q in quarterOptions" :key="q.value" :value="q.value">{{ q.label }}</option>
         </select>
       </div>
       <div class="field">
@@ -534,35 +698,68 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
           </template>
         </div>
       </div>
-      <div class="chip info scope-chip">图表口径：{{ state.quarter === 'ALL' ? '全部季度累计' : quarterLabel(state.quarter) }}</div>
+      <span class="chip scope-chip">图表口径：{{ scopeLabel }}</span>
     </div>
 
     <KpiStrip :items="kpiItems" class="kpi-row" />
 
+    <details v-if="showRecon && recon" class="recon box">
+      <summary class="tiny muted">
+        统计口径对账：全国统计可用 {{ fmtInt(recon.total) }} 条，其中地图统计口径 {{ fmtInt(recon.parts[0].n) }} 条（
+        {{ recon.complete ? '差额已完全分解' : '差额部分解释' }}）
+      </summary>
+      <p class="tiny muted">
+        {{ fmtInt(recon.total) }}
+        <template v-for="(p, i) in recon.parts" :key="p.label">
+          {{ i === 0 ? '=' : '+' }} {{ p.label }} {{ fmtInt(p.n) }}
+        </template>
+        <template v-if="!recon.complete"> ；未解释差额 {{ fmtInt(recon.total - recon.explained) }}</template>
+        。「无有效发帖日期」记录无法归属季度；「主题未成功分类」记录不进入议题统计；两类都不并入城市季度地图，也不做推断分配。
+      </p>
+    </details>
+
     <div class="workbench-grid">
       <div class="map-panel panel">
-        <div ref="mapEl" class="map-canvas" role="img" aria-label="全国城市诉求分布地图"></div>
-        <div v-if="loading" class="map-overlay">
-          <span class="spinner" aria-hidden="true"></span><span class="small muted">地图加载中…</span>
-        </div>
-        <div v-else-if="error" class="map-overlay">
-          <span class="chip bad">地图加载失败</span><span class="small">{{ error }}</span>
-          <button class="btn small" @click="load">重试</button>
-        </div>
-        <div v-else-if="emptyScope" class="map-overlay">
-          <div class="empty-text">
-            <p><b>该筛选范围暂无可用数据</b></p>
-            <p class="small muted">可切换季度或清除主题/性质筛选后重试；未知地域记录不并入任何城市。</p>
+        <div class="map-toolbar no-print">
+          <div class="crumb">
+            <a href="javascript:void(0)" @click="backToChina" :class="{ strong: !!state.provAdcode }">全国</a>
+            <template v-if="state.provAdcode">
+              <span class="crumb-sep">/</span>
+              <span class="crumb-cur">{{ drilledProvinceName }}</span>
+            </template>
+          </div>
+          <div class="map-actions">
+            <button v-if="state.provAdcode" class="btn small" @click="backToChina">← 返回全国</button>
+            <button class="icon-btn" title="缩小" aria-label="缩小地图" @click="zoomBy(0.8)">−</button>
+            <button class="icon-btn" title="放大" aria-label="放大地图" @click="zoomBy(1.25)">＋</button>
+            <button class="icon-btn wide" title="复位地图缩放与平移" @click="resetZoom">复位</button>
           </div>
         </div>
-        <div class="map-legend" v-if="legendSegs.length">
+        <div class="map-stage">
+          <div ref="mapEl" class="map-canvas" role="img" aria-label="全国城市诉求分布地图"></div>
+          <div v-if="loading" class="map-overlay">
+            <span class="spinner" aria-hidden="true"></span><span class="small muted">地图加载中…</span>
+          </div>
+          <div v-else-if="error" class="map-overlay">
+            <span class="chip bad">地图加载失败</span><span class="small">{{ error }}</span>
+            <button class="btn small" @click="load">重试</button>
+          </div>
+          <div v-else-if="emptyScope" class="map-overlay">
+            <div class="empty-text">
+              <p><b>该筛选范围暂无可用数据</b></p>
+              <p class="small muted">可切换季度或清除主题/性质筛选后重试；未知地域记录不并入任何城市。</p>
+            </div>
+          </div>
+        </div>
+        <div class="map-legend">
           <span v-for="s in legendSegs" :key="s.label" class="lg-item">
             <i class="lg-swatch" :style="{ background: s.color }"></i>{{ s.label }}
           </span>
-          <span class="lg-item"><i class="lg-swatch" style="background: #e6ebf0"></i>无可用数据</span>
+          <span class="lg-item"><i class="lg-swatch" style="background: #e9e6df"></i>无可用数据</span>
+          <span class="lg-item"><i class="lg-dot"></i>城市点位（大小∝诉求量，点击进入简报）</span>
         </div>
         <p class="map-foot tiny muted">
-          地图颜色为可解释的诉求量分级（分位数分档）；颜色深浅不代表满意度、治理水平或人口标准化诉求率。点击省份下钻、点击城市进入季度简报。
+          地图颜色为诉求量分位分档，不代表满意度或治理水平；省级色块与城市点位分别表示省、市两级统计。滚轮缩放，拖动平移。
         </p>
       </div>
 
@@ -585,12 +782,18 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
           </AsyncBlock>
           <div class="side-note tiny muted">
             <template v-if="!state.provAdcode">
-              点击列表或地图进入城市简报；点击省份在地图上查看省内城市。
               <template v-if="missingInMap.length">
-                <br/>{{ missingInMap.join('、') }} 暂缺{{ state.quarter === 'ALL' ? '地图季度聚合，全时段值取自城市统计' : '该季度地图聚合' }}（仍可点击查看简报）。
+                {{ missingInMap.join('、') }} 无有效发帖日期，累计记录可见、无季度地图数据（点击仍可查看城市页）。
+                <br/>
               </template>
+              点击列表或地图进入城市简报；点击省份在地图上查看省内城市。
+              <router-link to="/cities">查看全部城市 →</router-link>
             </template>
             <template v-else>
+              <template v-if="drillMissing.length">
+                {{ drillMissing.join('、') }} 在所选的时段无可用季度数据（灰色显示，不计入排名）。
+                <br/>
+              </template>
               当前为 {{ drilledProvinceName }} 省内城市；<a href="javascript:void(0)" @click="backToChina">返回全国</a>。
             </template>
           </div>
@@ -599,9 +802,9 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
     </div>
 
     <p class="scope-note tiny muted">
-      范围口径：{{ state.quarter === 'ALL' ? '全部季度累计数量' : quarterLabel(state.quarter) + ' 单季数量' }}；
-      全国统计可用记录与地图可归属城市数量分母不同，未知地域（{{ fmtInt(national?.overview.unknown_geography_rows) }} 条）单列，不并入任何城市。
-      数据版本 {{ meta.versions?.release_id ?? '—' }} · 统计口径 {{ meta.versions?.statistics_version ?? '—' }}。
+      口径：{{ state.quarter === 'ALL' ? (state.year ? state.year + '年累计' : '全部季度累计') : quarterLabel(state.quarter) + ' 单季' }}；
+      未知地域记录单列，不并入任何城市。数据版本 {{ meta.versions?.release_id ?? '—' }} ·
+      <router-link to="/notes">数据说明</router-link>
     </p>
   </section>
 </template>
@@ -610,46 +813,78 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 .filter-bar {
   display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
   padding: 10px 14px;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
 }
-.filter-bar .select { min-width: 140px; }
+.filter-bar .select { min-width: 130px; }
 .filter-bar .field { flex: 0 0 auto; }
 .filter-bar .field.grow { flex: 1 1 160px; }
-.crumb { display: flex; align-items: center; gap: 8px; height: 34px; white-space: nowrap; min-width: 120px; }
+.crumb { display: flex; align-items: center; gap: 8px; height: 34px; white-space: nowrap; min-width: 100px; }
 .crumb a { color: var(--c-brand); }
+.crumb a.strong { font-weight: 600; }
 .crumb-sep { color: var(--c-faint); }
 .crumb-cur { font-weight: 600; }
 .scope-chip { margin-left: auto; align-self: center; }
 
 .kpi-row { margin-top: 12px; }
 
+.recon.box {
+  margin-top: 8px; padding: 8px 14px;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
+}
+.recon summary { cursor: pointer; }
+.recon p { margin: 6px 0 2px; line-height: 1.8; }
+
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 12px;
   margin-top: 12px;
+  align-items: start;
 }
 .map-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; }
-.map-canvas { width: 100%; height: clamp(520px, calc(100vh - 330px), 760px); }
+.map-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px 8px;
+}
+.map-actions { display: flex; align-items: center; gap: 6px; }
+.icon-btn {
+  min-width: 30px; height: 30px; padding: 0 8px;
+  border: 1px solid var(--c-line-strong); border-radius: var(--r-md);
+  background: var(--c-surface); color: var(--c-ink); font-size: 14px; cursor: pointer;
+}
+.icon-btn:hover { background: var(--c-surface-soft); }
+.icon-btn.wide { font-size: 12px; }
+.map-stage { position: relative; }
+.map-canvas { width: 100%; height: clamp(420px, 40vw, 560px); }
 .map-overlay {
-  position: absolute; inset: 0 0 30px 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   gap: 10px; text-align: center; background: rgba(255,255,255,.82);
 }
 .map-overlay .empty-text p { margin: 3px 0; }
-.map-foot { padding: 0 16px 10px; }
 .map-legend {
-  position: absolute; left: 14px; bottom: 34px; z-index: 3;
-  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-  padding: 6px 10px; font-size: var(--text-2xs); color: var(--c-muted);
-  background: rgba(255,255,255,.92); border: 1px solid var(--c-line); border-radius: var(--r-md);
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  padding: 6px 14px 0; font-size: var(--text-2xs); color: var(--c-muted);
 }
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
-.lg-swatch { width: 12px; height: 9px; border-radius: 2px; display: inline-block; }
+.lg-swatch { width: 13px; height: 10px; border-radius: 2px; display: inline-block; }
+.lg-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(29,59,82,.78); display: inline-block; }
+.map-foot { padding: 4px 14px 10px; line-height: 1.7; }
 .side-body { display: flex; flex-direction: column; gap: 12px; }
-.side-note { border-top: 1px dashed var(--c-line); padding-top: 10px; }
+.side-note { border-top: 1px dashed var(--c-line); padding-top: 10px; line-height: 1.7; }
 .scope-note { margin-top: 10px; }
+
+/* tooltip card */
+:deep(.tt-head) { font-size: 13px; }
+:deep(.tt-prov) { color: var(--c-faint); font-weight: 400; }
+:deep(.tt-scope) { color: var(--c-muted); font-size: 11px; margin-top: 2px; }
+:deep(.tt-main) { margin-top: 4px; font-size: 12px; }
+:deep(.tt-sub) { color: var(--c-muted); font-size: 11px; margin-top: 4px; }
+:deep(.tt-topics) { margin-top: 2px; display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
+:deep(.tt-warn) { color: var(--c-warn); font-size: 11px; margin-top: 3px; }
+:deep(.tt-hint) { color: var(--c-faint); font-size: 10px; margin-top: 5px; }
 
 @media (max-width: 1180px) {
   .workbench-grid { grid-template-columns: 1fr; }
-  .map-canvas { height: 480px; }
+  .map-canvas { height: 420px; }
 }
 </style>

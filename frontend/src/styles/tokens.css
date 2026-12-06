@@ -1,37 +1,41 @@
 :root {
-  /* Brand & ink */
-  --c-primary: #18354b;
-  --c-brand: #244c6a;
-  --c-chart: #437ba5;
-  --c-ink: #172b3a;
-  --c-muted: #64748b;
-  --c-faint: #8ea0b3;
+  /* Brand & ink — warm neutral research palette */
+  --c-primary: #1d3b52;
+  --c-brand: #2a5570;
+  --c-chart: #4a90d9;
+  --c-ink: #22313d;
+  --c-muted: #5f6b77;
+  --c-faint: #67737f;
 
   /* Surfaces */
-  --c-bg: #f4f6f8;
+  --c-bg: #f5f4f0;
   --c-surface: #ffffff;
-  --c-surface-soft: #f8fafc;
-  --c-line: #e2e8f0;
-  --c-line-strong: #cbd5e1;
+  --c-surface-soft: #faf9f6;
+  --c-line: #e6e3db;
+  --c-line-strong: #d3cec3;
 
   /* Semantic */
-  --c-up: #287a60;
-  --c-up-bg: #e8f3ee;
-  --c-down: #b74b4b;
-  --c-down-bg: #f9ecec;
-  --c-warn: #b07a2a;
-  --c-warn-bg: #faf3e4;
-  --c-info: #2b5f86;
-  --c-info-bg: #eaf1f7;
-  --c-nodata: #d7dde3;
+  --c-up: #2f9e6f;
+  --c-up-bg: #e9f4ee;
+  --c-down: #c25e5e;
+  --c-down-bg: #f9eded;
+  --c-warn: #a8762a;
+  --c-warn-bg: #faf3e2;
+  --c-info: #2a5570;
+  --c-info-bg: #edf2f6;
+  --c-nodata: #e9e6df;
 
-  /* Map scale (light -> dark blue) */
-  --c-map-0: #e3ebf2;
-  --c-map-1: #b9cfe0;
-  --c-map-2: #8fb2cb;
-  --c-map-3: #5f8fb1;
-  --c-map-4: #35678e;
-  --c-map-5: #1c4666;
+  /* Map scale (light -> deep slate blue) */
+  --c-map-0: #e9e6df;
+  --c-map-1: #c9d9e6;
+  --c-map-2: #9fbcd2;
+  --c-map-3: #6f96b4;
+  --c-map-4: #3f6d92;
+  --c-map-5: #1d3b52;
+
+  /* Report-specific */
+  --c-bar: #4a90d9;
+  --c-bar-green: #2f9e6f;
 
   /* Type */
   --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", -apple-system,
@@ -45,7 +49,7 @@
   --text-lg: 16px;
   --text-xl: 20px;
   --text-2xl: 26px;
-  --text-3xl: 34px;
+  --text-3xl: 32px;
 
   /* Space */
   --sp-1: 4px;
@@ -61,10 +65,10 @@
   --r-sm: 4px;
   --r-md: 6px;
   --r-lg: 10px;
-  --shadow-1: 0 1px 2px rgba(23, 43, 58, 0.06);
-  --shadow-2: 0 2px 8px rgba(23, 43, 58, 0.08);
-  --shadow-pop: 0 8px 24px rgba(23, 43, 58, 0.16);
+  --shadow-1: 0 1px 2px rgba(34, 49, 61, 0.05);
+  --shadow-2: 0 2px 10px rgba(34, 49, 61, 0.07);
+  --shadow-pop: 0 10px 28px rgba(34, 49, 61, 0.16);
 
-  --header-h: 58px;
-  --content-max: 1760px;
+  --header-h: 56px;
+  --content-max: 1680px;
 }

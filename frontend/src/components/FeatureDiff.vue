@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { chartColors, disposeOnUnmount, echarts, tooltipBase } from '../charts/echarts'
-import { fmtPP } from '../state/meta'
+import { disposeOnUnmount, echarts, tooltipBase } from '../charts/echarts'
+import { fmtInt, fmtPP } from '../state/meta'
 import type { FeatureItem } from '../types'
 
 const props = defineProps<{
@@ -13,6 +13,7 @@ const props = defineProps<{
 
 const el = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+let ro: ResizeObserver | null = null
 
 const picked = computed(() =>
   props.items
@@ -20,18 +21,27 @@ const picked = computed(() =>
     .filter((x) => !!x.stat)
 )
 
+function niceMax(v: number): number {
+  if (v <= 0) return 5
+  const step = v <= 10 ? 2 : v <= 25 ? 5 : 10
+  return Math.max(step, Math.ceil(v / step) * step)
+}
+
 function render() {
   if (!el.value) return
   if (!chart) chart = echarts.init(el.value, undefined, { renderer: 'canvas' })
   const rows = picked.value
   const names = rows.map((x) => x.item.l2_name)
-  const cityVals = rows.map((x) => +(x.item.city_share * 100).toFixed(2))
-  const refVals = rows.map((x) => +(x.stat!.reference_share * 100).toFixed(2))
-  const maxVal = Math.max(...cityVals, ...refVals, 1)
+  const cityVals = rows.map((x) => +(x.item.city_share * 100).toFixed(3))
+  const refVals = rows.map((x) => +(x.stat!.reference_share * 100).toFixed(3))
+  const max = niceMax(Math.max(...cityVals, ...refVals, 0.01))
+  el.value.style.height = Math.max(150, 50 + rows.length * 52) + 'px'
+  chart.resize()
 
   chart.setOption(
     {
-      grid: { left: 8, right: 96, top: 10, bottom: 8, containLabel: true },
+      animationDuration: 220,
+      grid: { left: 6, right: 64, top: 10, bottom: 6, containLabel: true },
       tooltip: {
         ...tooltipBase,
         trigger: 'axis',
@@ -42,8 +52,8 @@ function render() {
           if (!x) return ''
           const s = x.stat!
           return [
-            `<b>${x.item.l2_name}</b> <span style="color:#8ea0b3">· ${x.item.l1_name}</span>`,
-            `本市占比：<b>${cityVals[idx].toFixed(2)}%</b>（${x.item.messages} 条）`,
+            `<b>${x.item.l2_name}</b> <span style="color:#67737f">· ${x.item.l1_name}</span>`,
+            `本市占比：<b>${cityVals[idx].toFixed(2)}%</b>（${fmtInt(x.item.messages)} 条）`,
             `${props.cohortLabel}（${s.reference_city_count} 城）：${refVals[idx].toFixed(2)}%`,
             `差异：<b>${fmtPP(s.delta_pp)}</b>`,
             s.comparability_status === 'comparable' ? '' : '不可比：' + (s.comparability_status ?? ''),
@@ -54,9 +64,12 @@ function render() {
       },
       xAxis: {
         type: 'value',
-        max: Math.ceil(maxVal * 1.18 * 10) / 10,
-        axisLabel: { formatter: '{value}%', color: chartColors.label, fontSize: 11 },
-        splitLine: { lineStyle: { color: '#edf1f5' } },
+        min: 0,
+        max,
+        axisLabel: { formatter: '{value}%', color: '#67737f', fontSize: 12, hideOverlap: true },
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: '#efede7' } },
       },
       yAxis: {
         type: 'category',
@@ -64,20 +77,22 @@ function render() {
         inverse: true,
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: chartColors.ink, fontSize: 12, width: 150, overflow: 'truncate' },
+        axisLabel: { color: '#22313d', fontSize: 13, width: 170, overflow: 'break', lineHeight: 17, interval: 0 },
       },
       series: [
         {
           type: 'bar',
-          barWidth: 16,
-          data: cityVals.map((v) => ({ value: v, itemStyle: { color: chartColors.up, borderRadius: [2, 2, 2, 2] } })),
+          barWidth: 18,
+          data: cityVals.map((v) => ({ value: v, itemStyle: { color: '#2f9e6f', borderRadius: [2, 2, 2, 2] } })),
           label: {
             show: true,
             position: 'right',
+            distance: 6,
             formatter: (p: any) => `${Number(p.value).toFixed(2)}%`,
-            color: chartColors.ink,
-            fontSize: 11,
+            color: '#55636f',
+            fontSize: 12,
           },
+          emphasis: { itemStyle: { color: '#24805a' } },
         },
         {
           type: 'custom',
@@ -87,22 +102,22 @@ function render() {
           renderItem: (_params: any, api: any) => {
             const x = api.coord([api.value(0), api.value(1)])[0]
             const yCenter = api.coord([0, api.value(1)])[1]
-            const half = 12
+            const half = 13
             return {
               type: 'group',
               children: [
                 {
                   type: 'line',
                   shape: { x1: x, y1: yCenter - half, x2: x, y2: yCenter + half },
-                  style: { stroke: '#5b6b7c', lineWidth: 1.4, lineDash: [4, 3] },
+                  style: { stroke: '#6b7683', lineWidth: 1.4, lineDash: [4, 3] },
                 },
                 {
                   type: 'text',
                   style: {
-                    x: x + 3,
-                    y: yCenter - half - 13,
-                    text: `${(api.value(0) as number).toFixed(1)}%`,
-                    fill: '#64748b',
+                    x: x + 4,
+                    y: yCenter - half - 14,
+                    text: `${(api.value(0) as number).toFixed(2)}%`,
+                    fill: '#67737f',
                     fontSize: 10,
                   },
                 },
@@ -116,7 +131,6 @@ function render() {
   )
 }
 
-let ro: ResizeObserver | null = null
 onMounted(() => {
   render()
   ro = new ResizeObserver(() => chart?.resize())
@@ -128,24 +142,30 @@ onBeforeUnmount(() => {
   disposeOnUnmount(chart)
 })
 
-const ariaText = computed(
-  () =>
-    picked.value
-      .map((x) => `${x.item.l2_name} 本市 ${(x.item.city_share * 100).toFixed(2)}%，参考均值 ${(x.stat!.reference_share * 100).toFixed(2)}%`)
-      .join('；')
+const ariaText = computed(() =>
+  picked.value
+    .map(
+      (x) =>
+        `${x.item.l2_name} 本市 ${(x.item.city_share * 100).toFixed(2)}%，参考均值 ${(x.stat!.reference_share * 100).toFixed(2)}%`
+    )
+    .join('；')
 )
 </script>
 
 <template>
   <div class="feature-chart-wrap">
+    <div class="legend-row">
+      <span class="lg"><i class="sw-green"></i>本市占比</span>
+      <span class="lg"><i class="sw-line"></i>{{ cohortLabel }}</span>
+    </div>
     <div ref="el" class="feature-chart" role="img" :aria-label="ariaText"></div>
-    <p class="legend tiny muted">
-      绿色柱 = 本市议题占比 · 灰色虚线 = {{ cohortLabel }}（实际 {{ cohortCount }} 城） · 柱越过虚线幅度即高于均值
-    </p>
   </div>
 </template>
 
 <style scoped>
-.feature-chart { width: 100%; height: 190px; }
-.legend { margin-top: 6px; }
+.feature-chart { width: 100%; height: 170px; }
+.legend-row { display: flex; gap: 18px; align-items: center; margin: 2px 0 4px; font-size: var(--text-xs); color: var(--c-muted); }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.sw-green { width: 12px; height: 10px; border-radius: 2px; background: #2f9e6f; display: inline-block; }
+.sw-line { width: 2px; height: 12px; background: repeating-linear-gradient(180deg, #6b7683 0 3px, transparent 3px 5px); display: inline-block; }
 </style>

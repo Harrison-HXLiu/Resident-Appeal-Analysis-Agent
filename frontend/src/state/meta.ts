@@ -110,7 +110,7 @@ export function quarterLabel(q: string | null | undefined): string {
 export function levelLabel(level: string | null | undefined): { text: string; cls: string } {
   switch (level) {
     case 'COMPLETE':
-      return { text: '完整报告', cls: 'ok' }
+      return { text: '结构完整', cls: 'ok' }
     case 'DESCRIPTIVE_ONLY':
       return { text: '描述性报告', cls: 'info' }
     case 'INSUFFICIENT_SAMPLE':
