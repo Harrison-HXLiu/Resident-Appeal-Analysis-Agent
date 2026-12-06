@@ -244,6 +244,12 @@ export interface CohortStat {
   delta_pp: number
   comparability_status?: string
   limitations?: string[]
+  sample_support?: {
+    city_messages?: number
+    reference_city_messages?: number
+    min_reference_city_messages?: number
+    low_support?: boolean
+  } | null
 }
 
 export interface FeatureItem {

@@ -126,7 +126,7 @@ const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarte
               <td class="r num muted">{{ i + 1 }}</td>
               <td>
                 <button class="city-link" @click="openReport(r.reporting_city_id)">{{ r.reporting_city_name }}</button>
-                <span class="tiny muted">{{ r.reporting_city_id }}</span>
+                <span class="tiny faint city-id">编码 {{ r.reporting_city_id }}</span>
               </td>
               <td class="small">{{ r.reporting_province }} <span class="muted">/ {{ r.reporting_region }}</span></td>
               <td class="r num">{{ fmtInt(r.messages) }}</td>
@@ -168,5 +168,6 @@ const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarte
 .table-wrap { margin-top: 10px; overflow: auto; }
 .city-link { background: none; border: 0; padding: 0; font: inherit; color: var(--c-brand); cursor: pointer; }
 .city-link:hover { text-decoration: underline; }
+.city-id { display: block; margin-top: 1px; }
 .foot { margin-top: 10px; }
 </style>

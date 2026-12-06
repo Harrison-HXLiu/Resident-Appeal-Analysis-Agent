@@ -196,8 +196,28 @@ const periodCoverageText = computed(() => {
 })
 
 const quarterComplete = computed(() => {
-  const cov = pack.value?.period?.coverage as { complete?: boolean } | undefined
-  return cov?.complete !== false
+  const cov = pack.value?.period?.coverage as { complete?: boolean; observed_days_ratio?: number } | undefined
+  if (!cov) return true
+  if (cov.complete === false) return false
+  if (cov.observed_days_ratio !== undefined && cov.observed_days_ratio < 0.6) return false
+  return true
+})
+
+const featureLowSupport = computed(() => {
+  const part = featurePart.value
+  if (!part || part.status !== 'AVAILABLE') return [] as string[]
+  return (part.items ?? [])
+    .filter((it) => {
+      const s = it.statistics?.[featureStat.value]
+      return s?.sample_support?.low_support
+    })
+    .map((it) => it.l2_name)
+})
+
+const cohortNames = computed(() => {
+  const used = featureCohort.value?.used ?? []
+  const names = used.map((u) => u.city_name).filter(Boolean)
+  return names.length ? names.join('、') : '见事实包'
 })
 
 /* ---- export ---- */
@@ -262,7 +282,7 @@ const DEGRADATION_LABELS: Record<string, string> = {
   FEATURE_UNAVAILABLE: '特色议题不可用（参考队列条件不足）',
   DEPARTMENT_UNAVAILABLE: '主要回复部门不可用',
   INSUFFICIENT_SAMPLE: '样本不足（仅描述性呈现）',
-  DESCRIPTIVE_ONLY: '描述性报告（无对比结论）',
+  DESCRIPTIVE_ONLY: '描述性报告（不做结论性推断）',
   NO_DATA: '该季度无可用数据',
 }
 function degradationLabel(code: string): string {
@@ -412,7 +432,7 @@ onBeforeUnmount(() => ac?.abort())
             <FeatureDiff
               :items="featureItems"
               :statistic-id="featureStat"
-              :cohort-label="featureCohort?.label ?? '参考均值'"
+              :cohort-label="`参考均值（${featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? 0} 城等权）`"
               :cohort-count="featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? 0"
             />
             <ul class="feature-lines">
@@ -420,19 +440,22 @@ onBeforeUnmount(() => ac?.abort())
             </ul>
             <div class="cohort-strip">
               <span class="chip" :class="featureCohort?.reference_quality_status === 'PARTIAL_COHORT' ? 'warn' : 'info'">
-                {{ featureCohort?.label ?? '参考均值' }}
+                参考均值集合 · {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城等权（含本市）
               </span>
               <span class="tiny muted">
-                计划 {{ featureCohort?.planned_city_count ?? 5 }} 城 · 实际参与
+                政策：固定五城等权 · 计划 {{ featureCohort?.planned_city_count ?? 5 }} 城 · 实际
                 {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城
-                <template v-if="featureCohort?.reference_quality_status === 'PARTIAL_COHORT'">（部分队列 PARTIAL_COHORT，未按完整五城均值呈现）</template>
+                <template v-if="featureCohort?.reference_quality_status === 'PARTIAL_COHORT'">（部分队列，未按完整五城呈现）</template>
               </span>
               <span class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
             </div>
             <p class="tiny muted mt6">
-              差异 = 本市占比 − 参考均值（各议题使用自身参考均值）；参考城市
-              {{ (featureCohort?.reference_city_ids ?? []).length ? '：' + (featureCohort?.reference_city_ids ?? []).join(' / ') : '见事实包' }}；
-              仅展示差值显著且满足最小样本的议题，无条件时不输出结论。
+              差异 = 本市占比 − 参考均值（各议题使用自身参考均值）；参考城市：{{ cohortNames }}。
+              仅展示达到本市最小样本且差值显著为正的议题；参考集合中单城条数低于支持阈值时，参考均值仅作方向性参考。
+            </p>
+            <p v-if="featureLowSupport.length" class="note warn small mt6">
+              参考支持受限：{{ featureLowSupport.join('、') }} 在参考城市中条数低于最小支持阈值（10 条/城），
+              对应虚线位置噪声较大，请勿据此作强结论。
             </p>
           </template>
           <p v-else class="note small">
@@ -473,6 +496,9 @@ onBeforeUnmount(() => ac?.abort())
           <template v-if="changesPart && changesPart.status === 'AVAILABLE' && changesPart.items.length">
             <p class="sec-lead">较上季（{{ changesPart.previous_quarter_label ?? changesPart.previous_quarter }}）议题占比变动（百分点）。</p>
             <ChangeCards :items="changesPart.items" />
+            <p v-if="changesPart.comparability?.coverage_warning" class="note warn small mt8">
+              {{ String(changesPart.comparability.coverage_warning) }}
+            </p>
             <p class="tiny muted mt8">
               {{ String(changesPart.comparability?.note ?? '占比变化仅代表议题结构变化，不代表治理成效或问题严重程度。') }}
             </p>
@@ -483,17 +509,15 @@ onBeforeUnmount(() => ac?.abort())
         </section>
 
         <footer class="brief-foot report-section">
-          <details class="research-notes">
-            <summary class="notes-summary">研究说明与数据限制</summary>
-            <ul class="limits">
-              <li v-for="(l, i) in pack.limitations" :key="i">{{ l }}</li>
-            </ul>
-            <p class="tiny muted">
-              数据绑定：{{ pack.binding.release_id }} · {{ pack.binding.statistics_version }} · {{ pack.binding.taxonomy_version }} ·
-              模板 {{ pack.binding.template_version ?? '—' }} · 事实哈希 {{ (pack.facts_hash ?? '').slice(0, 12) }}…
-            </p>
-            <p class="tiny muted">本简报为研究候选版本（{{ pack.data_status ?? 'candidate_pending_approval' }}），人工验证状态 PENDING_MANUAL_VALIDATION，不构成官方结论。</p>
-          </details>
+          <h3 class="notes-title">研究说明与数据限制</h3>
+          <ul class="limits">
+            <li v-for="(l, i) in pack.limitations" :key="i">{{ l }}</li>
+          </ul>
+          <p class="tiny muted">
+            数据绑定：{{ pack.binding.release_id }} · {{ pack.binding.statistics_version }} · {{ pack.binding.taxonomy_version }} ·
+            模板 {{ pack.binding.template_version ?? '—' }} · 事实哈希 {{ (pack.facts_hash ?? '').slice(0, 12) }}…
+          </p>
+          <p class="tiny muted">本简报为研究候选版本（{{ pack.data_status ?? 'candidate_pending_approval' }}），人工质量验证尚未完成（原始状态码 PENDING_MANUAL_VALIDATION），不构成官方结论。</p>
           <p class="print-foot tiny muted">全国居民诉求研究平台 · 研究候选版本 · 数据版本 {{ pack.binding.release_id }}</p>
         </footer>
       </article>
@@ -559,7 +583,7 @@ onBeforeUnmount(() => ac?.abort())
 .agg-text { font-size: var(--text-sm); line-height: 1.8; margin: 6px 0; color: var(--c-ink); }
 
 .brief-foot { margin-top: 30px; border-top: 1px solid var(--c-line); padding-top: 12px; }
-.notes-summary { font-size: var(--text-sm); color: var(--c-muted); cursor: pointer; }
+.notes-title { font-size: var(--text-sm); color: var(--c-ink); margin-bottom: 6px; }
 .limits { margin: 8px 0 10px; padding-left: 18px; font-size: var(--text-xs); color: var(--c-muted); }
 .limits li { margin: 2px 0; line-height: 1.7; }
 .mt6 { margin-top: 6px; }
@@ -584,7 +608,7 @@ onBeforeUnmount(() => ac?.abort())
   .portrait-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :deep(.change-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .p-card, .aggregate-card, .change-grid > *, .voice-quote { break-inside: avoid; }
-  .notes-summary { color: #22313d; }
+  .notes-title { color: #22313d; }
   .print-foot { display: block; margin-top: 8pt; }
   .summary-line { background: #f2f6fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .p-card, .aggregate-card { background: #f7f6f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

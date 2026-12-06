@@ -183,7 +183,7 @@ const featSection = await page.evaluate(() => [...document.querySelectorAll('sec
 check('B7 feature city share shown', featSection.includes((feat.city_share * 100).toFixed(2)), featSection.slice(0, 140))
 check('B8 feature reference mean shown', featSection.includes((featStat.reference_share * 100).toFixed(2)), featStat.reference_share)
 check('B9 feature delta shown', featSection.includes(featStat.delta_pp.toFixed(2)) || featSection.includes(Number(featStat.delta_pp).toFixed(2)), featStat.delta_pp)
-check('B10 PARTIAL_COHORT disclosed', featSection.includes('PARTIAL_COHORT') && featSection.includes('4 城'), featSection.slice(0, 160))
+check('B10 partial cohort disclosed in Chinese', featSection.includes('部分队列') && featSection.includes('4 城'), featSection.slice(0, 160))
 const caseSection = await page.evaluate(() => [...document.querySelectorAll('section.report-section')].find((s) => s.innerText.includes('典型市民声音'))?.innerText ?? '')
 check('B11 aggregate-only voices disclosed', caseSection.includes('非居民原话') && caseSection.includes('统计摘要'), caseSection.slice(0, 160))
 check('B12 no fabricated quotes', !caseSection.includes('“') && !caseSection.includes('"'), caseSection.slice(0, 80))
@@ -192,7 +192,10 @@ const chgSection = await page.evaluate(() => [...document.querySelectorAll('sect
 check('B13 change item shown', chgSection.includes(chg.l2_name), chgSection.slice(0, 80))
 check('B14 change delta shown (1dp)', new RegExp(Math.abs(chg.diff_pp).toFixed(1).replace('.', '\\.')).test(chgSection), chg.diff_pp)
 check('B15 limitations count matches pack', (await page.evaluate(() => document.querySelectorAll('.limits li').length)) === fp.limitations.length, fp.limitations.length)
-check('B16 research notes collapsed by default', await page.evaluate(() => !document.querySelector('.research-notes')?.hasAttribute('open')), true)
+check('B16 limitations visible on screen and in print flow', await page.evaluate(() => {
+  const ul = document.querySelector('.limits')
+  return !!ul && ul.getBoundingClientRect().height > 0 && ul.querySelectorAll('li').length > 0
+}), true)
 check('B17 quarter completeness warning absent for complete Q1', !bodyText.includes('季度观测不完整'), '')
 
 // switch quarter within report (year+quarter selects)

@@ -258,11 +258,17 @@ function buildOption() {
   const segs = quantileSegments(valuesList.map(([, v]) => v))
   legendSegs.value = segs
   const mapData = valuesList.map(([name, value]) => ({ name, value }))
-  const geoRegions = valuesList.map(([name, value]) => ({
-    name,
-    itemStyle: { areaColor: colorFor(value, segs) },
-    emphasis: { itemStyle: { areaColor: value ? '#8fb0c8' : '#efece5' } },
-  }))
+  const geoRegions = valuesList.map(([name, value]) => {
+    const special = name === '海南省' || name === '台湾省'
+    return {
+      name,
+      itemStyle: {
+        areaColor: colorFor(value, segs),
+        ...(special ? { borderColor: '#7f8d99', borderWidth: 1 } : {}),
+      },
+      emphasis: { itemStyle: { areaColor: value ? '#8fb0c8' : '#efece5' } },
+    }
+  })
   const aggById = new Map(cityRows.value.map((r) => [r.city_id, r.messages]))
   const missing: string[] = []
   const scatterRows = isDrill
@@ -366,7 +372,18 @@ function buildOption() {
         bottom: 12,
         left: 14,
         right: 14,
-        label: { show: false },
+        label: isDrill
+          ? { show: false }
+          : {
+              show: true,
+              fontSize: 10,
+              color: '#26343f',
+              textBorderColor: 'rgba(255,255,255,.8)',
+              textBorderWidth: 2,
+              formatter: (pp: { name?: string }) =>
+                String(pp.name ?? '')
+                  .replace(/省$|市$|壮族自治区$|回族自治区$|维吾尔自治区$|自治区$|特别行政区$/g, ''),
+            },
         regions: geoRegions,
         itemStyle: { areaColor: '#e9e6df', borderColor: '#ffffff', borderWidth: 1 },
         emphasis: { itemStyle: { areaColor: '#8fb0c8' } },
@@ -589,9 +606,9 @@ const kpiItems = computed(() => [
     sub: '仅含已验证地域编码',
   },
   {
-    label: '观测范围',
+    label: '全国观测范围',
     value: ov.value?.observed_start ? `${ov.value.observed_start} → ${ov.value.observed_end}` : '—',
-    sub: ov.value?.date_cutoff ? `统计截止 ${ov.value.date_cutoff}` : '',
+    sub: ov.value?.date_cutoff ? `统计截止 ${ov.value.date_cutoff}（不随筛选变化）` : '',
   },
 ])
 
@@ -628,6 +645,14 @@ const showRecon = computed(
 )
 
 const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP12'))
+
+const drillMissing = computed(() => {
+  if (!state.provAdcode) return [] as string[]
+  const have = new Set(cityRows.value.map((r) => r.city_id))
+  return baseCities.value
+    .filter((b) => b.province === drilledProvinceName.value && !have.has(b.city_id))
+    .map((b) => b.city_name)
+})
 
 const emptyScope = computed(() => !loading.value && !error.value && cityRows.value.length === 0)
 </script>
@@ -731,7 +756,7 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
             <i class="lg-swatch" :style="{ background: s.color }"></i>{{ s.label }}
           </span>
           <span class="lg-item"><i class="lg-swatch" style="background: #e9e6df"></i>无可用数据</span>
-          <span class="lg-item"><i class="lg-dot"></i>城市点位（点击进入简报）</span>
+          <span class="lg-item"><i class="lg-dot"></i>城市点位（大小∝诉求量，点击进入简报）</span>
         </div>
         <p class="map-foot tiny muted">
           地图颜色为诉求量分位分档，不代表满意度或治理水平；省级色块与城市点位分别表示省、市两级统计。滚轮缩放，拖动平移。
@@ -765,6 +790,10 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
               <router-link to="/cities">查看全部城市 →</router-link>
             </template>
             <template v-else>
+              <template v-if="drillMissing.length">
+                {{ drillMissing.join('、') }} 在所选的时段无可用季度数据（灰色显示，不计入排名）。
+                <br/>
+              </template>
               当前为 {{ drilledProvinceName }} 省内城市；<a href="javascript:void(0)" @click="backToChina">返回全国</a>。
             </template>
           </div>

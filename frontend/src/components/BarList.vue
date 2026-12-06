@@ -11,6 +11,13 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'select', id: string): void }>()
 
 const maxValue = computed(() => props.max ?? Math.max(1, ...props.items.map((i) => i.value)))
+
+function onKey(ev: KeyboardEvent, id: string) {
+  if (ev.key === 'Enter' || ev.key === ' ') {
+    ev.preventDefault()
+    emit('select', id)
+  }
+}
 </script>
 
 <template>
@@ -18,8 +25,12 @@ const maxValue = computed(() => props.max ?? Math.max(1, ...props.items.map((i) 
     <li
       v-for="(it, idx) in items"
       :key="it.id"
+      role="button"
+      tabindex="0"
+      :aria-label="`${it.name} ${it.value.toLocaleString('zh-CN')} 条，查看城市简报`"
       :class="{ clickable: true, active: it.id === activeId }"
       @click="emit('select', it.id)"
+      @keydown="onKey($event, it.id)"
     >
       <span class="rank num">{{ String(idx + 1).padStart(2, '0') }}</span>
       <span class="label" :title="it.name">{{ it.name }}</span>

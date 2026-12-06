@@ -156,7 +156,7 @@ const ariaText = computed(() =>
   <div class="feature-chart-wrap">
     <div class="legend-row">
       <span class="lg"><i class="sw-green"></i>本市占比</span>
-      <span class="lg"><i class="sw-line"></i>{{ cohortLabel }}（{{ cohortCount }} 城等权）</span>
+      <span class="lg"><i class="sw-line"></i>{{ cohortLabel }}</span>
     </div>
     <div ref="el" class="feature-chart" role="img" :aria-label="ariaText"></div>
   </div>

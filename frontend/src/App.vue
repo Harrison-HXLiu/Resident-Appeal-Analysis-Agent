@@ -56,7 +56,7 @@ onBeforeUnmount(() => off?.())
     <footer class="app-footer">
       <div class="footer-inner">
         <p>
-          研究候选系统：主题与性质标签为模型候选（同源 AI 盲标，非人工真值，人工验证 PENDING_MANUAL_VALIDATION）；
+          研究候选系统：主题与性质标签为模型候选（同源 AI 盲标，非人工真值，人工质量验证尚未完成）；
           回复日期间隔非行政办结耗时；未知地域单列；案例声音以议题级聚合描述呈现，真实脱敏原声待逐条展示授权。
         </p>
         <p class="tiny">

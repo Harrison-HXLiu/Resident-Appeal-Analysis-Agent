@@ -11,7 +11,7 @@ import MapWorkbench from '../components/MapWorkbench.vue'
           选择季度与主题查看各地诉求分布；悬浮城市查看热点议题，点击进入城市季度简报。
         </p>
       </div>
-      <p class="head-note tiny muted">研究候选版本 · 人工验证 PENDING_MANUAL_VALIDATION</p>
+      <p class="head-note tiny muted">研究候选版本 · 人工质量验证尚未完成</p>
     </header>
     <MapWorkbench />
   </div>
