@@ -151,6 +151,10 @@ def select_main_department(dept_rows: list[dict]) -> dict:
             "selection_policy": "functional_first",
             "top_overall": [],
         }
+    # deterministic tie-break: count desc, then normalized name
+    dept_rows = sorted(
+        dept_rows, key=lambda r: (-int(r["messages"]), str(r["department_normalized"]))
+    )
     total = sum(int(r["messages"]) for r in dept_rows)
     classified = []
     for row in dept_rows:
@@ -480,7 +484,7 @@ def compute_changes(
             }
         )
 
-    items.sort(key=lambda x: abs(x["diff_pp"]), reverse=True)
+    items.sort(key=lambda x: (-abs(x["diff_pp"]), x["l2_id"]))
     selected = items[:max_cards]
     if len(selected) < min_cards:
         return {
@@ -492,6 +496,21 @@ def compute_changes(
             "items": [],
         }
 
+    curr_row = store.quarter_row(city_id, quarter)
+    min_ratio = float(policy.get("min_observed_days_ratio", 0.6))
+    curr_ratio = (
+        round(int(curr_row["observed_days"]) / _quarter_days(quarter), 4) if curr_row is not None else None
+    )
+    prev_ratio = round(int(prev_row["observed_days"]) / _quarter_days(prev), 4)
+    curr_complete = bool(curr_ratio is not None and curr_ratio >= min_ratio)
+    prev_complete = bool(prev_ratio >= min_ratio)
+    coverage_warning = None
+    if not curr_complete or not prev_complete:
+        coverage_warning = (
+            f"本期观测天数比例 {curr_ratio:.1%}、上期 {prev_ratio:.1%}"
+            f"（最低要求 {min_ratio:.0%}）；季度覆盖不足时，占比变化可能受采集进度影响。"
+        )
+
     return {
         "status": "AVAILABLE",
         "previous_quarter": prev,
@@ -501,6 +520,11 @@ def compute_changes(
             "same_statistics_policy": True,
             "current_topic_ok_rows": topic_ok,
             "previous_topic_ok_rows": prev_ok,
+            "current_observed_days_ratio": curr_ratio,
+            "previous_observed_days_ratio": prev_ratio,
+            "current_quarter_complete": curr_complete,
+            "previous_quarter_complete": prev_complete,
+            "coverage_warning": coverage_warning,
             "note": "两个季度使用同一 V3 模型与同一统计政策；变化幅度为占比百分点差异，不代表治理成效。",
         },
         "items": selected,
@@ -585,7 +609,13 @@ def compute_stability(
 
 
 def build_aggregate_issue_descriptions(
-    store: "ProductStore", city_id: str, quarter: str, top_items: list[dict], ctype_items: list[dict]
+    store: "ProductStore",
+    city_id: str,
+    quarter: str,
+    top_items: list[dict],
+    ctype_items: list[dict],
+    topic_ok: int,
+    min_descriptive: int,
 ) -> list[dict]:
     """Level-3 content for section four: aggregate issue descriptions.
 
@@ -595,18 +625,22 @@ def build_aggregate_issue_descriptions(
     """
     descriptions: list[dict] = []
     top_ctype = ctype_items[0] if ctype_items else None
+    stable_rank = topic_ok >= min_descriptive
     for rank, item in enumerate(top_items[:2], start=1):
         if not item.get("conclusive", True):
             continue
+        rank_part = f"，位列第 {rank}" if stable_rank else ""
         text = (
-            f"本期该市「{item['l2_name']}」相关诉求 {item['messages']} 条，"
-            f"占已成功分类诉求的 {item['share_pct']}%，位列第 {rank}。"
+            f"本期该市「{item['l2_name']}」相关诉求 {int(item['messages']):,} 条，"
+            f"占已成功分类诉求的 {float(item['share_pct']):.2f}%{rank_part}。"
         )
         if top_ctype is not None:
             text += (
                 f"该市本期诉求性质以「{top_ctype['predicted_type']}」为主，"
-                f"占已分类诉求的 {top_ctype['share_pct']}%。"
+                f"占已分类诉求的 {float(top_ctype['share_pct']):.2f}%。"
             )
+        if not stable_rank:
+            text += "（本季主题成功分类量低于稳定排名的样本下限，不标注具体位次。）"
         descriptions.append(
             {
                 "display_type": "AGGREGATE_ISSUE_DESCRIPTION",
@@ -758,7 +792,7 @@ def assemble_fact_pack(
 
     top_n = int(report_cfg["top_n_issues"])
     denom = topic_ok
-    sorted_l2 = sorted(city_l2, key=lambda r: int(r["messages"]), reverse=True)
+    sorted_l2 = sorted(city_l2, key=lambda r: (-int(r["messages"]), str(r["v3_topic_l2_id"])))
     top_items = []
     for r in sorted_l2[:top_n]:
         l2_id = r["v3_topic_l2_id"]
@@ -788,7 +822,10 @@ def assemble_fact_pack(
     head = top_items[:summary_n]
     if head:
         parts = "、".join(f"{i['l2_name']}（{i['share_pct']}%）" for i in head)
-        total_pct = round(sum(i["share_pct"] or 0 for i in head), 2)
+        # Sum raw item counts before rounding: adding already-rounded shares can
+        # drift by 0.01pp (e.g. 9.82+4.70+3.73=18.25 vs true 132/723=18.26).
+        head_messages = sum(int(i["messages"]) for i in head)
+        total_pct = round(100.0 * head_messages / denom, 2) if denom else 0.0
         summary_sentence = f"本期诉求最集中于{parts}，前三项合计占已成功分类诉求的{total_pct}%。"
     else:
         summary_sentence = "该城市季度没有可用于排名的二级议题。"
@@ -827,7 +864,13 @@ def assemble_fact_pack(
         for r in ctype_rows
     ]
     aggregate_descriptions = build_aggregate_issue_descriptions(
-        store, city_id, quarter, top_items, ctype_items_pre
+        store,
+        city_id,
+        quarter,
+        top_items,
+        ctype_items_pre,
+        topic_ok,
+        int(policy["min_messages_descriptive"]),
     )
     if cases is None:
         part4 = {
@@ -858,16 +901,9 @@ def assemble_fact_pack(
         prev_q = changes["previous_quarter"]
         prev_row = store.quarter_row(city_id, prev_q)
         prev_end = str(prev_row["observed_end"]) if prev_row and prev_row.get("observed_end") else None
-        prev_start, prev_quarter_end = quarter_bounds(prev_q)
-        prev_complete = prev_end is not None and prev_end >= prev_quarter_end
-        changes["comparability"]["current_quarter_complete"] = bool(coverage_complete)
-        changes["comparability"]["previous_quarter_complete"] = bool(prev_complete)
+        # completeness flags/warnings are ratio-based and already set in
+        # compute_changes; only the raw previous end date is added here.
         changes["comparability"]["previous_observed_end"] = prev_end
-        if not coverage_complete or not prev_complete:
-            changes["comparability"]["coverage_warning"] = (
-                f"本期观测至 {observed_end_str}，上期观测至 {prev_end}；"
-                "任一季度未覆盖完整季度时，占比变化可能受采集进度影响。"
-            )
 
     ctype_items = ctype_items_pre
 

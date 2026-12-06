@@ -118,7 +118,8 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     "coverage_of_statistical": "indexed / all statistics-eligible identities",
                 },
                 "tokenizer": "jieba pre-segmentation + to_tsvector('simple')",
-                "semantic": "SEMANTIC_SEARCH_PILOT",
+                "semantic": "SEMANTIC_SEARCH_NOT_READY",
+                "semantic_note": "联合检索仅是结构化条件与关键词全文的联合过滤，不是向量语义检索；全国向量语料与索引尚未建设。",
                 "cached_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "cache_ttl_seconds": int(_COVERAGE_TTL),
             }
@@ -139,9 +140,9 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 "structured": True,
                 "fulltext": cov.get("status") == "READY",
                 "hybrid": cov.get("status") == "READY",
-                "semantic": "PILOT",
+                "semantic": "NOT_READY",
                 "coverage": cov,
-                "note": "只有真实可用的能力才置为 true；语义检索为试点范围，不代表全国覆盖。",
+                "note": "只有真实可用的能力才置为 true；语义检索未建设（SEMANTIC_SEARCH_NOT_READY），hybrid 仅为结构化过滤与关键词全文检索的联合。",
             },
         )
 
@@ -197,6 +198,15 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 _check_identifier(name, str(value))
         if quarter and not re.match(r"^\d{4}-Q[1-4]$", str(quarter)):
             raise HTTPException(status_code=422, detail="invalid quarter")
+        if l1 and l2:
+            parent = svc.store.taxonomy.l2_parent(str(l2)) if svc.store else None
+            if parent is None:
+                raise HTTPException(status_code=422, detail=f"unknown l2 {l2}")
+            if parent != l1:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"l2 {l2} does not belong to l1 {l1}",
+                )
 
         if mode in ("fulltext", "hybrid") and not keyword:
             raise HTTPException(status_code=422, detail="keyword is required for fulltext/hybrid")
