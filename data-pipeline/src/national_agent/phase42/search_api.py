@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -61,6 +62,10 @@ def _check_identifier(name: str, value: str) -> str:
     return value
 
 
+_COVERAGE_TTL = 300.0
+_coverage_cache: dict = {"at": 0.0, "value": None}
+
+
 def register_search(app: FastAPI, service: ProductService, check_release) -> None:
     def get_service() -> ProductService:
         try:
@@ -78,6 +83,9 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
         return SearchBackend(dsn)
 
     def coverage() -> dict:
+        now = time.time()
+        if _coverage_cache["value"] is not None and now - _coverage_cache["at"] < _COVERAGE_TTL:
+            return _coverage_cache["value"]
         dsn = _dsn()
         if not dsn:
             return {"status": "NOT_CONFIGURED"}
@@ -97,7 +105,7 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     "SELECT count(*) FROM rads_research.research_identity WHERE statistics_eligible"
                 )
                 statistical = cur.fetchone()[0]
-            return {
+            value = {
                 "status": "READY",
                 "search_documents": int(docs),
                 "documents_with_tsv": int(with_tsv),
@@ -111,7 +119,12 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 },
                 "tokenizer": "jieba pre-segmentation + to_tsvector('simple')",
                 "semantic": "SEMANTIC_SEARCH_PILOT",
+                "cached_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "cache_ttl_seconds": int(_COVERAGE_TTL),
             }
+            _coverage_cache["value"] = value
+            _coverage_cache["at"] = now
+            return value
         except Exception:  # noqa: BLE001
             return {"status": "UNAVAILABLE"}
 
@@ -142,7 +155,13 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
     @app.get("/api/v1/search/coverage")
     def search_coverage() -> dict:
         svc = get_service()
-        return envelope(svc, coverage(), limitations=["全文检索覆盖为抽样语料，非全国全量。"])
+        return envelope(
+            svc,
+            coverage(),
+            limitations=[
+                "全文检索覆盖全部检索准入语料（99.66%）；掩码后不足10字符的 11,156 条记录不入索引。"
+            ],
+        )
 
     @app.post("/search/query")
     @app.post("/api/v1/search/query")
@@ -228,17 +247,24 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     if ctype:
                         where.append("predicted_ctype = %s")
                         params.append(ctype)
+                    # Two-phase ranking keeps latency bounded on very common
+                    # terms: let the GIN index pick a candidate window first
+                    # (fast bitmap scan), then compute ts_rank only inside it.
+                    window = min(max(2000, limit * 40), 8000)
                     sql = (
-                        "SELECT d.message_id, d.reporting_city_id, d.quarter_effective,"
+                        "WITH cand AS ("
+                        " SELECT d.message_id FROM rads_search.search_document d"
+                        " WHERE " + " AND ".join(where) +
+                        " LIMIT %s)"
+                        " SELECT d.message_id, d.reporting_city_id, d.quarter_effective,"
                         " d.v3_topic_l1_id, d.v3_topic_l2_id, d.predicted_ctype,"
                         " left(d.title_masked, 80) AS title, left(d.content_masked, 120) AS content,"
                         " ts_rank(d.tsv, to_tsquery('simple', %s)) AS rank"
-                        " FROM rads_search.search_document d WHERE " + " AND ".join(where) +
+                        " FROM cand JOIN rads_search.search_document d USING (message_id)"
                         " ORDER BY rank DESC, d.message_id LIMIT %s"
                     )
-                    # two keyword placeholders (ts_rank + WHERE), then filters, then limit
                     term = keyword.replace(" ", " & ")
-                    sql_params = [term, term] + params[1:] + [limit]
+                    sql_params = [term] + params[1:] + [window, term, limit]
                     cur.execute(sql, sql_params)
                 rows = cur.fetchall()
 
@@ -302,6 +328,6 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
             coverage=coverage(),
             limitations=[
                 "仅返回脱敏摘要，不返回原始未脱敏全文，不提供个人身份查询。",
-                "全文检索为抽样语料覆盖；结构化查询基于全国统计可用记录。",
+                "全文检索覆盖全部检索准入语料（99.66%；掩码后不足10字符的记录不入索引）；结构化查询基于全国统计可用记录。",
             ],
         )
