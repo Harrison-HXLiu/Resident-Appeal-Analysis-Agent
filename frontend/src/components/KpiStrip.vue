@@ -45,7 +45,7 @@ dd.sub { font-size: var(--text-2xs); color: var(--c-faint); white-space: nowrap;
   .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi:nth-child(2n) { border-right: 0; }
   .kpi:nth-child(-n + 2) { border-bottom: 1px solid var(--c-line); }
-  dd.num { font-size: 18px; }
+  dd.num { font-size: 17px; white-space: normal; overflow: visible; line-height: 1.4; }
   dd.sub { white-space: normal; overflow: visible; line-height: 1.5; }
 }
 </style>

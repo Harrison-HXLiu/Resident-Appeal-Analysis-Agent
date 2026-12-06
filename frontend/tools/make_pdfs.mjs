@@ -77,6 +77,7 @@ for (const combo of combos) {
     level: pack.level,
     release_id: pack.binding.release_id,
     facts_hash: pack.facts_hash,
+    facts_hash_stable: pack.facts_hash_stable,
     report_id: pack.report_id,
     pdf_sha256: sha,
     pdf_bytes: buf.length,

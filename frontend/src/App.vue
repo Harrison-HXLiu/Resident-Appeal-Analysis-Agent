@@ -39,7 +39,7 @@ onBeforeUnmount(() => off?.())
         </nav>
         <div class="header-meta">
           <span class="chip">v{{ appVersion }} · 候选</span>
-          <span v-if="meta.versions" class="chip info">数据版本 {{ meta.versions.release_id ?? '—' }}</span>
+          <span v-if="meta.versions" class="chip info">研究候选数据</span>
         </div>
       </div>
     </header>

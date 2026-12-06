@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { disposeOnUnmount, echarts, tooltipBase } from '../charts/echarts'
-import { fmtInt, fmtPP } from '../state/meta'
+import { fmtInt, fmtPct2, fmtPP } from '../state/meta'
 import type { FeatureItem } from '../types'
 
 const props = defineProps<{
@@ -53,8 +53,8 @@ function render() {
           const s = x.stat!
           return [
             `<b>${x.item.l2_name}</b> <span style="color:#67737f">· ${x.item.l1_name}</span>`,
-            `本市占比：<b>${cityVals[idx].toFixed(2)}%</b>（${fmtInt(x.item.messages)} 条）`,
-            `${props.cohortLabel}（${s.reference_city_count} 城）：${refVals[idx].toFixed(2)}%`,
+            `本市占比：<b>${fmtPct2(cityVals[idx])}%</b>（${fmtInt(x.item.messages)} 条）`,
+            `${props.cohortLabel}（该议题 ${s.reference_city_count} 城）：${fmtPct2(refVals[idx])}%`,
             `差异：<b>${fmtPP(s.delta_pp)}</b>`,
             s.comparability_status === 'comparable' ? '' : '不可比：' + (s.comparability_status ?? ''),
           ]
@@ -88,7 +88,7 @@ function render() {
             show: true,
             position: 'right',
             distance: 6,
-            formatter: (p: any) => `${Number(p.value).toFixed(2)}%`,
+            formatter: (p: any) => `${fmtPct2(Number(p.value))}%`,
             color: '#55636f',
             fontSize: 12,
           },
@@ -116,7 +116,7 @@ function render() {
                   style: {
                     x: x + 4,
                     y: yCenter - half - 14,
-                    text: `${(api.value(0) as number).toFixed(2)}%`,
+                    text: `${fmtPct2(api.value(0) as number)}%`,
                     fill: '#67737f',
                     fontSize: 10,
                   },
@@ -146,7 +146,7 @@ const ariaText = computed(() =>
   picked.value
     .map(
       (x) =>
-        `${x.item.l2_name} 本市 ${(x.item.city_share * 100).toFixed(2)}%，参考均值 ${(x.stat!.reference_share * 100).toFixed(2)}%`
+        `${x.item.l2_name} 本市 ${fmtPct2(x.item.city_share * 100)}%，参考均值 ${fmtPct2(x.stat!.reference_share * 100)}%`
     )
     .join('；')
 )

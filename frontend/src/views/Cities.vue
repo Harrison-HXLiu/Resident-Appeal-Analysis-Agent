@@ -147,7 +147,7 @@ const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarte
     </section>
 
     <p class="tiny muted foot">
-      覆盖率 = 主题分类成功记录 / 统计可用记录；合计行的分母来自全国统计口径，与身份总量（含重复排除）不同。
+      覆盖率 = 主题分类成功记录 / 统计可用记录。列表合计为地图可归属城市全部记录（含无有效日期与未分类），与“地图统计口径”（有日期且分类成功）不同；身份总量另含已确认重复入库记录（仅从统计层排除，不物理删除）。
       <template v-if="noQuarterNames.length">
         <br/>无季度数据城市：{{ noQuarterNames.join('、') }}（记录无有效发帖日期，不虚构季度；累计量正常显示）。
       </template>

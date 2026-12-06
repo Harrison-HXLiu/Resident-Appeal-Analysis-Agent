@@ -8,7 +8,7 @@ import ChangeCards from '../components/ChangeCards.vue'
 import FeatureDiff from '../components/FeatureDiff.vue'
 import IssueBarChart from '../components/IssueBarChart.vue'
 import {
-  cityOf, ensureMeta, fmtInt, fmtPct, fmtPP, levelLabel, meta, quarterLabel,
+  cityOf, ensureMeta, fmtInt, fmtPct, fmtPct2, fmtPP, levelLabel, meta, quarterLabel,
 } from '../state/meta'
 import type { CityQuarterRow, FactPack } from '../types'
 
@@ -178,7 +178,7 @@ const featureLines = computed(() =>
     const s = it.statistics?.[featureStat.value]
     if (!s) return ''
     const cmp = s.comparability_status && s.comparability_status !== 'comparable' ? '（不可比：' + s.comparability_status + '）' : ''
-    return `「${it.l2_name}」本市 ${(it.city_share * 100).toFixed(2)}%，参考均值 ${(s.reference_share * 100).toFixed(2)}%，差异 ${fmtPP(s.delta_pp)}${cmp}`
+    return `「${it.l2_name}」本市 ${fmtPct2(it.city_share * 100)}%，参考均值 ${fmtPct2(s.reference_share * 100)}%，差异 ${fmtPP(s.delta_pp)}${cmp}`
   })
 )
 
@@ -213,6 +213,10 @@ const featureLowSupport = computed(() => {
     })
     .map((it) => it.l2_name)
 })
+
+const cohortIncludesTarget = computed(() =>
+  (featureCohort.value?.used ?? []).some((u) => u.city_id === (pack.value?.city.city_id ?? ''))
+)
 
 const cohortNames = computed(() => {
   const used = featureCohort.value?.used ?? []
@@ -440,7 +444,7 @@ onBeforeUnmount(() => ac?.abort())
             </ul>
             <div class="cohort-strip">
               <span class="chip" :class="featureCohort?.reference_quality_status === 'PARTIAL_COHORT' ? 'warn' : 'info'">
-                参考均值集合 · {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城等权（含本市）
+                参考均值集合 · {{ featureCohort?.actual_city_count ?? featureCohort?.reference_city_count ?? '—' }} 城等权（{{ cohortIncludesTarget ? '含本市' : '不含本市' }}）
               </span>
               <span class="tiny muted">
                 政策：固定五城等权 · 计划 {{ featureCohort?.planned_city_count ?? 5 }} 城 · 实际
@@ -451,7 +455,8 @@ onBeforeUnmount(() => ac?.abort())
             </div>
             <p class="tiny muted mt6">
               差异 = 本市占比 − 参考均值（各议题使用自身参考均值）；参考城市：{{ cohortNames }}。
-              仅展示达到本市最小样本且差值显著为正的议题；参考集合中单城条数低于支持阈值时，参考均值仅作方向性参考。
+              仅展示达到本市最小样本且差值显著为正的议题；单个议题的参考城数可能少于队列城数（该议题在部分参考城市无记录），
+              以逐议题实际参与数为准；参考集合中单城条数低于支持阈值时，参考均值仅作方向性参考。
             </p>
             <p v-if="featureLowSupport.length" class="note warn small mt6">
               参考支持受限：{{ featureLowSupport.join('、') }} 在参考城市中条数低于最小支持阈值（10 条/城），
@@ -515,9 +520,9 @@ onBeforeUnmount(() => ac?.abort())
           </ul>
           <p class="tiny muted">
             数据绑定：{{ pack.binding.release_id }} · {{ pack.binding.statistics_version }} · {{ pack.binding.taxonomy_version }} ·
-            模板 {{ pack.binding.template_version ?? '—' }} · 事实哈希 {{ (pack.facts_hash ?? '').slice(0, 12) }}…
+            模板 {{ pack.binding.template_version ?? '—' }} · 事实哈希 {{ ((pack.facts_hash_stable ?? pack.facts_hash) ?? '').slice(0, 12) }}…
           </p>
-          <p class="tiny muted">本简报为研究候选版本（{{ pack.data_status ?? 'candidate_pending_approval' }}），人工质量验证尚未完成（原始状态码 PENDING_MANUAL_VALIDATION），不构成官方结论。</p>
+          <p class="tiny muted">本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。</p>
           <p class="print-foot tiny muted">全国居民诉求研究平台 · 研究候选版本 · 数据版本 {{ pack.binding.release_id }}</p>
         </footer>
       </article>

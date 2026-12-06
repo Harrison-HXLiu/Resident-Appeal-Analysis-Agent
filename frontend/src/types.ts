@@ -379,6 +379,7 @@ export interface FactPack {
   limitations: string[]
   data_status?: string
   facts_hash?: string
+  facts_hash_stable?: string
   report_id?: string
 }
 
