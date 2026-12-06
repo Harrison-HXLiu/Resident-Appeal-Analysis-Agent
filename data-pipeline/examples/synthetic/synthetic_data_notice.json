@@ -1,0 +1,7 @@
+{
+  "synthetic_only": true,
+  "real_resident_data": false,
+  "purpose": "offline contract tests and handoff demonstration",
+  "urls": "example.invalid only",
+  "do_not_use_for_statistics": true
+}

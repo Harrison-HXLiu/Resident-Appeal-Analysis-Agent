@@ -1,0 +1,138 @@
+{
+  "gate": "C1.3",
+  "generated_at_utc": "2026-12-06T04:50:49Z",
+  "identity_rows": 4582548,
+  "confirmed_duplicate_rows": 24145,
+  "statistics_eligible_rows": 4558403,
+  "identity_minus_duplicates": 4558403,
+  "identity_minus_duplicates_equals_eligible": true,
+  "topic_ok_all_rows": 4581647,
+  "topic_ok_duplicate_rows": 24145,
+  "topic_ok_eligible_rows": 4557502,
+  "topic_ok_minus_duplicates": 4557502,
+  "topic_ok_minus_duplicates_equals_eligible": true,
+  "ctype_ok_all_rows": 4581647,
+  "ctype_ok_duplicate_rows": 24145,
+  "ctype_ok_eligible_rows": 4557502,
+  "all_duplicates_are_topic_ok": true,
+  "all_duplicates_are_ctype_ok": true,
+  "geo_status_counts": {
+    "reportable": 4333470,
+    "duplicate_ingestion": 24145,
+    "unknown": 224682,
+    "reassigned_by_override": 251
+  },
+  "geo_status_sum_equals_identity": true,
+  "unknown_rows_after": 224682,
+  "reassigned_by_override_rows": 251,
+  "reassigned_only_not_counted_as_duplicate": true,
+  "removed_reportable_cities": [
+    {
+      "city_id": "532529",
+      "rows": 3876,
+      "duplicates": 3876,
+      "eligible": 0
+    },
+    {
+      "city_id": "422801",
+      "rows": 1761,
+      "duplicates": 1761,
+      "eligible": 0
+    },
+    {
+      "city_id": "652301",
+      "rows": 984,
+      "duplicates": 984,
+      "eligible": 0
+    },
+    {
+      "city_id": "632701",
+      "rows": 80,
+      "duplicates": 80,
+      "eligible": 0
+    }
+  ],
+  "parent_changes": [
+    {
+      "duplicate_code": "532301",
+      "canonical_code": "532300",
+      "duplicate_rows": 31,
+      "duplicate_rows_excluded": 31,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 31,
+      "canonical_rows_eligible": 31
+    },
+    {
+      "duplicate_code": "532601",
+      "canonical_code": "532600",
+      "duplicate_rows": 38,
+      "duplicate_rows_excluded": 38,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 38,
+      "canonical_rows_eligible": 38
+    },
+    {
+      "duplicate_code": "532901",
+      "canonical_code": "532900",
+      "duplicate_rows": 48,
+      "duplicate_rows_excluded": 48,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 48,
+      "canonical_rows_eligible": 48
+    },
+    {
+      "duplicate_code": "532529",
+      "canonical_code": "532500",
+      "duplicate_rows": 3876,
+      "duplicate_rows_excluded": 3876,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 3876,
+      "canonical_rows_eligible": 3876
+    },
+    {
+      "duplicate_code": "422801",
+      "canonical_code": "422800",
+      "duplicate_rows": 1761,
+      "duplicate_rows_excluded": 1761,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 1761,
+      "canonical_rows_eligible": 1761
+    },
+    {
+      "duplicate_code": "652301",
+      "canonical_code": "652300",
+      "duplicate_rows": 984,
+      "duplicate_rows_excluded": 984,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 984,
+      "canonical_rows_eligible": 984
+    },
+    {
+      "duplicate_code": "632701",
+      "canonical_code": "632700",
+      "duplicate_rows": 80,
+      "duplicate_rows_excluded": 80,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 80,
+      "canonical_rows_eligible": 80
+    },
+    {
+      "duplicate_code": "230225",
+      "canonical_code": "623000",
+      "duplicate_rows": 297,
+      "duplicate_rows_excluded": 297,
+      "duplicate_rows_reassigned_only": 0,
+      "canonical_rows_total": 297,
+      "canonical_rows_eligible": 297
+    }
+  ],
+  "number_gap_explanations": {
+    "candidate_triples": 24112,
+    "rows_in_candidate_triples": 48332,
+    "note_membership": "三元组按（content_hash, post_date, platform_raw）定义；48,332 行分布在 24,112 个三元组中，多数三元组恰好 2 行（重复键 1 行 + 规范键 1 行），部分三元组在一侧有多行，因此 48,332 / 2 只是粗略估计。",
+    "rough_half_estimate": 24166,
+    "final_confirmed_duplicates": 24145,
+    "difference": 21,
+    "difference_explanation": "差异来自三处：(1) 同侧多行导致某些三元组不是严格 1:1；(2) 两个浙江省级平台的同日同文配对计入了 48,332 但被正确排除；(3) 海南存在仅重新归属、无对应重复的记录。"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "gate": "D6",
+  "generated_at_utc": "2026-12-06T06:10:00Z",
+  "full_text_status": "READY_PARTIAL_COVERAGE",
+  "documents": 330815,
+  "coverage_of_eligible": 0.101186,
+  "eligible_identities": 3269386,
+  "technique": {
+    "segmentation": "jieba 0.42.1 cut_all=False, pre-computed locally (version-locked)",
+    "index": "PostgreSQL tsvector('simple') + GIN",
+    "title_content_weighting": "title and content concatenated before segmentation; title truncated to 200 chars",
+    "pg_trgm_installed": true,
+    "pg_trgm_used_for_index": false,
+    "chinese_fts_extension": "zhparser/pg_jieba not available; not installed per instruction"
+  },
+  "query_evidence": [
+    {"query": "structured city=330100 quarter=2025-Q4 l2=c05s01", "total": 594, "matches_map_aggregate": true},
+    {"query": "fulltext 物业", "documents": 9821},
+    {"query": "fulltext 物业 & 收费", "documents": 985},
+    {"query": "fulltext 物业 + city=330100 + quarter=2025-Q4", "documents": 67},
+    {"query": "hybrid 物业 + city=330100", "returned": 2, "top_rank": 0.65}
+  ],
+  "latency_seconds": {"fulltext": [0.418913,0.420903,0.412945,0.438935,0.418884], "structured": [0.622916,0.494081,0.463125,0.475385,0.461653]},
+  "safety": {
+    "parameterised_sql": true,
+    "statement_timeout_ms": 15000,
+    "max_limit": 50,
+    "arbitrary_sql": false,
+    "raw_full_text_returned": false,
+    "snippet_cap_chars": 160,
+    "personal_identity_query": false
+  },
+  "quality_evaluation": {
+    "status": "NOT_RUN",
+    "reason": "本轮未构造100-200条人工/AI参考查询集；检索功能已通过真实查询验证，但未计算 Precision@K / Recall@K。"
+  },
+  "extension_path": "scripts/build_search_payload.py 的 SAMPLE_MOD 改为 1 即可生成全国全量语料；实测导入 330,815 条约 82 秒，外推全量约 14 分钟导入 + 约 8 分钟建 GIN。"
+}

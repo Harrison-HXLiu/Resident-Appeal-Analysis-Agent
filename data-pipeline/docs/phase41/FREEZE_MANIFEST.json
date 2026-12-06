@@ -1,0 +1,53 @@
+{
+  "taxonomy_version": "phase41-taxonomy-1.1.0",
+  "taxonomy_status": "frozen",
+  "effective_date": "2026-12-05",
+  "parent_version": "phase4-taxonomy-1.0.0",
+  "counts": {
+    "l1": 18,
+    "l2_total": 133,
+    "l2_unchanged": 124,
+    "l2_added": 9,
+    "l2_deprecated": 2
+  },
+  "added_l2": 9,
+  "deprecated_l2": [
+    "c17s09",
+    "c18s03"
+  ],
+  "new_l2_ids": [
+    "c01s09",
+    "c01s10",
+    "c05s08",
+    "c06s09",
+    "c06s10",
+    "c07s07",
+    "c08s08",
+    "c08s09",
+    "c09s13"
+  ],
+  "files_sha256": {
+    "taxonomy_v1.1.yaml": "ab55d553015ce16287959ebdb353c0940891dd791de2b749e2751ce9ead73050",
+    "TAXONOMY_V1.1.md": "e913c482e1a9713bc62c5f5e7c4332494f0c9eff091804fb6dd923a749cca31a",
+    "taxonomy_migration_v1_to_v1.1.json": "6bee7ffb20508f1a0ce76fdf079f085fb5e5b2ea59775272060eae7da52c24f5",
+    "LABELING_GUIDELINE_V2.md": "42204c158ada196346c363dcb400bdc66872a91439186bdc0d1b788fcd1a0535",
+    "LABEL_BOUNDARY_DECISION_TABLE.csv": "035e5b5747c3734d3fe7735af0618b1053be88156751b1e4f1896cfff3571ebd"
+  },
+  "evidence": {
+    "research_sample_rows": 77801,
+    "teacher_label_rows": 6250,
+    "review200_rows": 200,
+    "probe_evidence": "02_ACTIVE/phase41_semantic_quality/gate2/TOPIC_PROBE_EVIDENCE.json",
+    "root_cause_report": "02_ACTIVE/phase41_semantic_quality/SEMANTIC_ROOT_CAUSE_REPORT.md",
+    "note": "研究向量复用 v1（BGE 77,801/80 簇），仅对候选题做定向探针，不重算全量向量"
+  },
+  "quality_gates": {
+    "l1_stable": true,
+    "no_hard_class_deleted": true,
+    "every_label_has_definition_include_exclude_confusable_priority_examples_migration": true,
+    "praise_and_form_noise_removed_from_topics": true,
+    "evidence_backed_additions_only": true
+  },
+  "frozen_by": "phase41-semantic-quality pipeline (deterministic generator)",
+  "generator": "02_ACTIVE/phase41_semantic_quality/tools/build_taxonomy_v11.py"
+}

@@ -1,0 +1,1234 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-03T14:09:26.839762+00:00",
+  "migration": "local national-agent -> collaboration/Resident-Appeal-Analysis-Agent/data-pipeline",
+  "source": {
+    "repository": "local national-agent git repository (phase26-quality-closure branch)",
+    "commit": "456b2511ea93051fea9259c67fe0ec2c6cf4d0e1",
+    "tracked_files": 125
+  },
+  "destination": {
+    "branch": "feature/data-pipeline",
+    "directory": "data-pipeline"
+  },
+  "summary": {
+    "source_files": 125,
+    "migrated": 125,
+    "identical": 98,
+    "adapted": 27,
+    "excluded": 0,
+    "tools_migrated": 7
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "source_sha256": "bf2704fa9b8add8459d744afb337fe574530137175a7ccc68e0280ba747e5c22",
+      "source_bytes": 369,
+      "migrated": true,
+      "migrated_sha256": "6a23f11f209b509bebf5e8410403ecff0430fb62068e2fefc693d6d979bd3a33",
+      "status": "adapted",
+      "adaptation": "path or portability adaptation"
+    },
+    {
+      "path": "README.md",
+      "source_sha256": "717a5adfc4f3e717e8b6c3fb1d94527cc329dd66fc3c3e01a90479ca2587c1ae",
+      "source_bytes": 1741,
+      "migrated": true,
+      "migrated_sha256": "c529a04a252d37829257aa286b779f35535a7ccfd313caf0616fd3be3285caf7",
+      "status": "adapted",
+      "adaptation": "GitHub usage, data policy, external evidence configuration"
+    },
+    {
+      "path": "UPSTREAM_NOTICE.md",
+      "source_sha256": "65f22e92049e26feb0208dac030246d2ced336767559b7c3a1eba0ee369f5b20",
+      "source_bytes": 1867,
+      "migrated": true,
+      "migrated_sha256": "65f22e92049e26feb0208dac030246d2ced336767559b7c3a1eba0ee369f5b20",
+      "status": "identical"
+    },
+    {
+      "path": "configs/adapters.yaml",
+      "source_sha256": "c4b10b8ae7d046604252cb4de274db4bd4028df22e8e85e1e70b618bc1a895f4",
+      "source_bytes": 9713,
+      "migrated": true,
+      "migrated_sha256": "c4b10b8ae7d046604252cb4de274db4bd4028df22e8e85e1e70b618bc1a895f4",
+      "status": "identical"
+    },
+    {
+      "path": "configs/pipeline.yaml",
+      "source_sha256": "671e349f3f7eeb521e41951632ce83b42f7f3da81c72a9c49d5af5d0c83de78f",
+      "source_bytes": 1966,
+      "migrated": true,
+      "migrated_sha256": "671e349f3f7eeb521e41951632ce83b42f7f3da81c72a9c49d5af5d0c83de78f",
+      "status": "identical"
+    },
+    {
+      "path": "configs/privacy_rules.yaml",
+      "source_sha256": "a073d914d2dced26cdcfc100885605a1bd417441de56baa5ee2cb5ee5b269082",
+      "source_bytes": 7698,
+      "migrated": true,
+      "migrated_sha256": "a073d914d2dced26cdcfc100885605a1bd417441de56baa5ee2cb5ee5b269082",
+      "status": "identical"
+    },
+    {
+      "path": "configs/rads_v1.json",
+      "source_sha256": "47189ae1ccbe024feced220d3cd06770af7386ce8d737c6294883ab2afd34a43",
+      "source_bytes": 25741,
+      "migrated": true,
+      "migrated_sha256": "47189ae1ccbe024feced220d3cd06770af7386ce8d737c6294883ab2afd34a43",
+      "status": "identical"
+    },
+    {
+      "path": "configs/taxonomy.yaml",
+      "source_sha256": "d3525f6a1c5b30674f67cd4cf53c26bd246c2f441a3bb63b62483aa36db10af4",
+      "source_bytes": 40472,
+      "migrated": true,
+      "migrated_sha256": "d3525f6a1c5b30674f67cd4cf53c26bd246c2f441a3bb63b62483aa36db10af4",
+      "status": "identical"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "source_sha256": "8c4e773465155af0f10e1453f30b2530f4a3721c2caeac131bf937a88b1753d2",
+      "source_bytes": 3347,
+      "migrated": true,
+      "migrated_sha256": "d990a3180086321487e96d4c38161a8b9b4d73bd407fa580886b0a75a1c750b2",
+      "status": "adapted",
+      "adaptation": "package-relative commands and configurable output path"
+    },
+    {
+      "path": "docs/data/DATA_PIPELINE_OPERATIONS.md",
+      "source_sha256": "38c1df70aa2b3590101eeec9fd0c01017bb00d4706c950e3db331cd9013c1bd0",
+      "source_bytes": 4174,
+      "migrated": true,
+      "migrated_sha256": "e2bb0e640d9ea0552f4ccf1acde6bc6461f8d6cc93a7a215eff3ecb8e2ac870d",
+      "status": "adapted",
+      "adaptation": "placeholders for approved interpreter and external data/output roots"
+    },
+    {
+      "path": "docs/data/DATA_STANDARD_FOR_TEAM.md",
+      "source_sha256": "d4e949b7278c276f1a9d5d26039aa44ec79334655e0faec23ea12a1f9b6eea0c",
+      "source_bytes": 4925,
+      "migrated": true,
+      "migrated_sha256": "ac0c1064554958f7200260193f836b11d82f4b1a8f5ca103719ad915a1cb70af",
+      "status": "adapted",
+      "adaptation": "package-relative paths and generic interpreter policy"
+    },
+    {
+      "path": "docs/data/PRD_SECTION_SUPPLEMENT.md",
+      "source_sha256": "485e4a68a0bfbb8f6bc3c500b3eefaef0a5d39adbfdc22db0458597e181d09bb",
+      "source_bytes": 5243,
+      "migrated": true,
+      "migrated_sha256": "485e4a68a0bfbb8f6bc3c500b3eefaef0a5d39adbfdc22db0458597e181d09bb",
+      "status": "identical"
+    },
+    {
+      "path": "docs/data/PRODUCTION_DB_CANDIDATE.md",
+      "source_sha256": "fec34d028ca85f5bfe5d14b76f4926fda958372695cacdface89d34774dfcc3b",
+      "source_bytes": 5967,
+      "migrated": true,
+      "migrated_sha256": "fec34d028ca85f5bfe5d14b76f4926fda958372695cacdface89d34774dfcc3b",
+      "status": "identical"
+    },
+    {
+      "path": "docs/data/RADS_V1.0.md",
+      "source_sha256": "5aa269d111be55b21a6c4611c1fc2cb8f089c4c7a39b2d56728d590b7af585d2",
+      "source_bytes": 16288,
+      "migrated": true,
+      "migrated_sha256": "5aa269d111be55b21a6c4611c1fc2cb8f089c4c7a39b2d56728d590b7af585d2",
+      "status": "identical"
+    },
+    {
+      "path": "docs/data/data_dictionary.csv",
+      "source_sha256": "dc9ccd52d394ca48b252cdf60cec6ce88be91051c1baca48de28b5f4e312f0bb",
+      "source_bytes": 20081,
+      "migrated": true,
+      "migrated_sha256": "dc9ccd52d394ca48b252cdf60cec6ce88be91051c1baca48de28b5f4e312f0bb",
+      "status": "identical"
+    },
+    {
+      "path": "docs/data/prd_field_crosswalk.csv",
+      "source_sha256": "2651e641dc93d44747675de2789869bf2a684844fb1ed4cac7df412049991fd6",
+      "source_bytes": 3190,
+      "migrated": true,
+      "migrated_sha256": "2651e641dc93d44747675de2789869bf2a684844fb1ed4cac7df412049991fd6",
+      "status": "identical"
+    },
+    {
+      "path": "pyproject.toml",
+      "source_sha256": "932c8a6d65c9720644846cfb1d506abb1e8aee4909216c529b8a1405a96f9a08",
+      "source_bytes": 804,
+      "migrated": true,
+      "migrated_sha256": "932c8a6d65c9720644846cfb1d506abb1e8aee4909216c529b8a1405a96f9a08",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/build_gold.py",
+      "source_sha256": "4e71982e910bb7115420aec21894eb897108ecb67139f48177297351ccd4bbe2",
+      "source_bytes": 9362,
+      "migrated": true,
+      "migrated_sha256": "607248362fee3071f17775516f0dcf0e154570703bc91fd4521bed4399efca67",
+      "status": "adapted",
+      "adaptation": "generic interpreter reference in docstring"
+    },
+    {
+      "path": "scripts/capture_environment.py",
+      "source_sha256": "245d35dd3c8bca6bc87db4f4cab353e4e283c29dbbc2bd004f3032f8a8c92266",
+      "source_bytes": 2680,
+      "migrated": true,
+      "migrated_sha256": "406d7a644d2ddbd05c09febb037106e60ef2e9da83760bbbb769b9345556fe47",
+      "status": "adapted",
+      "adaptation": "RADS_PROJECT_ROOT with package-relative default"
+    },
+    {
+      "path": "scripts/classification_cli.py",
+      "source_sha256": "e59a44d164635685545799a4e8c409e29ee518c2cb9ec6a922c31a15b6f7bb5f",
+      "source_bytes": 12133,
+      "migrated": true,
+      "migrated_sha256": "e59a44d164635685545799a4e8c409e29ee518c2cb9ec6a922c31a15b6f7bb5f",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/collection_cli.py",
+      "source_sha256": "208efe6db3046608401540cb9942863be4789e2bea007528702aae7879076059",
+      "source_bytes": 12976,
+      "migrated": true,
+      "migrated_sha256": "208efe6db3046608401540cb9942863be4789e2bea007528702aae7879076059",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/data_cli.py",
+      "source_sha256": "4aa5e7170cd44f80034f078b6e14bfb0e9bb057e93c36195219c87f43a795ce4",
+      "source_bytes": 16333,
+      "migrated": true,
+      "migrated_sha256": "4aa5e7170cd44f80034f078b6e14bfb0e9bb057e93c36195219c87f43a795ce4",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/finalize_phase2_staging.py",
+      "source_sha256": "7dd789f35850fcbbb03962cbac68bb579e14eeb0485db355e091e922e6dad433",
+      "source_bytes": 7421,
+      "migrated": true,
+      "migrated_sha256": "7dd789f35850fcbbb03962cbac68bb579e14eeb0485db355e091e922e6dad433",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/generate_master_report.py",
+      "source_sha256": "0f189f03c8e259dfd852a01b342611aeaf592092a0bbe57fb1c3d52a9b5332c5",
+      "source_bytes": 25162,
+      "migrated": true,
+      "migrated_sha256": "dba901db06832de883591f19fc1cf64f7779af4c7fcfbf99ecbfd942d16e5a05",
+      "status": "adapted",
+      "adaptation": "RADS_PROJECT_ROOT with package-relative default; dynamic root text"
+    },
+    {
+      "path": "scripts/phase2_release_drill.py",
+      "source_sha256": "fa470ef6490a98c6c868be774694cb462a2e768a6527bdb574803eec7f7a95e4",
+      "source_bytes": 14068,
+      "migrated": true,
+      "migrated_sha256": "fa470ef6490a98c6c868be774694cb462a2e768a6527bdb574803eec7f7a95e4",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/pipeline_cli.py",
+      "source_sha256": "fd34523ce5d17735978aeb813629d2d9718d26ba371e0dce75e4f56bf9debcec",
+      "source_bytes": 6719,
+      "migrated": true,
+      "migrated_sha256": "fd34523ce5d17735978aeb813629d2d9718d26ba371e0dce75e4f56bf9debcec",
+      "status": "identical"
+    },
+    {
+      "path": "scripts/run_acceptance.ps1",
+      "source_sha256": "9d30a030d44ab6a06a99447820567810510edfa229cc3a3bb68349de3da0c34c",
+      "source_bytes": 1790,
+      "migrated": true,
+      "migrated_sha256": "c6cc5094c5ef21fa8d7d25a04d90b87a5cff1369f4094a1ad9f94425fb16ede9",
+      "status": "adapted",
+      "adaptation": "package-relative layout; interpreter from RADS_PYTHON"
+    },
+    {
+      "path": "scripts/validate_phase1.py",
+      "source_sha256": "e1e914cf7bffceb6cbadd5b4b12e4c822d43ed68f3da6ad62bd1a6e010553132",
+      "source_bytes": 15334,
+      "migrated": true,
+      "migrated_sha256": "0d6e1002cb6e4c48efebaa3740fbf1a40cc5cb857c0f709d5fecc3fac82192c8",
+      "status": "adapted",
+      "adaptation": "RADS_PROJECT_ROOT with package-relative default"
+    },
+    {
+      "path": "scripts/verify_phase2_integrity.py",
+      "source_sha256": "85f68c963fd281eb3c79838f2e1cf6fdababe4d1e35f597ff14fb4f005742dac",
+      "source_bytes": 4147,
+      "migrated": true,
+      "migrated_sha256": "85f68c963fd281eb3c79838f2e1cf6fdababe4d1e35f597ff14fb4f005742dac",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/__init__.py",
+      "source_sha256": "4f0d1df0f3612eb8d0d8ef0f7c17847609bd1096e71365a1a101eef65e9bb26c",
+      "source_bytes": 67,
+      "migrated": true,
+      "migrated_sha256": "4f0d1df0f3612eb8d0d8ef0f7c17847609bd1096e71365a1a101eef65e9bb26c",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/api/__init__.py",
+      "source_sha256": "86a7a73755f038e1f73d91c70fe8e76222ccb068e9e5e303458f74f05876c7cb",
+      "source_bytes": 104,
+      "migrated": true,
+      "migrated_sha256": "86a7a73755f038e1f73d91c70fe8e76222ccb068e9e5e303458f74f05876c7cb",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/api/app.py",
+      "source_sha256": "25b88f90ca7a9048c786493399f0fd961ac190995664d0a0c5735f41c2ae2a41",
+      "source_bytes": 6572,
+      "migrated": true,
+      "migrated_sha256": "25b88f90ca7a9048c786493399f0fd961ac190995664d0a0c5735f41c2ae2a41",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/__init__.py",
+      "source_sha256": "cd5149ee69cf60ff502eda75543b113706bdd7514fb1a06f27e73a82b5ebb529",
+      "source_bytes": 523,
+      "migrated": true,
+      "migrated_sha256": "cd5149ee69cf60ff502eda75543b113706bdd7514fb1a06f27e73a82b5ebb529",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/benchmark.py",
+      "source_sha256": "e6fdde29f562eeb1ba8d609211626a1e7b41a6e52d94df8869633073661dafce",
+      "source_bytes": 9155,
+      "migrated": true,
+      "migrated_sha256": "e6fdde29f562eeb1ba8d609211626a1e7b41a6e52d94df8869633073661dafce",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/dataset.py",
+      "source_sha256": "1ceb17eba789d5ba3f0e545748dfe6fd204529f64b637f139735f64a8967d7ab",
+      "source_bytes": 18737,
+      "migrated": true,
+      "migrated_sha256": "1ceb17eba789d5ba3f0e545748dfe6fd204529f64b637f139735f64a8967d7ab",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/environment.py",
+      "source_sha256": "08beee65321869f849ce89a37ab8a65f3069b0417f144fe800752c5b09f19ba2",
+      "source_bytes": 4674,
+      "migrated": true,
+      "migrated_sha256": "08beee65321869f849ce89a37ab8a65f3069b0417f144fe800752c5b09f19ba2",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/gates.py",
+      "source_sha256": "4055ae58a860726f1c7eefe7aa82c9695b5588b32b0895907333257e85d2d595",
+      "source_bytes": 8619,
+      "migrated": true,
+      "migrated_sha256": "4055ae58a860726f1c7eefe7aa82c9695b5588b32b0895907333257e85d2d595",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/ml.py",
+      "source_sha256": "17b5c8b3fb136fbcbc3686312fcfd60f54417de8ebe26de48c1d36420724035b",
+      "source_bytes": 16844,
+      "migrated": true,
+      "migrated_sha256": "17b5c8b3fb136fbcbc3686312fcfd60f54417de8ebe26de48c1d36420724035b",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/models.py",
+      "source_sha256": "c5f22e64ac9e1797017f0e4d2561c1371dae71915d5337864a78ac85c95aae25",
+      "source_bytes": 1120,
+      "migrated": true,
+      "migrated_sha256": "c5f22e64ac9e1797017f0e4d2561c1371dae71915d5337864a78ac85c95aae25",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/rules.py",
+      "source_sha256": "668e5934aa457af6fc0280b45b294a061e41b86e67427321feab0e9a7a77ec64",
+      "source_bytes": 9217,
+      "migrated": true,
+      "migrated_sha256": "668e5934aa457af6fc0280b45b294a061e41b86e67427321feab0e9a7a77ec64",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/classification/taxonomy.py",
+      "source_sha256": "7e90d165f92a6f4b8bde9cf502d0a80dd9d6b2d5807cf2bcff5c4224e159dcbf",
+      "source_bytes": 8314,
+      "migrated": true,
+      "migrated_sha256": "7e90d165f92a6f4b8bde9cf502d0a80dd9d6b2d5807cf2bcff5c4224e159dcbf",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/__init__.py",
+      "source_sha256": "1558336d4b09bcccbccf88c25f44750b709217127c62520ff90509974bfc4450",
+      "source_bytes": 949,
+      "migrated": true,
+      "migrated_sha256": "1558336d4b09bcccbccf88c25f44750b709217127c62520ff90509974bfc4450",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/adapters.py",
+      "source_sha256": "8e7b7033716d1a04042bbd210d5e92a7db66142a687b04dfa912e902a1043355",
+      "source_bytes": 14021,
+      "migrated": true,
+      "migrated_sha256": "8e7b7033716d1a04042bbd210d5e92a7db66142a687b04dfa912e902a1043355",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/checkpoints.py",
+      "source_sha256": "ee7e4b9248ad795b9437e0daea4978959ffb2acb95288e6d1c01f47b351acd87",
+      "source_bytes": 2401,
+      "migrated": true,
+      "migrated_sha256": "ee7e4b9248ad795b9437e0daea4978959ffb2acb95288e6d1c01f47b351acd87",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/models.py",
+      "source_sha256": "395f6ede6ec38c40f4e6fe37d65a3d0836b008c7a5dd2c59c5f167916e3fc439",
+      "source_bytes": 2775,
+      "migrated": true,
+      "migrated_sha256": "395f6ede6ec38c40f4e6fe37d65a3d0836b008c7a5dd2c59c5f167916e3fc439",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/normalize.py",
+      "source_sha256": "52513ccbb4f38a539d554e266e07ca9e310f6b7400d9e29941a187f3a82e904a",
+      "source_bytes": 7444,
+      "migrated": true,
+      "migrated_sha256": "52513ccbb4f38a539d554e266e07ca9e310f6b7400d9e29941a187f3a82e904a",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/registry.py",
+      "source_sha256": "8e4b97a5c6391919e58964cff006892c5406045263f9ec5cd3564f425fdba97c",
+      "source_bytes": 5618,
+      "migrated": true,
+      "migrated_sha256": "8e4b97a5c6391919e58964cff006892c5406045263f9ec5cd3564f425fdba97c",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/collection/scheduler.py",
+      "source_sha256": "13457c93c695288e5d1ce752a265ff13d74a755048577750231e95aa391b5fc6",
+      "source_bytes": 12457,
+      "migrated": true,
+      "migrated_sha256": "13457c93c695288e5d1ce752a265ff13d74a755048577750231e95aa391b5fc6",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/config.py",
+      "source_sha256": "4eee2b874b569389c17a09e20a9fbb98186435aba07669089cd05d3ac7cd617a",
+      "source_bytes": 1226,
+      "migrated": true,
+      "migrated_sha256": "7d851f5d8ef79ad8ca81f0261e63886408eea16239dcedf965f891fbf3ffc49a",
+      "status": "adapted",
+      "adaptation": "repo-relative defaults; no local absolute defaults"
+    },
+    {
+      "path": "src/national_agent/contracts/__init__.py",
+      "source_sha256": "8915424cab4fc1db68a0cfc7360cbe44357b766dff76eb85a023de6d4a219a2a",
+      "source_bytes": 976,
+      "migrated": true,
+      "migrated_sha256": "8915424cab4fc1db68a0cfc7360cbe44357b766dff76eb85a023de6d4a219a2a",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/contracts/api_response_schema.json",
+      "source_sha256": "76cb840e31a6dbb2bf65b42e4b742566b35452494e4fd7533e59c31a3deb4473",
+      "source_bytes": 17581,
+      "migrated": true,
+      "migrated_sha256": "76cb840e31a6dbb2bf65b42e4b742566b35452494e4fd7533e59c31a3deb4473",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/contracts/city_report_schema.json",
+      "source_sha256": "aba7bc5a4c78562cdb4269219083b7887284d13c232c9c752aaf3ed265ed798b",
+      "source_bytes": 20927,
+      "migrated": true,
+      "migrated_sha256": "aba7bc5a4c78562cdb4269219083b7887284d13c232c9c752aaf3ed265ed798b",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/contracts/map_index_schema.json",
+      "source_sha256": "b45dd2fcf71067aa26042d97d3d6aeb2135f091bbe7e286eecdd65c90e323ab6",
+      "source_bytes": 14697,
+      "migrated": true,
+      "migrated_sha256": "b45dd2fcf71067aa26042d97d3d6aeb2135f091bbe7e286eecdd65c90e323ab6",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/contracts/standard_message_schema.json",
+      "source_sha256": "d6930661ac2b807c2e86e4c10c59c5fb57fc9c594f49ef887de5b9d65858c076",
+      "source_bytes": 15668,
+      "migrated": true,
+      "migrated_sha256": "d6930661ac2b807c2e86e4c10c59c5fb57fc9c594f49ef887de5b9d65858c076",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/__init__.py",
+      "source_sha256": "36959ffa990d8fb875b3886f687f5fc1b7dc880f05ea7e2a7f5b8b7887e78fae",
+      "source_bytes": 555,
+      "migrated": true,
+      "migrated_sha256": "36959ffa990d8fb875b3886f687f5fc1b7dc880f05ea7e2a7f5b8b7887e78fae",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/cleaning.py",
+      "source_sha256": "276699106a9b3aae01ec450abbcb700ff34ce4571b68d2fd2d31a6957770a3f4",
+      "source_bytes": 16807,
+      "migrated": true,
+      "migrated_sha256": "276699106a9b3aae01ec450abbcb700ff34ce4571b68d2fd2d31a6957770a3f4",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/contracts.py",
+      "source_sha256": "5ad73252b16caacc69dec6f516075b9d92fa2c3aa3d130d188e387e5da6baf37",
+      "source_bytes": 45759,
+      "migrated": true,
+      "migrated_sha256": "5ad73252b16caacc69dec6f516075b9d92fa2c3aa3d130d188e387e5da6baf37",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/dedupe.py",
+      "source_sha256": "a0ba33179f2fe221e3060ccf9de839106f71cd687b09ebfb6543f35555ec5774",
+      "source_bytes": 45193,
+      "migrated": true,
+      "migrated_sha256": "0585ba3574a66e690b6d2a8a0bd8dfd0b5c297e541fbf15c3665afec8f377d43",
+      "status": "adapted",
+      "adaptation": "generic reproduction command in report template"
+    },
+    {
+      "path": "src/national_agent/phase2/lineage.py",
+      "source_sha256": "413865227c69c3d623afa9fcea3a69ad3824358fd6fabe1628b892ad4036ab3d",
+      "source_bytes": 13542,
+      "migrated": true,
+      "migrated_sha256": "413865227c69c3d623afa9fcea3a69ad3824358fd6fabe1628b892ad4036ab3d",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/master_data.py",
+      "source_sha256": "b1d744673497d7c1c987df2a53d8523a8bcf5eaa47441e0bdecf79e825ce1e13",
+      "source_bytes": 43959,
+      "migrated": true,
+      "migrated_sha256": "b1d744673497d7c1c987df2a53d8523a8bcf5eaa47441e0bdecf79e825ce1e13",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/privacy.py",
+      "source_sha256": "9c4f4650fc75583040baf931c8c1b1c55f6fb9471076ac961502283dbf80a7df",
+      "source_bytes": 16381,
+      "migrated": true,
+      "migrated_sha256": "9c4f4650fc75583040baf931c8c1b1c55f6fb9471076ac961502283dbf80a7df",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/processing.py",
+      "source_sha256": "41341b09c59632285ca786b429f82853be84eb2a91b8f75b0322eb621e04ed98",
+      "source_bytes": 113331,
+      "migrated": true,
+      "migrated_sha256": "41341b09c59632285ca786b429f82853be84eb2a91b8f75b0322eb621e04ed98",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/runtime.py",
+      "source_sha256": "631c4fd1a09bc2ebaa85d86c51bfc1c20c86029ffb1c12f860f1319275efe19f",
+      "source_bytes": 6869,
+      "migrated": true,
+      "migrated_sha256": "8baa9f7232489583b9a8617d63933e4e81d5e5df402eb22cc8761e934bd01f61",
+      "status": "adapted",
+      "adaptation": "config/protected-root resolution supports migrated layout"
+    },
+    {
+      "path": "src/national_agent/phase2/snapshot.py",
+      "source_sha256": "1849082563a7fef0c399c85802cedbab7293e92715b2c22b49affcdba4e26585",
+      "source_bytes": 47614,
+      "migrated": true,
+      "migrated_sha256": "1849082563a7fef0c399c85802cedbab7293e92715b2c22b49affcdba4e26585",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/standard.py",
+      "source_sha256": "a5df7725494ee0834d4803391e54f3a673e95532058f0f767e931dfb8769bde2",
+      "source_bytes": 21902,
+      "migrated": true,
+      "migrated_sha256": "a5df7725494ee0834d4803391e54f3a673e95532058f0f767e931dfb8769bde2",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase2/validation.py",
+      "source_sha256": "c3cf06794de552126af2323f85c5195665bb9306b35dacc4f02ecbd632ee6556",
+      "source_bytes": 83008,
+      "migrated": true,
+      "migrated_sha256": "a719c5f0f834f5bcc93ad539ede7dff280feba1ab033109ee1972f3271331c13",
+      "status": "adapted",
+      "adaptation": "code/distribution root resolved dynamically; standard/taxonomy lookup supports migrated layout"
+    },
+    {
+      "path": "src/national_agent/phase2/validity.py",
+      "source_sha256": "cf0df98b919116e37a0c67df35f8121e7de37b624a5c7697870df79979a42cec",
+      "source_bytes": 8649,
+      "migrated": true,
+      "migrated_sha256": "cf0df98b919116e37a0c67df35f8121e7de37b624a5c7697870df79979a42cec",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/__init__.py",
+      "source_sha256": "06a666b71e6a2f6599984f878a2d5072e0cb166f677458eef857cddeb8ff4be4",
+      "source_bytes": 273,
+      "migrated": true,
+      "migrated_sha256": "06a666b71e6a2f6599984f878a2d5072e0cb166f677458eef857cddeb8ff4be4",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/admin_mapping.py",
+      "source_sha256": "00ad26dae515dbcf9a4691267d951d8ba613a1c33c65d83fa21798ef3c19035c",
+      "source_bytes": 61152,
+      "migrated": true,
+      "migrated_sha256": "00ad26dae515dbcf9a4691267d951d8ba613a1c33c65d83fa21798ef3c19035c",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/dedupe_hardening.py",
+      "source_sha256": "09f7b5bf1f8995870720d8efb63d83e5ffc2b47633556ca3458b344ee25e7439",
+      "source_bytes": 156407,
+      "migrated": true,
+      "migrated_sha256": "e79662209d2babe6dd96bf91bea7f974505592f7212fe4b9eac19a1555d62ee4",
+      "status": "adapted",
+      "adaptation": "generic reproduction command in report template"
+    },
+    {
+      "path": "src/national_agent/phase25/incremental_stress.py",
+      "source_sha256": "deb9e468227b416a32ba0de906d69f97d3154bfa3bcb585d721e650ac7777989",
+      "source_bytes": 93823,
+      "migrated": true,
+      "migrated_sha256": "deb9e468227b416a32ba0de906d69f97d3154bfa3bcb585d721e650ac7777989",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/privacy_review.py",
+      "source_sha256": "9b37b8ba42f23bc772d78bd60092795126bec87c9a295107f32258213eae3a19",
+      "source_bytes": 110609,
+      "migrated": true,
+      "migrated_sha256": "94ea04aa5a99e27a266cf8a0391351739e97ae748c4fef6b14d9071abe07f914",
+      "status": "adapted",
+      "adaptation": "path or portability adaptation"
+    },
+    {
+      "path": "src/national_agent/phase25/quality_reconciliation.py",
+      "source_sha256": "7fa1d1165daf4555c912969734519dddfe3919786f55394db0874c2d543093a4",
+      "source_bytes": 97367,
+      "migrated": true,
+      "migrated_sha256": "7fa1d1165daf4555c912969734519dddfe3919786f55394db0874c2d543093a4",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/safety.py",
+      "source_sha256": "cff2664954b318a941168c36db754c4ddcae97a574eab52ac478d629d85041d2",
+      "source_bytes": 3559,
+      "migrated": true,
+      "migrated_sha256": "cff2664954b318a941168c36db754c4ddcae97a574eab52ac478d629d85041d2",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/scratch_safety.py",
+      "source_sha256": "d89e90f8d40363c0bbf82a581e9e6d155e7ce546e4e78cf5a8c7391b0b1e6776",
+      "source_bytes": 3073,
+      "migrated": true,
+      "migrated_sha256": "d89e90f8d40363c0bbf82a581e9e6d155e7ce546e4e78cf5a8c7391b0b1e6776",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/phase25/storage_experiments.py",
+      "source_sha256": "532e55c4509997cb452a74b956a70f2b0b80859b88147d871ec62265cd13da43",
+      "source_bytes": 27307,
+      "migrated": true,
+      "migrated_sha256": "532e55c4509997cb452a74b956a70f2b0b80859b88147d871ec62265cd13da43",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/__init__.py",
+      "source_sha256": "70ca5cf263dfa2147436fae24dafd49d7affbba7338f0efbab193b7a59cbf154",
+      "source_bytes": 329,
+      "migrated": true,
+      "migrated_sha256": "70ca5cf263dfa2147436fae24dafd49d7affbba7338f0efbab193b7a59cbf154",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/dedupe.py",
+      "source_sha256": "958bf126720a6799d3e247fc3c3cc6cbafd46db093bd9d456bcaff7670d615b6",
+      "source_bytes": 8034,
+      "migrated": true,
+      "migrated_sha256": "958bf126720a6799d3e247fc3c3cc6cbafd46db093bd9d456bcaff7670d615b6",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/engine.py",
+      "source_sha256": "712ad9a3181d49a5aefdf816380acbc1a5b1a38acc2bd58deca6326dc1c1fd47",
+      "source_bytes": 73566,
+      "migrated": true,
+      "migrated_sha256": "712ad9a3181d49a5aefdf816380acbc1a5b1a38acc2bd58deca6326dc1c1fd47",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/normalization.py",
+      "source_sha256": "700a4938cc626a07f72db3a843c26fc42e2a68e4babd1aa7f1632c80ac360a4c",
+      "source_bytes": 15646,
+      "migrated": true,
+      "migrated_sha256": "700a4938cc626a07f72db3a843c26fc42e2a68e4babd1aa7f1632c80ac360a4c",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/readers.py",
+      "source_sha256": "bc49b37e7d7535036942f5e22261f4fcb3bf09453cf0b99c96c025359d6a4006",
+      "source_bytes": 11698,
+      "migrated": true,
+      "migrated_sha256": "bc49b37e7d7535036942f5e22261f4fcb3bf09453cf0b99c96c025359d6a4006",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/pipeline/schema.py",
+      "source_sha256": "9b194a3ec63ea89ecddb77bd1f24cbe0cb32c49f9da30276fe0bcd9e7f58ab18",
+      "source_bytes": 3256,
+      "migrated": true,
+      "migrated_sha256": "9b194a3ec63ea89ecddb77bd1f24cbe0cb32c49f9da30276fe0bcd9e7f58ab18",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/privacy/__init__.py",
+      "source_sha256": "fa60e9f11087eb49ac10d9500a84c122ac98ac3ffc43843d5f79975975f4bdd9",
+      "source_bytes": 39,
+      "migrated": true,
+      "migrated_sha256": "fa60e9f11087eb49ac10d9500a84c122ac98ac3ffc43843d5f79975975f4bdd9",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/privacy/redaction.py",
+      "source_sha256": "f4fb1821f052ee4586560017600f3d3f51a592d0967ae9f4f4d4f6ca599cffc3",
+      "source_bytes": 2610,
+      "migrated": true,
+      "migrated_sha256": "f4fb1821f052ee4586560017600f3d3f51a592d0967ae9f4f4d4f6ca599cffc3",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/registries/__init__.py",
+      "source_sha256": "e7f52ce2357d4c3cfa308c850eac0771c123f2a3e54f86876a8025f0eebe894d",
+      "source_bytes": 181,
+      "migrated": true,
+      "migrated_sha256": "e7f52ce2357d4c3cfa308c850eac0771c123f2a3e54f86876a8025f0eebe894d",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/registries/build.py",
+      "source_sha256": "241a61fca6eb0edd5b32412dbe9ace9da103b888cd480cf6f8a79bf1de937a48",
+      "source_bytes": 33946,
+      "migrated": true,
+      "migrated_sha256": "241a61fca6eb0edd5b32412dbe9ace9da103b888cd480cf6f8a79bf1de937a48",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/registries/common.py",
+      "source_sha256": "adb69e49578b5d455100e0bb9cd8994417849d5ce0ade789da89cfe792a47e0f",
+      "source_bytes": 12253,
+      "migrated": true,
+      "migrated_sha256": "adb69e49578b5d455100e0bb9cd8994417849d5ce0ade789da89cfe792a47e0f",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/__init__.py",
+      "source_sha256": "d9e3fec29fe7cfd6257ad2cd47321b09847b3057d0d3fee31aa200dd05ceb947",
+      "source_bytes": 1254,
+      "migrated": true,
+      "migrated_sha256": "d9e3fec29fe7cfd6257ad2cd47321b09847b3057d0d3fee31aa200dd05ceb947",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/core.py",
+      "source_sha256": "bfba1801a424ff2e0a9a259a125d22c5d10e7e677484b1624ff40c8a1d5ab30f",
+      "source_bytes": 29896,
+      "migrated": true,
+      "migrated_sha256": "bfba1801a424ff2e0a9a259a125d22c5d10e7e677484b1624ff40c8a1d5ab30f",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/gold.py",
+      "source_sha256": "09fde155ed308d8c59a37f395d6e03da3efe5aec1c179fe528a567754ed5a0de",
+      "source_bytes": 27110,
+      "migrated": true,
+      "migrated_sha256": "09fde155ed308d8c59a37f395d6e03da3efe5aec1c179fe528a567754ed5a0de",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/phase0.py",
+      "source_sha256": "77f78775f0ec9bfdade906787de161fb9cceacaa9c0d77579f1aa08568f9bc25",
+      "source_bytes": 14181,
+      "migrated": true,
+      "migrated_sha256": "77f78775f0ec9bfdade906787de161fb9cceacaa9c0d77579f1aa08568f9bc25",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/pipeline.py",
+      "source_sha256": "fa21095150d61718ba0056cca6ee1f4e3f553e18bd052eb9d40f8c45acbbe00d",
+      "source_bytes": 15968,
+      "migrated": true,
+      "migrated_sha256": "fa21095150d61718ba0056cca6ee1f4e3f553e18bd052eb9d40f8c45acbbe00d",
+      "status": "identical"
+    },
+    {
+      "path": "src/national_agent/statistics/store.py",
+      "source_sha256": "b536d9e6fcb569eb52469ed9ea566f1ec64ff4f28440ba80c98669afa535b74c",
+      "source_bytes": 15932,
+      "migrated": true,
+      "migrated_sha256": "b536d9e6fcb569eb52469ed9ea566f1ec64ff4f28440ba80c98669afa535b74c",
+      "status": "identical"
+    },
+    {
+      "path": "src/sitecustomize.py",
+      "source_sha256": "bac6a5af0b0ccad9e7bdfbe8f0d03fa4c22b8f32cdd3cc5545b3ffb9b2f1a349",
+      "source_bytes": 572,
+      "migrated": true,
+      "migrated_sha256": "bac6a5af0b0ccad9e7bdfbe8f0d03fa4c22b8f32cdd3cc5545b3ffb9b2f1a349",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_api.py",
+      "source_sha256": "01f5f3376434c645b6818151d94483959fcd3ecef8622c52d930d7a45bddf8ce",
+      "source_bytes": 14731,
+      "migrated": true,
+      "migrated_sha256": "01f5f3376434c645b6818151d94483959fcd3ecef8622c52d930d7a45bddf8ce",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_classification.py",
+      "source_sha256": "f80c81ef69e374d9265b312e658f44a7340a8e17c5f3f9b52d635254f635f0e2",
+      "source_bytes": 18049,
+      "migrated": true,
+      "migrated_sha256": "474a62ad31c0fad7dbd38f112f51b48e06cab28c0101cf17ad498324111c355a",
+      "status": "adapted",
+      "adaptation": "removed local absolute project path from scope-name fixture"
+    },
+    {
+      "path": "tests/test_collection.py",
+      "source_sha256": "6c48025dc43f635b4732a8e1a6dfa49df4a438a4a4118a2992f60d6b75796324",
+      "source_bytes": 17410,
+      "migrated": true,
+      "migrated_sha256": "8ca7b7c3b7d0503d9d715c88ea75ba0065eed13d88e2975f4607979335fd711c",
+      "status": "adapted",
+      "adaptation": "package-root paths; external Phase 0 inventories and legacy crawler root via RADS_PHASE0_ROOT/RADS_LEGACY_PROJECT_ROOT with explicit skip"
+    },
+    {
+      "path": "tests/test_phase1_contracts.py",
+      "source_sha256": "1ab240ba0f2286191ba081afa984d486d899ff504397fd93e69ed3f5c5e3da07",
+      "source_bytes": 3175,
+      "migrated": true,
+      "migrated_sha256": "1ab240ba0f2286191ba081afa984d486d899ff504397fd93e69ed3f5c5e3da07",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_admin_mapping.py",
+      "source_sha256": "4bc1618303f2c185e2b581a29c9eb44378edf93cad3b0c7724bcda15317cebd2",
+      "source_bytes": 20944,
+      "migrated": true,
+      "migrated_sha256": "4bc1618303f2c185e2b581a29c9eb44378edf93cad3b0c7724bcda15317cebd2",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_cli.py",
+      "source_sha256": "c9fec556d896399a0e28acb575e38277f4ed351137e1fb3cc902ac132babd32d",
+      "source_bytes": 14805,
+      "migrated": true,
+      "migrated_sha256": "c9fec556d896399a0e28acb575e38277f4ed351137e1fb3cc902ac132babd32d",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_dedupe.py",
+      "source_sha256": "661aea58d06a8b3fb00592359dee775c3d290f0b8bbed12ce7c365132e5bccfa",
+      "source_bytes": 48298,
+      "migrated": true,
+      "migrated_sha256": "661aea58d06a8b3fb00592359dee775c3d290f0b8bbed12ce7c365132e5bccfa",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_incremental.py",
+      "source_sha256": "582bd39d9ec9cd570f56a9857debfcae47dffe530487b809b3f079537225d206",
+      "source_bytes": 84589,
+      "migrated": true,
+      "migrated_sha256": "582bd39d9ec9cd570f56a9857debfcae47dffe530487b809b3f079537225d206",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_privacy.py",
+      "source_sha256": "b4460ef143be0bc74a54e84c6f068e023b9bfee9278a29ca84f1cb3938ad75a3",
+      "source_bytes": 67143,
+      "migrated": true,
+      "migrated_sha256": "b4460ef143be0bc74a54e84c6f068e023b9bfee9278a29ca84f1cb3938ad75a3",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_quality.py",
+      "source_sha256": "de90db71f47440efcd7957f507abef595478052d20c75945894c55af3df87e88",
+      "source_bytes": 23017,
+      "migrated": true,
+      "migrated_sha256": "de90db71f47440efcd7957f507abef595478052d20c75945894c55af3df87e88",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_release_drill.py",
+      "source_sha256": "938008d117b78d9ca700bb7e36b3e26bb29f16622ffe90b1167ed93359ff7918",
+      "source_bytes": 11857,
+      "migrated": true,
+      "migrated_sha256": "938008d117b78d9ca700bb7e36b3e26bb29f16622ffe90b1167ed93359ff7918",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_runtime_paths.py",
+      "source_sha256": "826120dd81d9163b10d97d3b04fd32b3009979a130579e8ffb21e9329481205e",
+      "source_bytes": 1286,
+      "migrated": true,
+      "migrated_sha256": "826120dd81d9163b10d97d3b04fd32b3009979a130579e8ffb21e9329481205e",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_safety.py",
+      "source_sha256": "dccd89d67a3e3e0927fff6647ac61363e2732ca12e92dce30a1c484ab8fc379d",
+      "source_bytes": 2056,
+      "migrated": true,
+      "migrated_sha256": "dccd89d67a3e3e0927fff6647ac61363e2732ca12e92dce30a1c484ab8fc379d",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_scratch_safety.py",
+      "source_sha256": "26c160adc21b49c0713198a707f04fd828deec42050a64f39dedfff0e68f7669",
+      "source_bytes": 3694,
+      "migrated": true,
+      "migrated_sha256": "26c160adc21b49c0713198a707f04fd828deec42050a64f39dedfff0e68f7669",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase25_storage.py",
+      "source_sha256": "dde2472cb033ac04501d80d9d103b6de1668981339973cfbd04ac08b8c263a03",
+      "source_bytes": 10632,
+      "migrated": true,
+      "migrated_sha256": "dde2472cb033ac04501d80d9d103b6de1668981339973cfbd04ac08b8c263a03",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase26_final_regression.py",
+      "source_sha256": "db990dc13bf3820a707c0715da07f3e4807859d7e37f8e8ba265d77901b5f7c1",
+      "source_bytes": 11776,
+      "migrated": true,
+      "migrated_sha256": "b3184de6424ce88e13ba521231d3c69691acce3095739036b6e2f8ba2bfcc489",
+      "status": "adapted",
+      "adaptation": "Phase 2.6 tools migrated to data-pipeline/tools"
+    },
+    {
+      "path": "tests/test_phase26_gate6_foundation.py",
+      "source_sha256": "50b9352c9f430d24d836d93d5d212df11af197b93e11cd0a21fbbc086c745ccd",
+      "source_bytes": 1709,
+      "migrated": true,
+      "migrated_sha256": "eb3a4b6de17ace3285d3e089f46d3d987163647ecde2b6052d648635f87617f8",
+      "status": "adapted",
+      "adaptation": "Phase 2.6 tools migrated to data-pipeline/tools"
+    },
+    {
+      "path": "tests/test_phase26_overlay_audit.py",
+      "source_sha256": "34294751e4e564e41518b3645c907107540cb30668d29a7d65f451a40117d46c",
+      "source_bytes": 5056,
+      "migrated": true,
+      "migrated_sha256": "9fbaa5242db8f4f72d5d756e5cc9528c9e1daf7dc278f0f781c8eea9242a6e1b",
+      "status": "adapted",
+      "adaptation": "Phase 2.6 tools migrated to data-pipeline/tools"
+    },
+    {
+      "path": "tests/test_phase26_rc2_reader.py",
+      "source_sha256": "fa48a8da6e28e86c5c9f3e0b08ebff744b06ba344e837eaa2624d5d43b1e135f",
+      "source_bytes": 10186,
+      "migrated": true,
+      "migrated_sha256": "7796206a87d81269f13dd7b646a1ea1cc1b9e21e04884722b5c0db76652e8e72",
+      "status": "adapted",
+      "adaptation": "Phase 2.6 tools migrated to data-pipeline/tools"
+    },
+    {
+      "path": "tests/test_phase2_cleaning.py",
+      "source_sha256": "bc7d86fdd44bc35b7ad004a046f33f498f7ad3ea5407cf384e78e98002543e75",
+      "source_bytes": 9696,
+      "migrated": true,
+      "migrated_sha256": "26a1232d58f292bcbd3d0ce7e47d3df3308b850a538620fa19c0111f1639d47f",
+      "status": "adapted",
+      "adaptation": "config path resolves to migrated package configs"
+    },
+    {
+      "path": "tests/test_phase2_contracts.py",
+      "source_sha256": "27de451106151c1e423a074aada4a7a7714d9615303cb1146f2ea1b2df0c9e62",
+      "source_bytes": 19408,
+      "migrated": true,
+      "migrated_sha256": "757a6155e8315d809b390294da9859a20a8ca05fc42ee367a02d67006af11bb1",
+      "status": "adapted",
+      "adaptation": "handoff docs/schemas/synthetic fixtures migrated to docs/integration, schemas, examples/synthetic"
+    },
+    {
+      "path": "tests/test_phase2_dedupe.py",
+      "source_sha256": "4da53c7771bc9de331af54cee9bcb6e1aea0efba8c2ba8d37d9622315bf4e1f3",
+      "source_bytes": 13752,
+      "migrated": true,
+      "migrated_sha256": "4da53c7771bc9de331af54cee9bcb6e1aea0efba8c2ba8d37d9622315bf4e1f3",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase2_master_data.py",
+      "source_sha256": "597a68c93b455329d77007c95a0c128948fec065f3ac70003cdcf3845218b44c",
+      "source_bytes": 13068,
+      "migrated": true,
+      "migrated_sha256": "597a68c93b455329d77007c95a0c128948fec065f3ac70003cdcf3845218b44c",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase2_pipeline.py",
+      "source_sha256": "3e243cf94bd9185d78cd0c88432d782d08da2cc80a9605a7252334e89b71b8a5",
+      "source_bytes": 9909,
+      "migrated": true,
+      "migrated_sha256": "3e243cf94bd9185d78cd0c88432d782d08da2cc80a9605a7252334e89b71b8a5",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase2_privacy.py",
+      "source_sha256": "d8daccb2920bf8a3c2e54388e6b25bf23076c49f347ad843c8bdbcc1267947ca",
+      "source_bytes": 13258,
+      "migrated": true,
+      "migrated_sha256": "fbe26da66b66aa59a9fcec9f85c73430e9332df5bace3faf4d6a821deb707d5f",
+      "status": "adapted",
+      "adaptation": "path or portability adaptation"
+    },
+    {
+      "path": "tests/test_phase2_snapshot.py",
+      "source_sha256": "274341cf9ae55b6522735909f074b2769925843b309110f58c0cfd3bb7759e06",
+      "source_bytes": 9999,
+      "migrated": true,
+      "migrated_sha256": "274341cf9ae55b6522735909f074b2769925843b309110f58c0cfd3bb7759e06",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase2_standard.py",
+      "source_sha256": "edb2e378f6b363976ddfc90c152457af1d1e64b2aa90d2018d558366c12bcdbf",
+      "source_bytes": 9931,
+      "migrated": true,
+      "migrated_sha256": "edb2e378f6b363976ddfc90c152457af1d1e64b2aa90d2018d558366c12bcdbf",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_phase2_validation.py",
+      "source_sha256": "90b1f18274eafeda4d1e76b6aa52b5dea3be58c06bdb3572f9154008c80909cb",
+      "source_bytes": 42952,
+      "migrated": true,
+      "migrated_sha256": "90b1f18274eafeda4d1e76b6aa52b5dea3be58c06bdb3572f9154008c80909cb",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_pipeline.py",
+      "source_sha256": "7c0805b5f337a39be540ea5406bed83f30b428065096e35c093d0ecc5ba94486",
+      "source_bytes": 23307,
+      "migrated": true,
+      "migrated_sha256": "7c0805b5f337a39be540ea5406bed83f30b428065096e35c093d0ecc5ba94486",
+      "status": "identical"
+    },
+    {
+      "path": "tests/test_privacy.py",
+      "source_sha256": "5ee8365fc02b45cc3ec6210d548701b3272219ef94521459b763417f2fd67ace",
+      "source_bytes": 1006,
+      "migrated": true,
+      "migrated_sha256": "9e6cbbde9e805c0d80957c31051d6484a5b6415bb5c21c75a97113bc83e1b04b",
+      "status": "adapted",
+      "adaptation": "path or portability adaptation"
+    },
+    {
+      "path": "tests/test_statistics.py",
+      "source_sha256": "255bd6704de4985cd8e2d2a19b01c009cb38460fc05eb0d6d82c662e1afacd29",
+      "source_bytes": 28253,
+      "migrated": true,
+      "migrated_sha256": "0005484ec68e5ec3826fd0f8dfb9a016db3c236372dbabb3ca75d6049c930996",
+      "status": "adapted",
+      "adaptation": "external Phase 0 inventories via RADS_PHASE0_ROOT; synthetic schema fixture fallback"
+    }
+  ],
+  "tools": [
+    {
+      "path": "tools/audit_overlay_rc2.py",
+      "source": "_phase26_quality_closure/tools/audit_overlay_rc2.py",
+      "source_sha256": "597d61d036db0a22eb7ae9488471fb768f2f1bd9604cfaf3b9151ae9847052af",
+      "migrated_sha256": "597d61d036db0a22eb7ae9488471fb768f2f1bd9604cfaf3b9151ae9847052af",
+      "status": "identical"
+    },
+    {
+      "path": "tools/run_final_regression.py",
+      "source": "_phase26_quality_closure/tools/run_final_regression.py",
+      "source_sha256": "bd17446a60f2e0ef086483f490c2751c944b464da61a0dcf4132add7be68244b",
+      "migrated_sha256": "5545dfea766b6347803ff588eb015d56c9cb75799816297dc354070da8d834de",
+      "status": "adapted"
+    },
+    {
+      "path": "tools/build_rc2_delivery.py",
+      "source": "_phase26_quality_closure/tools/build_rc2_delivery.py",
+      "source_sha256": "cceab96dff88ecbea3c723de736f147fc9133f594d8a540478fa4bca02ac1fe6",
+      "migrated_sha256": "cceab96dff88ecbea3c723de736f147fc9133f594d8a540478fa4bca02ac1fe6",
+      "status": "identical"
+    },
+    {
+      "path": "tools/build_master_report.py",
+      "source": "_phase26_quality_closure/tools/build_master_report.py",
+      "source_sha256": "971177178aad0e0ae72a3e7cd6eb4dbdc246a01bbe7540c3f31f6735391b33e0",
+      "migrated_sha256": "971177178aad0e0ae72a3e7cd6eb4dbdc246a01bbe7540c3f31f6735391b33e0",
+      "status": "identical"
+    },
+    {
+      "path": "tools/audit_phase26_completion.py",
+      "source": "_phase26_quality_closure/tools/audit_phase26_completion.py",
+      "source_sha256": "743ec758c4a8a2ff7e804bfc034aa4ce281a1a3c591e89d0955ebcbfec26b129",
+      "migrated_sha256": "743ec758c4a8a2ff7e804bfc034aa4ce281a1a3c591e89d0955ebcbfec26b129",
+      "status": "identical"
+    },
+    {
+      "path": "tools/rc2_reader.py",
+      "source": "_phase26_quality_closure/tools/rc2_reader.py",
+      "source_sha256": "c204bdbaaa7373c663b4d5ebe69020ce90fd82ca257d7750400570e39d1ef715",
+      "migrated_sha256": "c204bdbaaa7373c663b4d5ebe69020ce90fd82ca257d7750400570e39d1ef715",
+      "status": "identical"
+    },
+    {
+      "path": "tools/build_gate6_report_foundation.py",
+      "source": "_phase26_quality_closure/tools/build_gate6_report_foundation.py",
+      "source_sha256": "7b2d890bcb7d384bb6a03ed468cf34e1d92a62afef6baf69e6fac3fd3c24a631",
+      "migrated_sha256": "7b2d890bcb7d384bb6a03ed468cf34e1d92a62afef6baf69e6fac3fd3c24a631",
+      "status": "identical"
+    }
+  ],
+  "added_files": [
+    {
+      "path": ".gitignore",
+      "provenance": "repository data/secret exclusions"
+    },
+    {
+      "path": "SOURCE_PROVENANCE.json",
+      "provenance": "this file"
+    },
+    {
+      "path": "docs/integration/CLASSIFICATION_CONTRACT.md",
+      "provenance": "from local _phase2_data_evidence/handoff (synthetic-only contract)"
+    },
+    {
+      "path": "docs/integration/DATA_PIPELINE_OPERATIONS.md",
+      "provenance": "from local _phase2_data_evidence/handoff, adapted"
+    },
+    {
+      "path": "docs/integration/INGEST_CONTRACT.md",
+      "provenance": "from local _phase2_data_evidence/handoff (synthetic-only contract)"
+    },
+    {
+      "path": "docs/integration/STORAGE_AND_BACKEND_CONTRACT.md",
+      "provenance": "from local _phase2_data_evidence/handoff (synthetic-only contract)"
+    },
+    {
+      "path": "examples/synthetic/anomalous.jsonl",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/anomalous.parquet",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/demo_standard_message.json",
+      "provenance": "synthetic demo contract fixture"
+    },
+    {
+      "path": "examples/synthetic/failed.jsonl",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/failed.parquet",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/missing_fields.jsonl",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/missing_fields.parquet",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/synthetic_data_notice.json",
+      "provenance": "synthetic fixture notice"
+    },
+    {
+      "path": "examples/synthetic/valid.jsonl",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "examples/synthetic/valid.parquet",
+      "provenance": "synthetic fixture"
+    },
+    {
+      "path": "schemas/classification_result.schema.json",
+      "provenance": "from local _phase2_data_evidence/handoff/schemas"
+    },
+    {
+      "path": "schemas/ingest_batch.schema.json",
+      "provenance": "from local _phase2_data_evidence/handoff/schemas"
+    },
+    {
+      "path": "tools/audit_overlay_rc2.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/audit_phase26_completion.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/build_gate6_report_foundation.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/build_master_report.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/build_rc2_delivery.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/rc2_reader.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    },
+    {
+      "path": "tools/run_final_regression.py",
+      "provenance": "from local _phase26_quality_closure/tools (Phase 2.6 sealed tooling)"
+    }
+  ],
+  "excluded_assets": [
+    {
+      "path": "national-agent/_phase1_evidence/",
+      "reason": "local Phase 1 evidence; replaced by external RADS_PHASE0_ROOT integration input"
+    },
+    {
+      "path": "national-agent/__pycache__/",
+      "reason": "build cache"
+    },
+    {
+      "path": "national-agent/.git/",
+      "reason": "source repository metadata"
+    },
+    {
+      "path": "_phase26_quality_closure/tools/ (65 unselected files)",
+      "reason": "Phase 2.6 recovery-specific tooling not required by data-pipeline; retained in sealed local evidence"
+    }
+  ],
+  "data_policy": {
+    "real_data_copied": false,
+    "synthetic_fixtures_only": true,
+    "external_inputs": [
+      "RADS_PHASE0_ROOT",
+      "RADS_LEGACY_PROJECT_ROOT",
+      "RADS_RC2_ROOT",
+      "RADS_DATA_ROOT",
+      "RADS_OUTPUT_ROOT",
+      "RADS_MODEL_ROOT"
+    ]
+  }
+}

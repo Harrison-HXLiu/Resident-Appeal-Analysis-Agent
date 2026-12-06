@@ -1,0 +1,233 @@
+{
+  "gate": "B4",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "tables": {
+    "map\\city_quarter_ctype.parquet": {
+      "rows": 25549,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_predicted_type",
+        "messages",
+        "high_confidence_rows"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "high_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "map\\city_quarter_l1_ctype.parquet": {
+      "rows": 145078,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "v3_predicted_type",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "map\\city_quarter_l2_ctype.parquet": {
+      "rows": 336809,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l2_id",
+        "v3_predicted_type",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "map\\city_quarter_topic_l1.parquet": {
+      "rows": 65962,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "map\\city_quarter_topic_l2.parquet": {
+      "rows": 199199,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "v3_topic_l2_id",
+        "messages",
+        "mean_l2_confidence",
+        "low_confidence_rows"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_l2_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "low_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "map\\map_city_index.parquet": {
+      "rows": 289,
+      "columns": [
+        "reporting_city_id",
+        "reporting_city_name",
+        "reporting_province",
+        "reporting_region",
+        "reporting_macro_region",
+        "messages",
+        "topic_ok_rows",
+        "ctype_ok_rows",
+        "valid_reply_interval_rows",
+        "distinct_quarters",
+        "distinct_years"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "reporting_city_name",
+          "type": "String"
+        },
+        {
+          "name": "reporting_province",
+          "type": "String"
+        },
+        {
+          "name": "reporting_region",
+          "type": "String"
+        },
+        {
+          "name": "reporting_macro_region",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "ctype_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_reply_interval_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_quarters",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_years",
+          "type": "UInt32"
+        }
+      ]
+    }
+  }
+}

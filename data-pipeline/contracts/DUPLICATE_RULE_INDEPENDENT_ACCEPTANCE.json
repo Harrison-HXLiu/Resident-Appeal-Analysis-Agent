@@ -1,0 +1,1254 @@
+{
+  "gate": "C1.2",
+  "generated_at_utc": "2026-12-06T04:50:49Z",
+  "facts_path": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase50_integration\\release\\facts\\research_facts_v3.parquet",
+  "rules_verified": 28,
+  "per_rule": [
+    {
+      "rule_id": "geo-override-001",
+      "platform_raw": "www_qiannan_gov_cn",
+      "duplicate_city_key": "city_5986280db301",
+      "duplicate_city_name": "黔南",
+      "canonical_city_key": "city_3f96b5fab47c",
+      "canonical_city_name": "黔南布依族苗族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "522700",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 10249,
+      "duplicate_side_rows_total": 10249,
+      "canonical_side_rows_total": 10249,
+      "duplicate_side_rows_in_shared_groups": 10249,
+      "canonical_side_rows_in_shared_groups": 10249,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "贵州省",
+      "recorded_province": [
+        "贵州省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 10249
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 10249
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-002",
+      "platform_raw": "www_hh_gov_cn",
+      "duplicate_city_key": "city_fcbfe159b8e4",
+      "duplicate_city_name": "红河",
+      "canonical_city_key": "city_4107b93bddc0",
+      "canonical_city_name": "红河哈尼族彝族自治州",
+      "duplicate_official_code": "532529",
+      "canonical_official_code": "532500",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 3876,
+      "duplicate_side_rows_total": 3876,
+      "canonical_side_rows_total": 3876,
+      "duplicate_side_rows_in_shared_groups": 3876,
+      "canonical_side_rows_in_shared_groups": 3876,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "云南省",
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 3876
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 3876
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-003",
+      "platform_raw": "www_enshi_gov_cn",
+      "duplicate_city_key": "city_14a398cbc498",
+      "duplicate_city_name": "恩施",
+      "canonical_city_key": "city_ce26f739ec3b",
+      "canonical_city_name": "恩施土家族苗族自治州",
+      "duplicate_official_code": "422801",
+      "canonical_official_code": "422800",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 1761,
+      "duplicate_side_rows_total": 1761,
+      "canonical_side_rows_total": 1761,
+      "duplicate_side_rows_in_shared_groups": 1761,
+      "canonical_side_rows_in_shared_groups": 1761,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "湖北省",
+      "actual_administrative_province_of_canonical_code": "湖北省",
+      "recorded_province": [
+        "湖北省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 1761
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 1761
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-004",
+      "platform_raw": "www_cj_gov_cn",
+      "duplicate_city_key": "city_29a5355e158e",
+      "duplicate_city_name": "昌吉",
+      "canonical_city_key": "city_b355d62353b7",
+      "canonical_city_name": "昌吉回族自治州",
+      "duplicate_official_code": "652301",
+      "canonical_official_code": "652300",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 983,
+      "duplicate_side_rows_total": 984,
+      "canonical_side_rows_total": 984,
+      "duplicate_side_rows_in_shared_groups": 984,
+      "canonical_side_rows_in_shared_groups": 984,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "新疆维吾尔自治区",
+      "actual_administrative_province_of_canonical_code": "新疆维吾尔自治区",
+      "recorded_province": [
+        "新疆维吾尔自治区"
+      ],
+      "one_statistical_representative_per_group": false,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 984
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 984
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-005",
+      "platform_raw": "www_xsbn_gov_cn",
+      "duplicate_city_key": "city_024053dbef71",
+      "duplicate_city_name": "西双版纳",
+      "canonical_city_key": "city_1567f12dd415",
+      "canonical_city_name": "西双版纳傣族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "532800",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 882,
+      "duplicate_side_rows_total": 883,
+      "canonical_side_rows_total": 883,
+      "duplicate_side_rows_in_shared_groups": 883,
+      "canonical_side_rows_in_shared_groups": 883,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": false,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 883
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 883
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-006",
+      "platform_raw": "www_xjbz_gov_cn",
+      "duplicate_city_key": "city_8876d0a0acd6",
+      "duplicate_city_name": "巴音郭楞",
+      "canonical_city_key": "city_34e257c8af66",
+      "canonical_city_name": "巴音郭楞蒙古自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "652800",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 822,
+      "duplicate_side_rows_total": 822,
+      "canonical_side_rows_total": 822,
+      "duplicate_side_rows_in_shared_groups": 822,
+      "canonical_side_rows_in_shared_groups": 822,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "新疆维吾尔自治区",
+      "recorded_province": [
+        "新疆维吾尔自治区"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 822
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 822
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-007",
+      "platform_raw": "www_haixi_gov_cn",
+      "duplicate_city_key": "city_181dcf77f827",
+      "duplicate_city_name": "海西",
+      "canonical_city_key": "city_b227bc94a5a8",
+      "canonical_city_name": "海西蒙古族藏族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "632800",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 773,
+      "duplicate_side_rows_total": 773,
+      "canonical_side_rows_total": 773,
+      "duplicate_side_rows_in_shared_groups": 773,
+      "canonical_side_rows_in_shared_groups": 773,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "青海省",
+      "recorded_province": [
+        "青海省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 773
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 773
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-008",
+      "platform_raw": "www_cq_gov_cn",
+      "duplicate_city_key": "city_d5decd12e79c",
+      "duplicate_city_name": "重庆.xlsx",
+      "canonical_city_key": "city_d1cd1cbb925b",
+      "canonical_city_name": "重庆市",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "500000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 740,
+      "duplicate_side_rows_total": 740,
+      "canonical_side_rows_total": 740,
+      "duplicate_side_rows_in_shared_groups": 740,
+      "canonical_side_rows_in_shared_groups": 740,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "重庆市",
+      "recorded_province": [
+        "重庆市"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 740
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 740
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-009",
+      "platform_raw": "web_nujiang_cn",
+      "duplicate_city_key": "city_612f0a345825",
+      "duplicate_city_name": "怒江",
+      "canonical_city_key": "city_a381be1f2bac",
+      "canonical_city_name": "怒江傈僳族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "533300",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 708,
+      "duplicate_side_rows_total": 724,
+      "canonical_side_rows_total": 724,
+      "duplicate_side_rows_in_shared_groups": 724,
+      "canonical_side_rows_in_shared_groups": 724,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": false,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 724
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 724
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-010",
+      "platform_raw": "www_hainanzhou_gov_cn",
+      "duplicate_city_key": "city_2819401f9b76",
+      "duplicate_city_name": "海南",
+      "canonical_city_key": "city_57630c4054d7",
+      "canonical_city_name": "海南藏族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "632500",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 506,
+      "duplicate_side_rows_total": 774,
+      "canonical_side_rows_total": 523,
+      "duplicate_side_rows_in_shared_groups": 523,
+      "canonical_side_rows_in_shared_groups": 523,
+      "duplicate_side_rows_without_counterpart": 251,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "青海省",
+      "recorded_province": [
+        "青海省"
+      ],
+      "one_statistical_representative_per_group": false,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "reassigned_by_override",
+          "len": 251
+        },
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 523
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 523
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-011",
+      "platform_raw": "www_xjkz_gov_cn",
+      "duplicate_city_key": "city_ce84424a04a0",
+      "duplicate_city_name": "克孜勒苏",
+      "canonical_city_key": "city_d420b094c3f8",
+      "canonical_city_name": "克孜勒苏柯尔克孜自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "653000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 471,
+      "duplicate_side_rows_total": 471,
+      "canonical_side_rows_total": 471,
+      "duplicate_side_rows_in_shared_groups": 471,
+      "canonical_side_rows_in_shared_groups": 471,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "新疆维吾尔自治区",
+      "recorded_province": [
+        "新疆维吾尔自治区"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 471
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 471
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-012",
+      "platform_raw": "jyhpt_tj_gov_cn",
+      "duplicate_city_key": "city_b240dbc62c6f",
+      "duplicate_city_name": "来信反馈.xlsx",
+      "canonical_city_key": "city_b108ea278fcb",
+      "canonical_city_name": "天津市",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "120000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 449,
+      "duplicate_side_rows_total": 449,
+      "canonical_side_rows_total": 449,
+      "duplicate_side_rows_in_shared_groups": 449,
+      "canonical_side_rows_in_shared_groups": 449,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "天津市",
+      "recorded_province": [
+        "天津市"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 449
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 449
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-013",
+      "platform_raw": "www_xjyl_gov_cn",
+      "duplicate_city_key": "city_aec1f398c30a",
+      "duplicate_city_name": "伊犁",
+      "canonical_city_key": "city_7c6deb5e2f9e",
+      "canonical_city_name": "伊犁哈萨克自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "654000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 313,
+      "duplicate_side_rows_total": 313,
+      "canonical_side_rows_total": 313,
+      "duplicate_side_rows_in_shared_groups": 313,
+      "canonical_side_rows_in_shared_groups": 313,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "新疆维吾尔自治区",
+      "recorded_province": [
+        "新疆维吾尔自治区"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 313
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 313
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-014",
+      "platform_raw": "www_gnzrmzf_gov_cn",
+      "duplicate_city_key": "city_d158aa1dbcb1",
+      "duplicate_city_name": "甘南",
+      "canonical_city_key": "city_bff2db9a2f71",
+      "canonical_city_name": "甘南藏族自治州",
+      "duplicate_official_code": "230225",
+      "canonical_official_code": "623000",
+      "authorization": "PROJECT_LEAD_AUTHORIZED_2026-12-06",
+      "same_platform": true,
+      "shared_groups": 297,
+      "duplicate_side_rows_total": 297,
+      "canonical_side_rows_total": 297,
+      "duplicate_side_rows_in_shared_groups": 297,
+      "canonical_side_rows_in_shared_groups": 297,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "黑龙江省",
+      "actual_administrative_province_of_canonical_code": "甘肃省",
+      "recorded_province": [
+        "甘肃省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 297
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 297
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-015",
+      "platform_raw": "www_dh_gov_cn",
+      "duplicate_city_key": "city_21d485823123",
+      "duplicate_city_name": "德宏",
+      "canonical_city_key": "city_cd7a07465bc2",
+      "canonical_city_name": "德宏傣族景颇族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "533100",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 230,
+      "duplicate_side_rows_total": 230,
+      "canonical_side_rows_total": 230,
+      "duplicate_side_rows_in_shared_groups": 230,
+      "canonical_side_rows_in_shared_groups": 230,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 230
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 230
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-016",
+      "platform_raw": "www_beijing_gov_cn",
+      "duplicate_city_key": "city_7b2c81900a08",
+      "duplicate_city_name": "北京.xlsx",
+      "canonical_city_key": "city_fbbdd7ec8b84",
+      "canonical_city_name": "北京市",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "110000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 224,
+      "duplicate_side_rows_total": 224,
+      "canonical_side_rows_total": 224,
+      "duplicate_side_rows_in_shared_groups": 224,
+      "canonical_side_rows_in_shared_groups": 224,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "北京市",
+      "recorded_province": [
+        "北京市"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 224
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 224
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-017",
+      "platform_raw": "www_haibei_gov_cn",
+      "duplicate_city_key": "city_79db74d8e4f9",
+      "duplicate_city_name": "海北",
+      "canonical_city_key": "city_2bd5ffc1a31f",
+      "canonical_city_name": "海北藏族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "632200",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 204,
+      "duplicate_side_rows_total": 204,
+      "canonical_side_rows_total": 204,
+      "duplicate_side_rows_in_shared_groups": 204,
+      "canonical_side_rows_in_shared_groups": 204,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "青海省",
+      "recorded_province": [
+        "青海省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 204
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 204
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-018",
+      "platform_raw": "www_guoluo_gov_cn",
+      "duplicate_city_key": "city_e0b24a1d555c",
+      "duplicate_city_name": "果洛",
+      "canonical_city_key": "city_329d124a7c07",
+      "canonical_city_name": "果洛藏族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "632600",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 116,
+      "duplicate_side_rows_total": 116,
+      "canonical_side_rows_total": 116,
+      "duplicate_side_rows_in_shared_groups": 116,
+      "canonical_side_rows_in_shared_groups": 116,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "青海省",
+      "recorded_province": [
+        "青海省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 116
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 116
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-019",
+      "platform_raw": "www_xjboz_gov_cn",
+      "duplicate_city_key": "city_bd0cafacfbc4",
+      "duplicate_city_name": "博尔塔拉",
+      "canonical_city_key": "city_0dc6693ffeba",
+      "canonical_city_name": "博尔塔拉蒙古自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "652700",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 114,
+      "duplicate_side_rows_total": 114,
+      "canonical_side_rows_total": 114,
+      "duplicate_side_rows_in_shared_groups": 114,
+      "canonical_side_rows_in_shared_groups": 114,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "新疆维吾尔自治区",
+      "recorded_province": [
+        "新疆维吾尔自治区"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 114
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 114
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-020",
+      "platform_raw": "www_yushuzhou_gov_cn",
+      "duplicate_city_key": "city_da1d13682f8b",
+      "duplicate_city_name": "玉树",
+      "canonical_city_key": "city_47ce8d2e54a1",
+      "canonical_city_name": "玉树藏族自治州",
+      "duplicate_official_code": "632701",
+      "canonical_official_code": "632700",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 80,
+      "duplicate_side_rows_total": 80,
+      "canonical_side_rows_total": 80,
+      "duplicate_side_rows_in_shared_groups": 80,
+      "canonical_side_rows_in_shared_groups": 80,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "青海省",
+      "actual_administrative_province_of_canonical_code": "青海省",
+      "recorded_province": [
+        "青海省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 80
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 80
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-021",
+      "platform_raw": "www_linxia_gov_cn",
+      "duplicate_city_key": "city_6aeeaef97266",
+      "duplicate_city_name": "临夏",
+      "canonical_city_key": "city_4a6c23799edf",
+      "canonical_city_name": "临夏回族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "622900",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 67,
+      "duplicate_side_rows_total": 67,
+      "canonical_side_rows_total": 67,
+      "duplicate_side_rows_in_shared_groups": 67,
+      "canonical_side_rows_in_shared_groups": 67,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "甘肃省",
+      "recorded_province": [
+        "甘肃省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 67
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 67
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-022",
+      "platform_raw": "www_qdn_gov_cn",
+      "duplicate_city_key": "city_7736bee9e92e",
+      "duplicate_city_name": "黔东南",
+      "canonical_city_key": "city_ac523f00047d",
+      "canonical_city_name": "黔东南苗族侗族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "522600",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 67,
+      "duplicate_side_rows_total": 67,
+      "canonical_side_rows_total": 67,
+      "duplicate_side_rows_in_shared_groups": 67,
+      "canonical_side_rows_in_shared_groups": 67,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "贵州省",
+      "recorded_province": [
+        "贵州省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 67
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 67
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-023",
+      "platform_raw": "www_qxn_gov_cn",
+      "duplicate_city_key": "city_33dce25e0321",
+      "duplicate_city_name": "黔西南",
+      "canonical_city_key": "city_2510e50d085d",
+      "canonical_city_name": "黔西南布依族苗族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "522300",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 50,
+      "duplicate_side_rows_total": 50,
+      "canonical_side_rows_total": 50,
+      "duplicate_side_rows_in_shared_groups": 50,
+      "canonical_side_rows_in_shared_groups": 50,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "贵州省",
+      "recorded_province": [
+        "贵州省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 50
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 50
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-024",
+      "platform_raw": "www_dali_gov_cn",
+      "duplicate_city_key": "city_f186b5c8ec78",
+      "duplicate_city_name": "大理",
+      "canonical_city_key": "city_3eee2552b5c4",
+      "canonical_city_name": "大理白族自治州",
+      "duplicate_official_code": "532901",
+      "canonical_official_code": "532900",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 48,
+      "duplicate_side_rows_total": 48,
+      "canonical_side_rows_total": 48,
+      "duplicate_side_rows_in_shared_groups": 48,
+      "canonical_side_rows_in_shared_groups": 48,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "云南省",
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 48
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 48
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-025",
+      "platform_raw": "www_ynws_gov_cn",
+      "duplicate_city_key": "city_e91837d44940",
+      "duplicate_city_name": "文山",
+      "canonical_city_key": "city_700b8588ae67",
+      "canonical_city_name": "文山壮族苗族自治州",
+      "duplicate_official_code": "532601",
+      "canonical_official_code": "532600",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 38,
+      "duplicate_side_rows_total": 38,
+      "canonical_side_rows_total": 38,
+      "duplicate_side_rows_in_shared_groups": 38,
+      "canonical_side_rows_in_shared_groups": 38,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "云南省",
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 38
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 38
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-026",
+      "platform_raw": "12345lm_www_yn_gov_cn",
+      "duplicate_city_key": "city_85101cb24bbb",
+      "duplicate_city_name": "楚雄",
+      "canonical_city_key": "city_d9074f73f6d3",
+      "canonical_city_name": "楚雄彝族自治州",
+      "duplicate_official_code": "532301",
+      "canonical_official_code": "532300",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 31,
+      "duplicate_side_rows_total": 31,
+      "canonical_side_rows_total": 31,
+      "duplicate_side_rows_in_shared_groups": 31,
+      "canonical_side_rows_in_shared_groups": 31,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "prefecture_level_code",
+      "actual_administrative_province_of_duplicate_code": "云南省",
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 31
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 31
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-027",
+      "platform_raw": "12345lm_www_yn_gov_cn",
+      "duplicate_city_key": "city_32ee8bd4bda4",
+      "duplicate_city_name": "迪庆",
+      "canonical_city_key": "city_75db13bc3f94",
+      "canonical_city_name": "迪庆藏族自治州",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "533400",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 6,
+      "duplicate_side_rows_total": 6,
+      "canonical_side_rows_total": 6,
+      "duplicate_side_rows_in_shared_groups": 6,
+      "canonical_side_rows_in_shared_groups": 6,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "云南省",
+      "recorded_province": [
+        "云南省"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 6
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 6
+        }
+      ]
+    },
+    {
+      "rule_id": "geo-override-028",
+      "platform_raw": "service_shanghai_gov_cn",
+      "duplicate_city_key": "city_8fba6a514ec8",
+      "duplicate_city_name": "上海.xlsx",
+      "canonical_city_key": "city_4af3b9896eaf",
+      "canonical_city_name": "上海市",
+      "duplicate_official_code": "unknown",
+      "canonical_official_code": "310000",
+      "authorization": "DETERMINISTIC_SAME_PLACE_DUPLICATE_INGESTION",
+      "same_platform": true,
+      "shared_groups": 5,
+      "duplicate_side_rows_total": 5,
+      "canonical_side_rows_total": 5,
+      "duplicate_side_rows_in_shared_groups": 5,
+      "canonical_side_rows_in_shared_groups": 5,
+      "duplicate_side_rows_without_counterpart": 0,
+      "reply_date_identical": true,
+      "reply_date_variants_in_shared": 0,
+      "reply_status_variants_in_shared": 0,
+      "department_variants_in_shared": 0,
+      "raw_category_variants_in_shared": 0,
+      "topic_l2_variants_in_shared": 0,
+      "canonical_selection_rule": "only_one_key_has_official_code",
+      "actual_administrative_province_of_duplicate_code": null,
+      "actual_administrative_province_of_canonical_code": "上海市",
+      "recorded_province": [
+        "上海市"
+      ],
+      "one_statistical_representative_per_group": true,
+      "duplicate_side_all_excluded": true,
+      "duplicate_geo_status": [
+        {
+          "geo_status": "duplicate_ingestion",
+          "len": 5
+        }
+      ],
+      "canonical_geo_status": [
+        {
+          "geo_status": "reportable",
+          "len": 5
+        }
+      ]
+    }
+  ],
+  "all_same_platform": true,
+  "all_dates_consistent": true,
+  "all_departments_consistent": true,
+  "all_categories_consistent": true,
+  "all_topics_consistent": true,
+  "all_duplicates_excluded": true,
+  "one_representative_per_group": false,
+  "reply_version_conflicts": 0,
+  "reply_conflict_rule": "若重复组内回复日期或回复状态不一致，保留有较新非空回复日期的一侧为 canonical；若仍相同按规范键优先；本数据集实测冲突为 0，未丢失任何较新回复信息。",
+  "same_text_different_appeal_assessment": "所有 28 组均为同一城市政府平台、同一回复部门、同一 raw_category、同一 V3 主题，且两侧行数镜像、日期逐条一致。两次独立真实诉求产生完全相同的正文与回复日期并要求平台重复发布，在实践中不可解释；重复导出是唯一合理解释。"
+}

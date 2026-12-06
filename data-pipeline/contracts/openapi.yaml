@@ -1,0 +1,1373 @@
+openapi: 3.1.0
+info:
+  title: RADS Phase 4.2 read-only API
+  version: phase42-api-1.0.0
+paths:
+  /api/v1/health:
+    get:
+      summary: Health
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Api V1 Health Get
+  /health:
+    get:
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Health Get
+  /api/v1/ready:
+    get:
+      summary: Ready
+      operationId: ready_api_v1_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ready Api V1 Ready Get
+  /ready:
+    get:
+      summary: Ready
+      operationId: ready_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ready Ready Get
+  /api/v1/data/versions:
+    get:
+      summary: Data Versions
+      operationId: data_versions_api_v1_data_versions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Data Versions Api V1 Data Versions Get
+  /data/versions:
+    get:
+      summary: Data Versions
+      operationId: data_versions_data_versions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Data Versions Data Versions Get
+  /api/v1/map/overview:
+    get:
+      summary: Map Overview
+      operationId: map_overview_api_v1_map_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Map Overview Api V1 Map Overview Get
+  /map/overview:
+    get:
+      summary: Map Overview
+      operationId: map_overview_map_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Map Overview Map Overview Get
+  /api/v1/map/cities:
+    get:
+      summary: Map Cities
+      operationId: map_cities_api_v1_map_cities_get
+      parameters:
+      - name: province
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Province
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Map Cities Api V1 Map Cities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /map/cities:
+    get:
+      summary: Map Cities
+      operationId: map_cities_map_cities_get
+      parameters:
+      - name: province
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Province
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Map Cities Map Cities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/statistics/national:
+    get:
+      summary: Statistics National
+      operationId: statistics_national_api_v1_statistics_national_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Statistics National Api V1 Statistics National Get
+  /statistics/national:
+    get:
+      summary: Statistics National
+      operationId: statistics_national_statistics_national_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Statistics National Statistics National Get
+  /api/v1/statistics/provinces:
+    get:
+      summary: Statistics Provinces
+      operationId: statistics_provinces_api_v1_statistics_provinces_get
+      parameters:
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics Provinces Api V1 Statistics Provinces Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /statistics/provinces:
+    get:
+      summary: Statistics Provinces
+      operationId: statistics_provinces_statistics_provinces_get
+      parameters:
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics Provinces Statistics Provinces Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/statistics/cities:
+    get:
+      summary: Statistics Cities
+      operationId: statistics_cities_api_v1_statistics_cities_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics Cities Api V1 Statistics Cities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /statistics/cities:
+    get:
+      summary: Statistics Cities
+      operationId: statistics_cities_statistics_cities_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics Cities Statistics Cities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/statistics/city/{city_id}:
+    get:
+      summary: Statistics City
+      operationId: statistics_city_api_v1_statistics_city__city_id__get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Api V1 Statistics City  City Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /statistics/city/{city_id}:
+    get:
+      summary: Statistics City
+      operationId: statistics_city_statistics_city__city_id__get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Statistics City  City Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/statistics/city/{city_id}/quarters:
+    get:
+      summary: Statistics City Quarters
+      operationId: statistics_city_quarters_api_v1_statistics_city__city_id__quarters_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Quarters Api V1 Statistics City  City
+                  Id  Quarters Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /statistics/city/{city_id}/quarters:
+    get:
+      summary: Statistics City Quarters
+      operationId: statistics_city_quarters_statistics_city__city_id__quarters_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Quarters Statistics City  City Id  Quarters
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/statistics/city/{city_id}/topics:
+    get:
+      summary: Statistics City Topics
+      operationId: statistics_city_topics_api_v1_statistics_city__city_id__topics_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Quarter
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(l1|l2)$
+          default: l2
+          title: Level
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Topics Api V1 Statistics City  City
+                  Id  Topics Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /statistics/city/{city_id}/topics:
+    get:
+      summary: Statistics City Topics
+      operationId: statistics_city_topics_statistics_city__city_id__topics_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Quarter
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(l1|l2)$
+          default: l2
+          title: Level
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Statistics City Topics Statistics City  City Id  Topics
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/index:
+    get:
+      summary: Reports Index
+      operationId: reports_index_api_v1_reports_index_get
+      parameters:
+      - name: city_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City Id
+      - name: level
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Level
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Reports Index Api V1 Reports Index Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/index:
+    get:
+      summary: Reports Index
+      operationId: reports_index_reports_index_get
+      parameters:
+      - name: city_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City Id
+      - name: level
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Level
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Reports Index Reports Index Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/city/{city_id}/{quarter}:
+    get:
+      summary: Report City
+      operationId: report_city_api_v1_reports_city__city_id___quarter__get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Quarter
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(json|markdown|html)$
+          default: json
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/city/{city_id}/{quarter}:
+    get:
+      summary: Report City
+      operationId: report_city_reports_city__city_id___quarter__get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Quarter
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(json|markdown|html)$
+          default: json
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/reports/city/{city_id}/{quarter}/fact-pack:
+    get:
+      summary: Report Fact Pack
+      operationId: report_fact_pack_api_v1_reports_city__city_id___quarter__fact_pack_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Quarter
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Report Fact Pack Api V1 Reports City  City Id   Quarter  Fact
+                  Pack Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reports/city/{city_id}/{quarter}/fact-pack:
+    get:
+      summary: Report Fact Pack
+      operationId: report_fact_pack_reports_city__city_id___quarter__fact_pack_get
+      parameters:
+      - name: city_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Quarter
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Report Fact Pack Reports City  City Id   Quarter  Fact
+                  Pack Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/quality/coverage:
+    get:
+      summary: Quality Coverage
+      operationId: quality_coverage_api_v1_quality_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Quality Coverage Api V1 Quality Coverage Get
+  /quality/coverage:
+    get:
+      summary: Quality Coverage
+      operationId: quality_coverage_quality_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Quality Coverage Quality Coverage Get
+  /api/v1/quality/classification:
+    get:
+      summary: Quality Classification
+      operationId: quality_classification_api_v1_quality_classification_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Quality Classification Api V1 Quality Classification
+                  Get
+  /quality/classification:
+    get:
+      summary: Quality Classification
+      operationId: quality_classification_quality_classification_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Quality Classification Quality Classification Get
+  /api/v1/capabilities:
+    get:
+      summary: Capabilities
+      operationId: capabilities_api_v1_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Capabilities Api V1 Capabilities Get
+  /capabilities:
+    get:
+      summary: Capabilities
+      operationId: capabilities_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Capabilities Capabilities Get
+  /api/v1/dictionaries/{kind}:
+    get:
+      summary: Dictionaries
+      operationId: dictionaries_api_v1_dictionaries__kind__get
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Kind
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Dictionaries Api V1 Dictionaries  Kind  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /dictionaries/{kind}:
+    get:
+      summary: Dictionaries
+      operationId: dictionaries_dictionaries__kind__get
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Kind
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Dictionaries Dictionaries  Kind  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/map/aggregate:
+    get:
+      summary: Map Aggregate
+      operationId: map_aggregate_api_v1_map_aggregate_get
+      parameters:
+      - name: year
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Year
+      - name: quarter
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^\d{4}-Q[1-4]$
+          - type: 'null'
+          title: Quarter
+      - name: province
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Province
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - name: city_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City Id
+      - name: l1
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: L1
+      - name: l2
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: L2
+      - name: ctype
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ctype
+      - name: group_by
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(national|province|city)$
+          default: city
+          title: Group By
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 5000
+          minimum: 1
+          default: 500
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Map Aggregate Api V1 Map Aggregate Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /map/aggregate:
+    get:
+      summary: Map Aggregate
+      operationId: map_aggregate_map_aggregate_get
+      parameters:
+      - name: year
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Year
+      - name: quarter
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^\d{4}-Q[1-4]$
+          - type: 'null'
+          title: Quarter
+      - name: province
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Province
+      - name: region
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Region
+      - name: city_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: City Id
+      - name: l1
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: L1
+      - name: l2
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: L2
+      - name: ctype
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ctype
+      - name: group_by
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(national|province|city)$
+          default: city
+          title: Group By
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 5000
+          minimum: 1
+          default: 500
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Map Aggregate Map Aggregate Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/search/capabilities:
+    get:
+      summary: Search Capabilities
+      operationId: search_capabilities_api_v1_search_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Capabilities Api V1 Search Capabilities Get
+  /search/capabilities:
+    get:
+      summary: Search Capabilities
+      operationId: search_capabilities_search_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Capabilities Search Capabilities Get
+  /api/v1/search/schema:
+    get:
+      summary: Search Schema
+      operationId: search_schema_api_v1_search_schema_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Schema Api V1 Search Schema Get
+  /search/schema:
+    get:
+      summary: Search Schema
+      operationId: search_schema_search_schema_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Schema Search Schema Get
+  /api/v1/search/coverage:
+    get:
+      summary: Search Coverage
+      operationId: search_coverage_api_v1_search_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Coverage Api V1 Search Coverage Get
+  /search/coverage:
+    get:
+      summary: Search Coverage
+      operationId: search_coverage_search_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Coverage Search Coverage Get
+  /api/v1/search/query:
+    post:
+      summary: Search Query
+      operationId: search_query_api_v1_search_query_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Query Api V1 Search Query Post
+  /search/query:
+    post:
+      summary: Search Query
+      operationId: search_query_search_query_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Query Search Query Post
+  /api/v1/tasks/report-export:
+    post:
+      summary: Create Export Task
+      operationId: create_export_task_api_v1_tasks_report_export_post
+      parameters:
+      - name: city_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: City Id
+      - name: quarter
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Quarter
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(markdown|html)$
+          default: markdown
+          title: Format
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Create Export Task Api V1 Tasks Report Export Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/tasks/{task_id}:
+    get:
+      summary: Get Task
+      operationId: get_task_api_v1_tasks__task_id__get
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Task Id
+      - name: download
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Download
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

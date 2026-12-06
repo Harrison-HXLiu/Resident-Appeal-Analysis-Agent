@@ -1,0 +1,744 @@
+{
+  "standard_id": "RADS",
+  "standard_name": "Resident Appeal Data Standard",
+  "standard_version": "RADS-V1.0-candidate",
+  "schema_version": "rads-v1.0-candidate",
+  "cleaning_version": "rads-cleaning-1.0-candidate",
+  "status": "candidate",
+  "approval_status": "pending_approval",
+  "created_date": "2026-12-01",
+  "updated_date": "2026-12-01",
+  "owner": "待项目组指定",
+  "change_log": ["V1.0 candidate initial"],
+  "time_zone": "Asia/Shanghai",
+  "latest_prd_verified": false,
+  "source_basis": [
+    "Phase1 standard_message_schema.json 1.1.0",
+    "Phase1 pipeline/normalization.py and pipeline/schema.py",
+    "1.主题标签与问题清单(1).pdf (auxiliary, not latest PRD)",
+    "2.研究报告体例-2026-06-02(1).pdf (auxiliary, not latest PRD)"
+  ],
+  "valid_for": [
+    "descriptive_statistics",
+    "classification_input",
+    "rag_input"
+  ],
+  "not_valid_for": [
+    "approved_production_release",
+    "causal_inference",
+    "national_representativeness_claim",
+    "automatic_policy_decision"
+  ],
+  "core_fields": [
+    "source_id",
+    "external_id",
+    "source_url",
+    "province",
+    "city",
+    "city_code",
+    "post_date",
+    "title",
+    "content",
+    "reply_date",
+    "reply",
+    "dept",
+    "ctype_raw",
+    "topic_l1",
+    "topic_l2",
+    "collected_at"
+  ],
+  "fields": [
+    {
+      "name": "source_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.platform_key/source_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown"
+    },
+    {
+      "name": "external_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.platform_message_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "source_url",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.original_link",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "province",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_province_name (source geography for statistics)",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "city",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_city_name (source geography for statistics)",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "city_code",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.official_admin_code only",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown_never_internal_city_id"
+    },
+    {
+      "name": "post_date",
+      "type": "date",
+      "required": true,
+      "source": "Phase1.message_date",
+      "method": "RADS-V1-R003",
+      "null_policy": "preserve_null_status"
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.title (level2 cleaned raw internal text)",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.body (level2 cleaned raw internal text)",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "reply_date",
+      "type": "date",
+      "required": true,
+      "source": "Phase1.reply_date",
+      "method": "RADS-V1-R003",
+      "null_policy": "preserve_null_status"
+    },
+    {
+      "name": "reply",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.reply_body (level2 cleaned raw internal text)",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "dept",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.department (level2 cleaned raw internal text)",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "ctype_raw",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.raw_category",
+      "method": "RADS-V1-R004",
+      "null_policy": "null"
+    },
+    {
+      "name": "topic_l1",
+      "type": "string",
+      "required": true,
+      "source": "not run in Phase2 standard mapping",
+      "method": "RADS-V1-R009",
+      "null_policy": "always_null_in_mapping"
+    },
+    {
+      "name": "topic_l2",
+      "type": "string",
+      "required": true,
+      "source": "not run in Phase2 standard mapping",
+      "method": "RADS-V1-R009",
+      "null_policy": "always_null_in_mapping"
+    },
+    {
+      "name": "collected_at",
+      "type": "timestamp_utc",
+      "required": true,
+      "source": "Phase1.collected_at if available",
+      "method": "RADS-V1-R010",
+      "null_policy": "null_never_processing_time"
+    },
+    {
+      "name": "message_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.message_id/source_observation_id/record_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "fallback_observation_id"
+    },
+    {
+      "name": "observation_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_observation_id/observation_id/record_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "deterministic_source_file_locator_hash"
+    },
+    {
+      "name": "platform_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.platform_key",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown"
+    },
+    {
+      "name": "internal_city_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_city_code only",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown"
+    },
+    {
+      "name": "source_file_id",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_file_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown"
+    },
+    {
+      "name": "source_row_locator",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.source_pointer/source_sheet+source_row/source_line",
+      "method": "RADS-V1-R004",
+      "null_policy": "unknown"
+    },
+    {
+      "name": "content_hash",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.content_hash",
+      "method": "RADS-V1-R006",
+      "null_policy": "sha256_of_phase1_content_fields"
+    },
+    {
+      "name": "identity_key_type",
+      "type": "string",
+      "required": true,
+      "source": "Phase1.identity_key_type/original_link/platform_message_id",
+      "method": "RADS-V1-R005",
+      "null_policy": "source_raw_hash"
+    },
+    {
+      "name": "version_no",
+      "type": "integer",
+      "required": true,
+      "source": "Phase1.version_no",
+      "method": "RADS-V1-R005",
+      "null_policy": "1"
+    },
+    {
+      "name": "is_current",
+      "type": "boolean",
+      "required": true,
+      "source": "Phase1.is_current",
+      "method": "RADS-V1-R005",
+      "null_policy": "false"
+    },
+    {
+      "name": "title_masked",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.title",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "content_masked",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.body",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "reply_masked",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.reply_body",
+      "method": "RADS-V1-R002",
+      "null_policy": "null_if_empty"
+    },
+    {
+      "name": "mapping_status",
+      "type": "string",
+      "required": true,
+      "source": "Phase1 message_date/title/body presence",
+      "method": "RADS-V1-R007",
+      "null_policy": "partial_when_semantic_field_missing"
+    },
+    {
+      "name": "quality_flags",
+      "type": "array<string>",
+      "required": true,
+      "source": "Phase1.quality_flags/pii_flags/admin_mismatch",
+      "method": "RADS-V1-R008",
+      "null_policy": "empty_array"
+    },
+    {
+      "name": "classification_status",
+      "type": "string",
+      "required": true,
+      "source": "constant",
+      "method": "RADS-V1-R009",
+      "null_policy": "not_run"
+    },
+    {
+      "name": "ctype",
+      "type": "string",
+      "required": false,
+      "source": "not run in Phase2 standard mapping",
+      "method": "RADS-V1-R009",
+      "null_policy": "null"
+    },
+    {
+      "name": "message_date",
+      "type": "date",
+      "required": false,
+      "source": "Phase1.message_date",
+      "method": "RADS-V1-R003",
+      "null_policy": "preserve_null_status"
+    },
+    {
+      "name": "ingested_at",
+      "type": "timestamp_utc",
+      "required": false,
+      "source": "Phase1.ingested_at if available",
+      "method": "RADS-V1-R010",
+      "null_policy": "null_never_processing_time"
+    },
+    {
+      "name": "source_province_name",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.source_province_name",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "source_city_name",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.source_city_name",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "resident_province_name",
+      "type": "string",
+      "required": false,
+      "source": "Phase1 resident_* or raw_extension",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "resident_city_name",
+      "type": "string",
+      "required": false,
+      "source": "Phase1 resident_* or raw_extension",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "resident_district_name",
+      "type": "string",
+      "required": false,
+      "source": "Phase1 resident_* or raw_extension",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "duplicate_of_observation_id",
+      "type": "string",
+      "required": false,
+      "source": "Phase1.duplicate_of_observation_id",
+      "method": "RADS-V1-R004",
+      "null_policy": "null_if_unknown"
+    },
+    {
+      "name": "valid_for_text_analysis",
+      "type": "boolean",
+      "required": false,
+      "source": "Phase2 validity processing; default false when unknown",
+      "method": "RADS-VALID-001",
+      "null_policy": "false_not_eligible"
+    },
+    {
+      "name": "valid_for_time_statistics",
+      "type": "boolean",
+      "required": false,
+      "source": "Phase2 validity processing; default false when unknown",
+      "method": "RADS-VALID-001",
+      "null_policy": "false_not_eligible"
+    },
+    {
+      "name": "valid_for_city_statistics",
+      "type": "boolean",
+      "required": false,
+      "source": "Phase2 validity processing; default false when unknown",
+      "method": "RADS-VALID-001",
+      "null_policy": "false_not_eligible"
+    },
+    {
+      "name": "valid_for_reply_statistics",
+      "type": "boolean",
+      "required": false,
+      "source": "Phase2 validity processing; default false when unknown",
+      "method": "RADS-VALID-001",
+      "null_policy": "false_not_eligible"
+    },
+    {
+      "name": "eligible_for_public_case",
+      "type": "boolean",
+      "required": false,
+      "source": "Phase2 validity processing; default false when unknown",
+      "method": "RADS-VALID-001",
+      "null_policy": "false_not_eligible"
+    }
+  ],
+  "rules": [
+    {
+      "rule_id": "RADS-V1-R001",
+      "version": "1.0-candidate",
+      "object": "standard_document",
+      "method": "Require exact standard_version and status=candidate on load",
+      "exception": "StandardError RADS-STD-001/002/003",
+      "test": "national-agent/tests/test_phase2_standard.py::test_load_standard_candidate",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R002",
+      "version": "1.0-candidate",
+      "object": "text_fields",
+      "method": "Default masks title/body/reply/department; include_masked=False skips masking and PII rescan for unified batch privacy processing",
+      "exception": "Redaction is heuristic; pii_flags retained and no anonymization guarantee",
+      "test": "national-agent/tests/test_phase2_standard.py::test_mapping_masks_and_does_not_mutate",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R003",
+      "version": "1.0-candidate",
+      "object": "temporal_fields",
+      "method": "Normalize date/date-time separately; retain raw values, status and precision",
+      "exception": "StandardError RADS-MAP-002/003 on malformed values",
+      "test": "national-agent/tests/test_phase2_standard.py::test_temporal_status_and_precision",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R004",
+      "version": "1.0-candidate",
+      "object": "identity_and_provenance",
+      "method": "Preserve Phase1 IDs and source locator; deterministic fallback when observation ID absent",
+      "exception": "StandardError RADS-MAP-001 for non-mapping",
+      "test": "national-agent/tests/test_phase2_standard.py::test_identity_fallback_and_locator",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R005",
+      "version": "1.0-candidate",
+      "object": "dedupe_version_fields",
+      "method": "Preserve identity_key_type/version_no/is_current; infer type only from explicit Phase1 fields",
+      "exception": "No merge or identity promotion is performed",
+      "test": "national-agent/tests/test_phase2_standard.py::test_identity_type_inference",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R006",
+      "version": "1.0-candidate",
+      "object": "content_hash",
+      "method": "Preserve Phase1 content_hash; fallback SHA256 over seven Phase1 content fields",
+      "exception": "Fallback is deterministic but does not redefine Phase1 dedupe",
+      "test": "national-agent/tests/test_phase2_standard.py::test_content_hash_fallback",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R007",
+      "version": "1.0-candidate",
+      "object": "mapping_status",
+      "method": "mapped when message_date/title/body present, otherwise partial",
+      "exception": "No row silently dropped",
+      "test": "national-agent/tests/test_phase2_standard.py::test_mapping_status_partial",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R008",
+      "version": "1.0-candidate",
+      "object": "quality_flags",
+      "method": "Merge Phase1 quality/PII/admin flags deterministically",
+      "exception": "Flags do not prove complete PII detection",
+      "test": "national-agent/tests/test_phase2_standard.py::test_quality_flags_merge",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R009",
+      "version": "1.0-candidate",
+      "object": "classification_fields",
+      "method": "Set classification_status=not_run and topic_l1/topic_l2/ctype=null",
+      "exception": "Standard mapping never claims a classification result",
+      "test": "national-agent/tests/test_phase2_standard.py::test_classification_not_run",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R010",
+      "version": "1.0-candidate",
+      "object": "ingested_at_collected_at",
+      "method": "Preserve explicit timestamps; normalize aware values to UTC",
+      "exception": "Unknown values remain null; never substitute current time",
+      "test": "national-agent/tests/test_phase2_standard.py::test_unknown_times_remain_null",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R011",
+      "version": "1.0-candidate",
+      "object": "valid_for",
+      "method": "Emit candidate-only descriptive/classification-input/RAG uses",
+      "exception": "No approved production, causal, representativeness or automatic policy use",
+      "test": "national-agent/tests/test_phase2_standard.py::test_valid_for_candidate_only",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R012",
+      "version": "1.0-candidate",
+      "object": "arrow_parquet",
+      "method": "Build stable STANDARD_ARROW_SCHEMA table; absent extensions become null",
+      "exception": "pa.ArrowInvalid/ArrowTypeError propagates to caller",
+      "test": "national-agent/tests/test_phase2_standard.py::test_arrow_table_stable_schema",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-V1-R013",
+      "version": "1.0-candidate",
+      "object": "validation",
+      "method": "Return deterministic violation list without mutating records",
+      "exception": "Validation errors are returned, not raised",
+      "test": "national-agent/tests/test_phase2_standard.py::test_validation_returns_errors",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-001",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Unicode NFKC and control-character cleaning before analysis",
+      "exception": "Invalid Unicode replacement is flagged, not silently corrected",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-002",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "HTML tags removed while preserving block boundaries",
+      "exception": "Malformed HTML falls back to regex stripping",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-003",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Collapse horizontal whitespace; preserve paragraph newlines",
+      "exception": "No semantic rewriting",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-004",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Retain Phase1 cleaned raw text in level2 standard observations",
+      "exception": "Raw fields never replaced by masked copies",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-005",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Mask direct identifiers for level3 public/classification projection",
+      "exception": "Heuristic redaction is not an anonymization guarantee",
+      "test": "national-agent/tests/test_phase2_standard.py::test_public_projection_masks_raw_text",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-006",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Detect phone, ID card, email, address, long number and URL patterns",
+      "exception": "Novel formats may evade detection",
+      "test": "national-agent/tests/test_phase2_standard.py::test_mapping_masks_and_does_not_mutate",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-007",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Retain masked title/content/reply/department aliases",
+      "exception": "No raw fallback into masked fields",
+      "test": "national-agent/tests/test_phase2_standard.py::test_mapping_masks_and_does_not_mutate",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-008",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Public projection uses only masked textual fields",
+      "exception": "Caller must not bypass projection with raw standard fields",
+      "test": "national-agent/tests/test_phase2_standard.py::test_public_projection_masks_raw_text",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-009",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Preserve language and raw extension provenance",
+      "exception": "Unknown language remains unknown",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-TXT-010",
+      "version": "1.0-candidate",
+      "object": "text",
+      "method": "Never claim complete anonymization from regex checks",
+      "exception": "Privacy review required before release",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-MISS-001",
+      "version": "1.0-candidate",
+      "object": "missingness",
+      "method": "Preserve null versus empty-string semantics",
+      "exception": "Do not impute content",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-MISS-002",
+      "version": "1.0-candidate",
+      "object": "missingness",
+      "method": "Map missing title/body/date to mapping_status=partial",
+      "exception": "Rows are not dropped silently",
+      "test": "national-agent/tests/test_phase2_standard.py::test_mapping_status_partial",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-MISS-003",
+      "version": "1.0-candidate",
+      "object": "missingness",
+      "method": "Missing reply date/content remains pending response evidence",
+      "exception": "No fabricated reply",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-MISS-004",
+      "version": "1.0-candidate",
+      "object": "missingness",
+      "method": "Unknown collected_at and ingested_at remain null",
+      "exception": "Never substitute processing time",
+      "test": "national-agent/tests/test_phase2_standard.py::test_unknown_times_remain_null",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-MISS-005",
+      "version": "1.0-candidate",
+      "object": "missingness",
+      "method": "Missing topic labels remain null with classification_status=not_run",
+      "exception": "No fallback to rule labels as approved truth",
+      "test": "national-agent/tests/test_phase2_standard.py::test_classification_not_run",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-001",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Parse explicit ISO dates without locale guessing",
+      "exception": "Malformed values raise RADS-MAP-002",
+      "test": "national-agent/tests/test_phase2_standard.py::test_temporal_status_and_precision",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-002",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Keep date and datetime precision distinct",
+      "exception": "Do not invent time-of-day",
+      "test": "national-agent/tests/test_phase2_standard.py::test_temporal_status_and_precision",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-003",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Preserve raw temporal strings and parse status",
+      "exception": "Raw does not imply valid",
+      "test": "national-agent/tests/test_phase2_standard.py::test_temporal_status_and_precision",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-004",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Naive timestamps use Asia/Shanghai then normalize to UTC; aware values preserve their instant",
+      "exception": "Missing source timezone must be documented; never assume UTC for local wall-clock values",
+      "test": "national-agent/tests/test_phase2_standard.py::test_unknown_times_remain_null",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-005",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Reject reply before message via quality flag",
+      "exception": "Do not alter source dates",
+      "test": "national-agent/tests/test_phase2_standard.py::test_quality_flags_merge",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-DATE-006",
+      "version": "1.0-candidate",
+      "object": "date",
+      "method": "Compare future dates to explicit audit_date only",
+      "exception": "No implicit current-date dependency",
+      "test": "national-agent/tests/test_phase2_standard.py::test_rules_have_required_metadata",
+      "status": "candidate"
+    },
+    {
+      "rule_id": "RADS-VALID-001",
+      "version": "1.0-candidate",
+      "object": "validity",
+      "method": "Return deterministic validation errors without mutating input",
+      "exception": "Errors are returned as a list",
+      "test": "national-agent/tests/test_phase2_standard.py::test_validation_returns_errors",
+      "status": "candidate"
+    }
+  ],
+  "audit_date": "2026-12-01",
+  "observation_cutoff": {
+    "as_of": "2026-12-01T00:00:00+08:00",
+    "precision": "date",
+    "time_zone": "Asia/Shanghai",
+    "basis": "Phase2 candidate audit date; not a data coverage claim"
+  }
+}

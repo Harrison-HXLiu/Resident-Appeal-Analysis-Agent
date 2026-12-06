@@ -1,0 +1,59 @@
+{
+  "interface_version": "phase3-team-interface-1.0.0",
+  "boundary": "All records below are synthetic and contain no real resident content.",
+  "ingest_batch_valid": {
+    "records": [
+      {
+        "source_id": "synthetic-source",
+        "platform_id": "synthetic-platform",
+        "external_id": "syn-0001",
+        "source_url": "https://example.invalid/synthetic/0001",
+        "province": "测试省",
+        "city": "测试市",
+        "city_code": "320500",
+        "post_date": "2026-01-15",
+        "title": "合成测试标题",
+        "content": "合成测试正文，不包含任何真实居民留言。",
+        "reply_date": "2026-01-16",
+        "reply": "合成测试回复。",
+        "dept": "测试部门",
+        "ctype_raw": "咨询",
+        "collected_at": "2026-01-17T00:00:00+08:00",
+        "batch_id": "synthetic-batch-1",
+        "coverage": "complete",
+        "status": "success",
+        "count": 1,
+        "synthetic": true
+      }
+    ]
+  },
+  "ingest_batch_invalid": {
+    "records": [
+      {
+        "source_id": "synthetic-source",
+        "synthetic": true
+      }
+    ]
+  },
+  "writeback_weak_results": {
+    "columns": [
+      "message_id", "topic_l1_id", "classification_status", "model_version",
+      "taxonomy_version", "weak_label_only", "is_gold"
+    ],
+    "rows": [
+      ["syn-0001", "c01_housing", "weak_labeled", "rules-b-0.1.0", "phase3-candidate-1.0.0", true, false]
+    ]
+  },
+  "metric_queries": [
+    {"metric_id": "current_message_identities", "region_type": "national", "region_id": null, "period": null},
+    {"metric_id": "current_message_identities", "region_type": "city", "region_id": "320500", "period": "2025-Q4"},
+    {"metric_id": "current_message_identities", "region_type": "province", "region_id": "32", "period": "2025-Q4"},
+    {"metric_id": "platform", "region_type": "national", "region_id": null, "period": null}
+  ],
+  "city_fact_pack": {"city_code": "320500", "quarter": "2025-Q4"},
+  "error_examples": {
+    "unauthorized_raw_text": "Send ingest_batch_valid with synthetic=false and real text; expect UNAUTHORIZED_DATA.",
+    "unknown_task": "task --task 0000000000000000; expect MISSING_ARTIFACT.",
+    "formal_writeback": "Set is_gold=true in writeback parquet; expect FORMAL_OUTPUT_FORBIDDEN."
+  }
+}

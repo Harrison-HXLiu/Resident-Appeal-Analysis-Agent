@@ -1,0 +1,1070 @@
+schema_version: '1.0'
+taxonomy_version: phase1-candidate-0.1.0
+taxonomy_status: candidate
+approval_status: pending_approval
+effective_date: '2026-12-01'
+owner: phase1-classification
+language: zh-CN
+provenance:
+  source: direct_user_instruction_2026-12-01
+  formal_requirement_pdf_available: false
+  warning: 18个一级名称与顺序由用户原样给定；定义、边界、二级标签和苏州映射均为候选，非甲方正式口径。
+primary_label_policy: single_label_with_secondary_candidates
+secondary_label_status: pending_approval
+review_status_values:
+- weak_labeled
+- pending_review
+- approved
+- rejected
+labels:
+- label_id: c01_housing
+  name: 住房
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 房屋居住、开发商与物业、公积金、拆迁安置等住房议题候选范围
+  candidate_secondary:
+  - label_id: c01s01
+    name: 房屋质量与交付
+    status: pending_approval
+    label_name: 房屋质量与交付
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：房屋质量与交付；具体边界、示例与互斥规则待确认
+    include_examples: &id001 []
+    exclude_examples: &id002 []
+    ambiguous_labels: &id003 []
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c01s02
+    name: 物业管理
+    status: pending_approval
+    label_name: 物业管理
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：物业管理；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c01s03
+    name: 公积金与住房保障
+    status: pending_approval
+    label_name: 公积金与住房保障
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：公积金与住房保障；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c01s04
+    name: 拆迁与安置
+    status: pending_approval
+    label_name: 拆迁与安置
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：拆迁与安置；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 住房
+  definition: 候选定义（pending_approval，非甲方正式定义）：房屋居住、开发商与物业、公积金、拆迁安置等住房议题候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c02_urban_planning_construction_renewal
+  name: 城市规划建设与更新
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 城市规划、基础设施建设、老旧小区改造、市政工程等候选范围
+  candidate_secondary:
+  - label_id: c02s01
+    name: 城市规划与建设项目
+    status: pending_approval
+    label_name: 城市规划与建设项目
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：城市规划与建设项目；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c02s02
+    name: 老旧小区改造
+    status: pending_approval
+    label_name: 老旧小区改造
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：老旧小区改造；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c02s03
+    name: 市政基础设施
+    status: pending_approval
+    label_name: 市政基础设施
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：市政基础设施；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 城市规划建设与更新
+  definition: 候选定义（pending_approval，非甲方正式定义）：城市规划、基础设施建设、老旧小区改造、市政工程等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c03_urban_management
+  name: 城市管理
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 市容环卫、占道经营、违法建设、城管执法等候选范围
+  candidate_secondary:
+  - label_id: c03s01
+    name: 市容环卫
+    status: pending_approval
+    label_name: 市容环卫
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：市容环卫；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c03s02
+    name: 占道经营与摊贩管理
+    status: pending_approval
+    label_name: 占道经营与摊贩管理
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：占道经营与摊贩管理；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c03s03
+    name: 违法建设与城管执法
+    status: pending_approval
+    label_name: 违法建设与城管执法
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：违法建设与城管执法；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 城市管理
+  definition: 候选定义（pending_approval，非甲方正式定义）：市容环卫、占道经营、违法建设、城管执法等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c04_public_utilities
+  name: 公用事业
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 供水、供电、燃气、供热、通信等公用事业服务候选范围
+  candidate_secondary:
+  - label_id: c04s01
+    name: 供水与排水
+    status: pending_approval
+    label_name: 供水与排水
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：供水与排水；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c04s02
+    name: 供电与燃气
+    status: pending_approval
+    label_name: 供电与燃气
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：供电与燃气；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c04s03
+    name: 通信与供热
+    status: pending_approval
+    label_name: 通信与供热
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：通信与供热；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 公用事业
+  definition: 候选定义（pending_approval，非甲方正式定义）：供水、供电、燃气、供热、通信等公用事业服务候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c05_transport
+  name: 交通出行
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 道路通行、公共交通、停车、交通秩序等候选范围
+  candidate_secondary:
+  - label_id: c05s01
+    name: 公共交通
+    status: pending_approval
+    label_name: 公共交通
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：公共交通；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c05s02
+    name: 道路与停车
+    status: pending_approval
+    label_name: 道路与停车
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：道路与停车；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c05s03
+    name: 交通秩序与安全
+    status: pending_approval
+    label_name: 交通秩序与安全
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：交通秩序与安全；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 交通出行
+  definition: 候选定义（pending_approval，非甲方正式定义）：道路通行、公共交通、停车、交通秩序等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c06_education
+  name: 教育
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 入学、学区、学校、教师、培训等教育候选范围
+  candidate_secondary:
+  - label_id: c06s01
+    name: 入学与学区
+    status: pending_approval
+    label_name: 入学与学区
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：入学与学区；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c06s02
+    name: 学校与教师
+    status: pending_approval
+    label_name: 学校与教师
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：学校与教师；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c06s03
+    name: 培训与教育收费
+    status: pending_approval
+    label_name: 培训与教育收费
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：培训与教育收费；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 教育
+  definition: 候选定义（pending_approval，非甲方正式定义）：入学、学区、学校、教师、培训等教育候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c07_healthcare
+  name: 医疗
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 医疗服务、医院、药品、医保等候选范围
+  candidate_secondary:
+  - label_id: c07s01
+    name: 医疗服务与医患沟通
+    status: pending_approval
+    label_name: 医疗服务与医患沟通
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：医疗服务与医患沟通；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c07s02
+    name: 医保与药品
+    status: pending_approval
+    label_name: 医保与药品
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：医保与药品；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 医疗
+  definition: 候选定义（pending_approval，非甲方正式定义）：医疗服务、医院、药品、医保等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c08_social_security_assistance
+  name: 社会保障与社会救助
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 社会保险、养老、低保、残疾人保障、临时救助等候选范围
+  candidate_secondary:
+  - label_id: c08s01
+    name: 养老保险
+    status: pending_approval
+    label_name: 养老保险
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：养老保险；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c08s02
+    name: 低保与临时救助
+    status: pending_approval
+    label_name: 低保与临时救助
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：低保与临时救助；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c08s03
+    name: 残疾人保障
+    status: pending_approval
+    label_name: 残疾人保障
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：残疾人保障；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 社会保障与社会救助
+  definition: 候选定义（pending_approval，非甲方正式定义）：社会保险、养老、低保、残疾人保障、临时救助等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c09_labor_employment_income
+  name: 劳动就业收入
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 欠薪、劳动合同、就业、失业、劳动保障等候选范围
+  candidate_secondary:
+  - label_id: c09s01
+    name: 工资与欠薪
+    status: pending_approval
+    label_name: 工资与欠薪
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：工资与欠薪；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c09s02
+    name: 劳动合同与劳动保障
+    status: pending_approval
+    label_name: 劳动合同与劳动保障
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：劳动合同与劳动保障；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c09s03
+    name: 就业与失业
+    status: pending_approval
+    label_name: 就业与失业
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：就业与失业；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 劳动就业收入
+  definition: 候选定义（pending_approval，非甲方正式定义）：欠薪、劳动合同、就业、失业、劳动保障等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c10_environmental_pollution
+  name: 环境污染
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 空气、水、噪声、土壤污染与排放等候选范围
+  candidate_secondary:
+  - label_id: c10s01
+    name: 大气污染
+    status: pending_approval
+    label_name: 大气污染
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：大气污染；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c10s02
+    name: 水污染
+    status: pending_approval
+    label_name: 水污染
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：水污染；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c10s03
+    name: 噪声与固废污染
+    status: pending_approval
+    label_name: 噪声与固废污染
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：噪声与固废污染；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 环境污染
+  definition: 候选定义（pending_approval，非甲方正式定义）：空气、水、噪声、土壤污染与排放等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c11_public_safety
+  name: 公共安全
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 消防、治安、安全生产、灾害风险等候选范围
+  candidate_secondary:
+  - label_id: c11s01
+    name: 消防与安全生产
+    status: pending_approval
+    label_name: 消防与安全生产
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：消防与安全生产；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c11s02
+    name: 治安与灾害风险
+    status: pending_approval
+    label_name: 治安与灾害风险
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：治安与灾害风险；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 公共安全
+  definition: 候选定义（pending_approval，非甲方正式定义）：消防、治安、安全生产、灾害风险等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c12_market_regulation_consumer
+  name: 市场监管与消费维权
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 消费纠纷、食品安全、价格、质量、市场准入监管等候选范围
+  candidate_secondary:
+  - label_id: c12s01
+    name: 消费维权
+    status: pending_approval
+    label_name: 消费维权
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：消费维权；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c12s02
+    name: 食品安全与质量
+    status: pending_approval
+    label_name: 食品安全与质量
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：食品安全与质量；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c12s03
+    name: 价格与市场秩序
+    status: pending_approval
+    label_name: 价格与市场秩序
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：价格与市场秩序；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 市场监管与消费维权
+  definition: 候选定义（pending_approval，非甲方正式定义）：消费纠纷、食品安全、价格、质量、市场准入监管等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c13_finance
+  name: 金融理财
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 银行、保险、理财、非法集资等候选范围
+  candidate_secondary:
+  - label_id: c13s01
+    name: 银行与保险服务
+    status: pending_approval
+    label_name: 银行与保险服务
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：银行与保险服务；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c13s02
+    name: 理财与非法集资
+    status: pending_approval
+    label_name: 理财与非法集资
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：理财与非法集资；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 金融理财
+  definition: 候选定义（pending_approval，非甲方正式定义）：银行、保险、理财、非法集资等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c14_culture_sports_tourism
+  name: 文体旅游
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 文化、体育、旅游、景区、演出等候选范围
+  candidate_secondary:
+  - label_id: c14s01
+    name: 旅游与景区
+    status: pending_approval
+    label_name: 旅游与景区
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：旅游与景区；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c14s02
+    name: 文体设施与活动
+    status: pending_approval
+    label_name: 文体设施与活动
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：文体设施与活动；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 文体旅游
+  definition: 候选定义（pending_approval，非甲方正式定义）：文化、体育、旅游、景区、演出等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c15_agriculture_rural
+  name: 农业农村
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 农业生产、农村建设、土地承包、惠农补贴等候选范围
+  candidate_secondary:
+  - label_id: c15s01
+    name: 农业生产与惠农补贴
+    status: pending_approval
+    label_name: 农业生产与惠农补贴
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：农业生产与惠农补贴；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c15s02
+    name: 农村建设与土地承包
+    status: pending_approval
+    label_name: 农村建设与土地承包
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：农村建设与土地承包；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 农业农村
+  definition: 候选定义（pending_approval，非甲方正式定义）：农业生产、农村建设、土地承包、惠农补贴等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c16_civil_affairs
+  name: 民政与社会事务
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 婚姻登记、殡葬、社会组织、社区事务等候选范围
+  candidate_secondary:
+  - label_id: c16s01
+    name: 婚姻与殡葬服务
+    status: pending_approval
+    label_name: 婚姻与殡葬服务
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：婚姻与殡葬服务；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c16s02
+    name: 社会组织与社区事务
+    status: pending_approval
+    label_name: 社会组织与社区事务
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：社会组织与社区事务；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 民政与社会事务
+  definition: 候选定义（pending_approval，非甲方正式定义）：婚姻登记、殡葬、社会组织、社区事务等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c17_government_services
+  name: 政务服务
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 行政审批、办事窗口、户籍、政务公开与效能等候选范围
+  candidate_secondary:
+  - label_id: c17s01
+    name: 审批与办事服务
+    status: pending_approval
+    label_name: 审批与办事服务
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：审批与办事服务；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c17s02
+    name: 户籍与政务公开
+    status: pending_approval
+    label_name: 户籍与政务公开
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：户籍与政务公开；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c17s03
+    name: 政务效能与作风
+    status: pending_approval
+    label_name: 政务效能与作风
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：政务效能与作风；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 政务服务
+  definition: 候选定义（pending_approval，非甲方正式定义）：行政审批、办事窗口、户籍、政务公开与效能等候选范围
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+- label_id: c18_other_comprehensive
+  name: 其他/综合
+  level: 1
+  parent_id: null
+  definition_status: pending_approval
+  candidate_scope: 明确指向多领域综合事项或无法归入上述候选域的事项；不等同于空文本拒识
+  candidate_secondary:
+  - label_id: c18s01
+    name: 综合事项
+    status: pending_approval
+    label_name: 综合事项
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：综合事项；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  - label_id: c18s02
+    name: 其他明确事项
+    status: pending_approval
+    label_name: 其他明确事项
+    definition: 候选二级标签（pending_approval，非甲方正式定义）：其他明确事项；具体边界、示例与互斥规则待确认
+    include_examples: *id001
+    exclude_examples: *id002
+    ambiguous_labels: *id003
+    version: 0.1.0-candidate
+    approval_status: pending_approval
+  label_name: 其他/综合
+  definition: 候选定义（pending_approval，非甲方正式定义）：明确指向多领域综合事项或无法归入上述候选域的事项；不等同于空文本拒识
+  include_examples: *id001
+  exclude_examples: *id002
+  ambiguous_labels: *id003
+  version: 0.1.0-candidate
+  approval_status: pending_approval
+rules:
+  min_text_length: 8
+  max_text_length: 12000
+  default_accept_threshold: 0.25
+  other_label_id: c18_other_comprehensive
+  version_a: rules-a-0.1.0
+  version_b: rules-b-0.1.0
+  keyword_weights:
+    住房: 1.0
+    房屋: 1.0
+    开发商: 1.2
+    物业: 1.0
+    公积金: 1.0
+    拆迁: 0.8
+    安置房: 1.0
+    老旧小区: 1.5
+    城市规划: 1.5
+    市政: 1.2
+    城管: 1.4
+    占道经营: 1.3
+    市容: 1.1
+    违法建设: 1.2
+    环卫: 1.1
+    供水: 1.2
+    停水: 1.5
+    供电: 1.1
+    燃气: 1.2
+    供热: 1.2
+    公交: 1.2
+    地铁: 1.2
+    停车: 1.0
+    交通拥堵: 1.5
+    红绿灯: 1.2
+    学校: 1.0
+    入学: 1.3
+    学区: 1.5
+    教师: 1.0
+    医院: 1.1
+    医疗: 1.1
+    看病: 1.0
+    医保: 1.0
+    药品: 1.0
+    社保: 1.1
+    养老: 1.2
+    低保: 1.4
+    救助: 1.1
+    残疾: 1.1
+    欠薪: 1.6
+    工资: 1.1
+    劳动合同: 1.3
+    就业: 1.1
+    失业: 1.1
+    污染: 1.3
+    污水: 1.3
+    废气: 1.4
+    排放: 1.0
+    噪声: 1.1
+    噪音: 1.1
+    消防: 1.5
+    安全: 0.8
+    治安: 1.2
+    消费: 1.0
+    退款: 1.2
+    商家: 0.9
+    食品: 1.0
+    价格: 0.8
+    欺诈: 1.2
+    银行: 1.0
+    保险: 0.8
+    理财: 1.3
+    非法集资: 1.6
+    旅游: 1.1
+    景区: 1.2
+    文体: 1.2
+    演出: 1.0
+    农业: 1.1
+    农村: 1.1
+    惠农: 1.4
+    土地承包: 1.4
+    婚姻: 1.2
+    殡葬: 1.4
+    社会组织: 1.2
+    社区: 0.8
+    办证: 1.2
+    审批: 1.2
+    政务: 1.2
+    窗口: 0.8
+    户口: 1.1
+    不作为: 1.0
+    综合事项: 1.0
+  phrase_rules_b:
+  - label_id: c01_housing
+    patterns:
+    - 房屋质量
+    - 延期交房
+    - 开发商.*(违约|纠纷)
+    - 物业.*(服务|收费)
+    - 公积金.*(贷款|提取)
+    - 拆迁.*(补偿|安置)
+    exclude_patterns:
+    - (?<!小)区.*学校
+    weight: 1.5
+  - label_id: c02_urban_planning_construction_renewal
+    patterns:
+    - 老旧小区.*改造
+    - 市政.*(工程|设施)
+    - 城市规划
+    - 基础设施.*(建设|损坏)
+    - 道路.*(建设|维修)
+    exclude_patterns:
+    - 道路.*(拥堵|停车|红绿灯)
+    weight: 1.5
+  - label_id: c03_urban_management
+    patterns:
+    - 占道经营
+    - 流动摊贩
+    - 违法建设
+    - 城管.*(执法|服务)
+    - 市容环卫
+    - 乱堆乱放
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c04_public_utilities
+    patterns:
+    - (供水|停水|水压)
+    - (供电|停电|电压)
+    - 燃气.*(泄漏|供应|收费)
+    - 供热.*(不热|收费)
+    - 通信.*(中断|收费)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c05_transport
+    patterns:
+    - 公交.*(线路|站台|服务)
+    - 地铁.*(建设|运营|站)
+    - 停车.*(难|收费|秩序)
+    - 交通拥堵
+    - 红绿灯.*(故障|设置)
+    - 道路.*(拥堵|损坏|停车)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c06_education
+    patterns:
+    - (入学|学区|划片).*(问题|咨询|申请|安排)
+    - 学校.*(招生|收费|师资|安全)
+    - 教师.*(待遇|师德|编制)
+    - 培训机构.*(退费|收费|资质)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c07_healthcare
+    patterns:
+    - 医院.*(服务|收费|挂号|诊疗)
+    - 医保.*(报销|结算|参保)
+    - 药品.*(价格|质量|供应)
+    - 看病.*(难|贵)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c08_social_security_assistance
+    patterns:
+    - (社保|养老保险).*(缴纳|领取|转移|待遇)
+    - 低保.*(申请|资格|补助)
+    - 临时救助
+    - 残疾人.*(补贴|保障|服务)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c09_labor_employment_income
+    patterns:
+    - (拖欠|克扣).*(工资|薪水)
+    - 欠薪
+    - 劳动合同.*(解除|签订|违法)
+    - (就业|失业).*(登记|补贴|培训|政策)
+    exclude_patterns: []
+    weight: 1.6
+  - label_id: c10_environmental_pollution
+    patterns:
+    - (废气|废水|污水|噪声|噪音|粉尘|异味).*(排放|扰民|污染|治理)
+    - 河道.*(污染|黑臭|垃圾)
+    - 空气.*污染
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c11_public_safety
+    patterns:
+    - 消防.*(隐患|通道|设施|救援)
+    - 安全生产.*(隐患|事故|检查)
+    - 治安.*(问题|案件|隐患)
+    - (火灾|坍塌|爆炸|泄漏).*(风险|隐患|事故)
+    exclude_patterns: []
+    weight: 1.6
+  - label_id: c12_market_regulation_consumer
+    patterns:
+    - (消费|购物|网购).*(纠纷|维权|退款|欺诈)
+    - 食品.*(安全|质量|过期)
+    - (价格|收费).*(欺诈|违规|投诉)
+    - 商家.*(违约|欺诈|退货)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c13_finance
+    patterns:
+    - 银行.*(服务|收费|账户|贷款)
+    - 保险.*(理赔|销售|退保)
+    - 理财.*(亏损|纠纷|宣传)
+    - 非法集资
+    exclude_patterns: []
+    weight: 1.5
+  - label_id: c14_culture_sports_tourism
+    patterns:
+    - 旅游.*(投诉|服务|价格|安全)
+    - 景区.*(门票|服务|设施|收费)
+    - 演出.*(票务|秩序|内容)
+    - 文体.*(设施|活动|场馆)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c15_agriculture_rural
+    patterns:
+    - 农业.*(生产|补贴|技术|设施)
+    - 农村.*(道路|环境|建设|治理)
+    - 土地承包.*(纠纷|经营|确权)
+    - 惠农.*(补贴|政策)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c16_civil_affairs
+    patterns:
+    - 婚姻.*(登记|纠纷|服务)
+    - 殡葬.*(服务|收费|管理)
+    - 社会组织.*(登记|监管|服务)
+    - 社区.*(事务|服务|治理)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c17_government_services
+    patterns:
+    - (办证|审批|办事).*(材料|窗口|效率|进度|政策)
+    - 户籍.*(迁移|登记|办理)
+    - 政务.*(公开|服务|效能)
+    - 工作人员.*(态度|不作为|推诿)
+    exclude_patterns: []
+    weight: 1.4
+  - label_id: c18_other_comprehensive
+    patterns:
+    - 综合事项
+    - 多方面问题
+    - 跨部门.*(协调|事项)
+    - 其他事项
+    exclude_patterns: []
+    weight: 1.0
+suzhou_mapping:
+  mapping_version: suzhou13-to-candidate18-0.1.0
+  mapping_status: candidate_pending_approval
+  source_taxonomy: Suzhou upstream TOPIC_RULES 12 topics + fallback 其他
+  source_evidence: _upstream/Resident-Appeal-Analysis-Agent/app/services/classification.py:6-54,73-77
+  mappings:
+  - source_topic: 住房建设
+    target_label_ids:
+    - c01_housing
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 交通出行
+    target_label_ids:
+    - c05_transport
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 城市管理
+    target_label_ids:
+    - c03_urban_management
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 环境保护
+    target_label_ids:
+    - c10_environmental_pollution
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 教育服务
+    target_label_ids:
+    - c06_education
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 医疗卫生
+    target_label_ids:
+    - c07_healthcare
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 社会保障
+    target_label_ids:
+    - c08_social_security_assistance
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 劳动就业
+    target_label_ids:
+    - c09_labor_employment_income
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 市场监管
+    target_label_ids:
+    - c12_market_regulation_consumer
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 公共安全
+    target_label_ids:
+    - c11_public_safety
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 政务服务
+    target_label_ids:
+    - c17_government_services
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 文旅消费
+    target_label_ids:
+    - c14_culture_sports_tourism
+    mapping_type: primary_many_to_one
+    status: candidate
+  - source_topic: 其他
+    target_label_ids:
+    - c18_other_comprehensive
+    mapping_type: fallback_many_to_one
+    status: candidate
+  notes:
+  - 苏州上游规则结果不是金标准；映射仅用于兼容和迁移测试。
+  - 原始raw_category不得自动等同于苏州source_topic，需source_taxonomy确认。
+  - 住房建设可能跨c01/c02，公共安全可能跨c11/c12，边界需人工确认。

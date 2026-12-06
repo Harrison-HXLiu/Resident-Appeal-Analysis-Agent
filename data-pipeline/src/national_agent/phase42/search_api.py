@@ -1,0 +1,307 @@
+"""Gate D9: read-only research search API backed by PostgreSQL.
+
+Additive endpoints; the frozen 40-path v1.0 surface is unchanged. All queries are
+parameterised, bounded and return only masked snippets and opaque record keys.
+
+If PostgreSQL is not configured the endpoints report 503 rather than faking data.
+"""
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query, Request
+
+from .api import API_VERSION, SCHEMA_VERSION, ProductService, envelope
+
+MAX_LIMIT = 50
+DEFAULT_LIMIT = 10
+STATEMENT_TIMEOUT_MS = 15000
+
+IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-一-鿿]{1,64}$")
+
+SEARCH_SCHEMA = {
+    "fields": [
+        {"name": "record_key", "type": "string", "note": "opaque research key; not a resident identity"},
+        {"name": "reporting_city_id", "type": "string"},
+        {"name": "quarter_effective", "type": "string", "format": "YYYY-Q[1-4]"},
+        {"name": "v3_topic_l1_id", "type": "string"},
+        {"name": "v3_topic_l2_id", "type": "string"},
+        {"name": "predicted_ctype", "type": "string"},
+        {"name": "snippet", "type": "string", "note": "masked title/content excerpt, capped"},
+        {"name": "rank", "type": "number"},
+    ],
+    "modes": ["structured", "fulltext", "hybrid"],
+    "limits": {"default": DEFAULT_LIMIT, "max": MAX_LIMIT},
+}
+
+
+def _dsn() -> str | None:
+    return os.getenv("RADS_RESEARCH_DSN")
+
+
+@dataclass
+class SearchBackend:
+    dsn: str
+
+    def connect(self):
+        import psycopg  # type: ignore
+
+        conn = psycopg.connect(self.dsn, autocommit=True)
+        with conn.cursor() as cur:
+            cur.execute("SELECT set_config('statement_timeout', %s, false)", (str(STATEMENT_TIMEOUT_MS),))
+        return conn
+
+
+def _check_identifier(name: str, value: str) -> str:
+    if not IDENTIFIER.match(value):
+        raise HTTPException(status_code=422, detail=f"invalid {name}")
+    return value
+
+
+def register_search(app: FastAPI, service: ProductService, check_release) -> None:
+    def get_service() -> ProductService:
+        try:
+            return service.ensure()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=503, detail="data products not ready") from exc
+
+    def backend() -> SearchBackend:
+        dsn = _dsn()
+        if not dsn:
+            raise HTTPException(
+                status_code=503,
+                detail="research search backend not configured (RADS_RESEARCH_DSN unset)",
+            )
+        return SearchBackend(dsn)
+
+    def coverage() -> dict:
+        dsn = _dsn()
+        if not dsn:
+            return {"status": "NOT_CONFIGURED"}
+        try:
+            with backend().connect() as conn, conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM rads_search.search_document")
+                docs = cur.fetchone()[0]
+                cur.execute("SELECT count(*) FROM rads_search.search_document WHERE tsv IS NOT NULL")
+                with_tsv = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT count(*) FROM rads_research.research_identity"
+                    " WHERE statistics_eligible AND privacy_review_status='ok'"
+                    " AND data_quality_status='ok' AND v3_status='ok'"
+                )
+                eligible = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT count(*) FROM rads_research.research_identity WHERE statistics_eligible"
+                )
+                statistical = cur.fetchone()[0]
+            return {
+                "status": "READY",
+                "search_documents": int(docs),
+                "documents_with_tsv": int(with_tsv),
+                "research_eligible_rows": int(eligible),
+                "statistical_eligible_rows": int(statistical),
+                "coverage_of_eligible": round(docs / eligible, 6) if eligible else None,
+                "coverage_of_statistical": round(docs / statistical, 6) if statistical else None,
+                "coverage_definitions": {
+                    "coverage_of_eligible": "indexed / search-eligible corpus (statistics_eligible AND privacy ok AND quality ok AND topic ok)",
+                    "coverage_of_statistical": "indexed / all statistics-eligible identities",
+                },
+                "tokenizer": "jieba pre-segmentation + to_tsvector('simple')",
+                "semantic": "SEMANTIC_SEARCH_PILOT",
+            }
+        except Exception:  # noqa: BLE001
+            return {"status": "UNAVAILABLE"}
+
+    @app.get("/search/capabilities")
+    @app.get("/api/v1/search/capabilities")
+    def search_capabilities() -> dict:
+        svc = get_service()
+        cov = coverage()
+        return envelope(
+            svc,
+            {
+                "structured": True,
+                "fulltext": cov.get("status") == "READY",
+                "hybrid": cov.get("status") == "READY",
+                "semantic": "PILOT",
+                "coverage": cov,
+                "note": "只有真实可用的能力才置为 true；语义检索为试点范围，不代表全国覆盖。",
+            },
+        )
+
+    @app.get("/search/schema")
+    @app.get("/api/v1/search/schema")
+    def search_schema() -> dict:
+        svc = get_service()
+        return envelope(svc, SEARCH_SCHEMA)
+
+    @app.get("/search/coverage")
+    @app.get("/api/v1/search/coverage")
+    def search_coverage() -> dict:
+        svc = get_service()
+        return envelope(svc, coverage(), limitations=["全文检索覆盖为抽样语料，非全国全量。"])
+
+    @app.post("/search/query")
+    @app.post("/api/v1/search/query")
+    async def search_query(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        try:
+            body: dict[str, Any] = await request.json()
+        except Exception:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail="invalid JSON body") from None
+
+        mode = str(body.get("mode", "structured"))
+        if mode not in ("structured", "fulltext", "hybrid"):
+            raise HTTPException(status_code=422, detail="mode must be structured|fulltext|hybrid")
+        limit = int(body.get("limit", DEFAULT_LIMIT))
+        if limit < 1 or limit > MAX_LIMIT:
+            raise HTTPException(status_code=422, detail=f"limit must be 1..{MAX_LIMIT}")
+        keyword = (body.get("keyword") or "").strip()
+        filters = body.get("filters") or {}
+
+        city = filters.get("reporting_city_id")
+        quarter = filters.get("quarter_effective")
+        l1 = filters.get("v3_topic_l1_id")
+        l2 = filters.get("v3_topic_l2_id")
+        ctype = filters.get("predicted_ctype")
+        for name, value in (
+            ("reporting_city_id", city),
+            ("v3_topic_l1_id", l1),
+            ("v3_topic_l2_id", l2),
+            ("predicted_ctype", ctype),
+        ):
+            if value:
+                _check_identifier(name, str(value))
+        if quarter and not re.match(r"^\d{4}-Q[1-4]$", str(quarter)):
+            raise HTTPException(status_code=422, detail="invalid quarter")
+
+        if mode in ("fulltext", "hybrid") and not keyword:
+            raise HTTPException(status_code=422, detail="keyword is required for fulltext/hybrid")
+
+        be = backend()
+        try:
+            with be.connect() as conn, conn.cursor() as cur:
+                if mode == "structured":
+                    where = ["statistics_eligible = true"]
+                    params: list[Any] = []
+                    if city:
+                        where.append("reporting_city_id = %s")
+                        params.append(city)
+                    if quarter:
+                        where.append("quarter_effective = %s")
+                        params.append(quarter)
+                    if l1:
+                        where.append("v3_topic_l1_id = %s")
+                        params.append(l1)
+                    if l2:
+                        where.append("v3_topic_l2_id = %s")
+                        params.append(l2)
+                    if ctype:
+                        where.append("predicted_ctype = %s")
+                        params.append(ctype)
+                    sql = (
+                        "SELECT record_key, reporting_city_id, quarter_effective,"
+                        " v3_topic_l1_id, v3_topic_l2_id, predicted_ctype, 0.0 AS rank"
+                        " FROM rads_research.research_identity WHERE " + " AND ".join(where) +
+                        " ORDER BY record_key LIMIT %s"
+                    )
+                    cur.execute(sql, params + [limit])
+                else:
+                    where = ["tsv @@ to_tsquery('simple', %s)"]
+                    params = [keyword.replace(" ", " & ")]
+                    if city:
+                        where.append("reporting_city_id = %s")
+                        params.append(city)
+                    if quarter:
+                        where.append("quarter_effective = %s")
+                        params.append(quarter)
+                    if l1:
+                        where.append("v3_topic_l1_id = %s")
+                        params.append(l1)
+                    if l2:
+                        where.append("v3_topic_l2_id = %s")
+                        params.append(l2)
+                    if ctype:
+                        where.append("predicted_ctype = %s")
+                        params.append(ctype)
+                    sql = (
+                        "SELECT d.message_id, d.reporting_city_id, d.quarter_effective,"
+                        " d.v3_topic_l1_id, d.v3_topic_l2_id, d.predicted_ctype,"
+                        " left(d.title_masked, 80) AS title, left(d.content_masked, 120) AS content,"
+                        " ts_rank(d.tsv, to_tsquery('simple', %s)) AS rank"
+                        " FROM rads_search.search_document d WHERE " + " AND ".join(where) +
+                        " ORDER BY rank DESC, d.message_id LIMIT %s"
+                    )
+                    # two keyword placeholders (ts_rank + WHERE), then filters, then limit
+                    term = keyword.replace(" ", " & ")
+                    sql_params = [term, term] + params[1:] + [limit]
+                    cur.execute(sql, sql_params)
+                rows = cur.fetchall()
+
+                # count for the same structured filter set
+                if mode == "structured":
+                    cur.execute(
+                        "SELECT count(*) FROM rads_research.research_identity WHERE "
+                        + " AND ".join(where),
+                        params,
+                    )
+                    total = int(cur.fetchone()[0])
+                else:
+                    total = None
+        except HTTPException:
+            raise
+        except Exception:  # noqa: BLE001
+            import logging
+
+            logging.getLogger("rads.search").exception("search query failed")
+            raise HTTPException(status_code=503, detail="search backend unavailable") from None
+
+        results = []
+        for row in rows:
+            if mode == "structured":
+                results.append(
+                    {
+                        "record_key": row[0],
+                        "reporting_city_id": row[1],
+                        "quarter_effective": row[2],
+                        "v3_topic_l1_id": row[3],
+                        "v3_topic_l2_id": row[4],
+                        "predicted_ctype": row[5],
+                        "snippet": None,
+                        "rank": 0.0,
+                    }
+                )
+            else:
+                results.append(
+                    {
+                        "record_key": None,
+                        "reporting_city_id": row[1],
+                        "quarter_effective": row[2],
+                        "v3_topic_l1_id": row[3],
+                        "v3_topic_l2_id": row[4],
+                        "predicted_ctype": row[5],
+                        "snippet": ((row[6] or "") + " " + (row[7] or "")).strip()[:160],
+                        "rank": float(row[8]),
+                    }
+                )
+
+        return envelope(
+            svc,
+            {
+                "mode": mode,
+                "keyword": keyword or None,
+                "filters": filters,
+                "results": results,
+                "total": total,
+            },
+            pagination={"total": total, "limit": limit, "offset": 0},
+            coverage=coverage(),
+            limitations=[
+                "仅返回脱敏摘要，不返回原始未脱敏全文，不提供个人身份查询。",
+                "全文检索为抽样语料覆盖；结构化查询基于全国统计可用记录。",
+            ],
+        )

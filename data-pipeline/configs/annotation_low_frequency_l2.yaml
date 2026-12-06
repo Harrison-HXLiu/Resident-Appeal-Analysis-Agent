@@ -1,0 +1,83 @@
+schema_version: "1.0"
+version: "annotation-l2-low-frequency-1.0.0"
+status: "candidate_pending_approval"
+taxonomy_version: "phase3-candidate-1.0.0"
+source: "Gate 2 L2_TOPIC_DISCOVERY low-support labels plus curated search terms"
+policy:
+  purpose: "补充低频二级议题候选样本；命中仅为候选，不是人工标签，不是金标准"
+  selection_is_weak: true
+  manual_annotation_required: true
+  confidence_note: "搜索词命中可能包含否定、转述或相邻议题，必须由人工复核"
+targets:
+  - label_id: "c10s04"
+    name: "水污染"
+    terms: ["水污染", "污水", "废水", "河道污染", "水质", "黑臭"]
+  - label_id: "c17s06"
+    name: "行政效率"
+    terms: ["办事效率", "效率低", "拖延", "推诿", "踢皮球", "慢作为", "办事慢"]
+  - label_id: "c11s01"
+    name: "社会治安"
+    terms: ["治安", "盗窃", "偷盗", "抢劫", "打架", "斗殴", "扰乱治安"]
+  - label_id: "c10s05"
+    name: "土壤污染"
+    terms: ["土壤污染", "土地污染", "重金属污染", "耕地污染"]
+  - label_id: "c09s08"
+    name: "个税"
+    terms: ["个税", "个人所得税", "个税申报", "个税退税"]
+  - label_id: "c11s05"
+    name: "社会秩序"
+    terms: ["社会秩序", "公共秩序", "扰乱秩序", "插队", "闹事"]
+  - label_id: "c02s03"
+    name: "棚改动迁"
+    terms: ["棚改", "动迁", "棚户区", "拆迁安置"]
+  - label_id: "c12s04"
+    name: "产品质量"
+    terms: ["产品质量", "质量不合格", "假冒伪劣", "三无产品", "质量问题"]
+  - label_id: "c03s04"
+    name: "违章建筑"
+    terms: ["违建", "违章建筑", "违法建筑", "私搭乱建"]
+  - label_id: "c10s07"
+    name: "扬尘"
+    terms: ["扬尘", "工地扬尘", "道路扬尘", "粉尘"]
+  - label_id: "c13s06"
+    name: "民间借贷"
+    terms: ["民间借贷", "借钱不还", "借款纠纷", "高利贷"]
+  - label_id: "c10s03"
+    name: "废气/大气污染"
+    terms: ["废气", "大气污染", "空气污染", "排放超标", "刺鼻气味"]
+  - label_id: "c07s06"
+    name: "公共卫生"
+    terms: ["公共卫生", "卫生防疫", "传染病", "疫情"]
+  - label_id: "c16s01"
+    name: "婚姻登记"
+    terms: ["婚姻登记", "结婚登记", "离婚登记", "领证"]
+  - label_id: "c02s01"
+    name: "城市规划"
+    terms: ["城市规划", "规划调整", "控规", "规划许可"]
+  - label_id: "c05s03"
+    name: "停车难"
+    terms: ["停车难", "停车位", "停车收费", "乱停车"]
+  - label_id: "c06s02"
+    name: "义务教育"
+    terms: ["义务教育", "小学入学", "初中入学", "划片入学"]
+  - label_id: "c11s04"
+    name: "诈骗"
+    terms: ["诈骗", "被骗", "骗局", "电信诈骗"]
+  - label_id: "c09s01"
+    name: "欠薪/讨薪"
+    terms: ["欠薪", "讨薪", "拖欠工资", "克扣工资"]
+  - label_id: "c05s04"
+    name: "交通信号"
+    terms: ["红绿灯", "交通信号", "信号灯", "交通标志"]
+  - label_id: "c03s06"
+    name: "乱堆乱放"
+    terms: ["乱堆乱放", "堆放杂物", "占道堆放"]
+  - label_id: "c10s06"
+    name: "异味"
+    terms: ["异味", "臭味", "恶臭", "气味难闻"]
+  - label_id: "c11s02"
+    name: "消防安全"
+    terms: ["消防安全", "消防通道", "灭火器", "消防设施"]
+  - label_id: "c05s05"
+    name: "驾照车辆管理"
+    terms: ["驾照", "驾驶证", "车辆管理", "年检", "上牌"]

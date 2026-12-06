@@ -1,0 +1,118 @@
+{
+  "baseline_version": "phase42b-product-baseline-1.0.0",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "release_id": "rads-product-5.0.0-candidate",
+  "approval_status": "candidate_pending_approval",
+  "manual_validation": "PENDING_MANUAL_VALIDATION",
+  "rc2": {
+    "snapshot_id": "rads-v1.0-rc2-candidate",
+    "publication_status": "NOT_PUBLISHED",
+    "manifest_path": "E:\\居民政治诉求分析AGENT\\warehouse\\phase2_candidate\\rc2\\rads-v1.0-rc2-candidate\\manifest.json",
+    "manifest_sha256": "cc3d069b9f4bfe1556fb0af49210f7f61db200f701de8ecfb7b433dd254c5f9b",
+    "base_snapshot": "rads-v1.0-candidate-001",
+    "base_manifest_sha256": "767537a6fa28e49524125accf2c883d3cc712a94a355359453c4db5ae05f7bbd",
+    "overlay_manifest_sha256": "370353433995455fee8bf8ecc5fcc2774c74c02d876d8785af75bd87d36371f9",
+    "overlay_rows": 4582432,
+    "overlay_parts": 2850,
+    "overlay_manifest_path": "E:\\居民政治诉求分析AGENT\\_phase26_recovery_v2\\overlay\\rads_phase2_overlay_v2\\manifest.json",
+    "overlay_status": "BUILT_NOT_PUBLISHED",
+    "overlay_privacy_version": "phase2-privacy-v0.2.2-candidate",
+    "overlay_source_filter": "is_current AND valid_for_text_analysis"
+  },
+  "topic_v3": {
+    "classification_version": "phase42-national-classification-3.0.0-candidate",
+    "release_id": "national-classification-v3-candidate",
+    "model_version": "phase42-dplus-macbert-hier-1.0.0",
+    "model_sha256": "aafdb11bd8a0f435ebd050608d365958e9c599bc3793983411bf6f001bc0c6b8",
+    "taxonomy_version": "phase41-taxonomy-1.1.0",
+    "privacy_version": "phase2-privacy-v0.2.2-candidate",
+    "parts": 2850,
+    "rows": 4582432,
+    "status_counts": {
+      "ok": 4581647,
+      "empty_text": 14,
+      "flagged": 771
+    },
+    "manifest_path": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase42_model_freeze\\national\\national_topic_v3_candidate\\classification_manifest.json",
+    "manifest_sha256": "3707c716cf63c0238bff0a201aee73c81e5a4ec787efdfb6c9f3947c4869a1c9"
+  },
+  "ctype": {
+    "ctype_version": "phase42-national-ctype-2.0.0-tfidf-candidate",
+    "release_id": "national-ctype-v2-tfidf-candidate",
+    "model_version": "phase42-tfidf-wordchar-logreg-1.0.0",
+    "model_sha256": "0869ba1da5eaecc8f21ecff9539788d669ab89d6bb017f847e4562ea03085df7",
+    "calibration_temperature": 0.5419395851506766,
+    "parts": 2850,
+    "rows": 4582432,
+    "status_counts": {
+      "ok": 4581647,
+      "empty_text": 14,
+      "flagged": 771
+    },
+    "manifest_path": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase42_model_freeze\\national\\national_ctype_v2_tfidf_candidate\\ctype_manifest.json",
+    "manifest_sha256": "4099bf265158eb55827ad68a285a8e889338cf12eb0b6e0e01daa879e001a7f8"
+  },
+  "taxonomy": {
+    "taxonomy_version": "phase41-taxonomy-1.1.0",
+    "yaml_path": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase41_semantic_quality\\taxonomy_v1_1\\taxonomy_v1.1.yaml",
+    "yaml_sha256": "ab55d553015ce16287959ebdb353c0940891dd791de2b749e2751ce9ead73050",
+    "freeze_sha256": "46c4db987bd524daf8647974cf81555c8b411398f73bf15d8ab698fbd59dd463"
+  },
+  "geography": {
+    "reporting_city_index": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase42_model_freeze\\geo\\reporting_city_index_v42.parquet",
+    "reporting_city_index_sha256": "df34ee122e0e01293f528e67c58980d7a2eca34f43346e86739acfd3e229238b",
+    "source_city_map": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase42_model_freeze\\geo\\source_city_to_reporting.parquet",
+    "source_city_map_sha256": "6d829ef876556e09021725314f3d62979804b835e3981c63340a97b6f9f15737",
+    "source_codes": 297,
+    "reportable_cities": 289,
+    "unverified_source_codes": [
+      "230225"
+    ],
+    "unknown_rows": 224682,
+    "unverified_rows": 0,
+    "policy": "仅使用已验证 reporting_city_id；未确认归属独立隔离，不按名称猜测"
+  },
+  "dates": {
+    "cutoff": "2026-12-01",
+    "min_date": "2005-01-01",
+    "placeholder": "1900-01-01",
+    "max_interval_days": 3650,
+    "zero_interval_is_valid": true,
+    "observed_start": "2005-09-02",
+    "observed_end": "2026-11-30"
+  },
+  "privacy": {
+    "privacy_version": "phase2-privacy-v0.2.2-candidate",
+    "quarantine_registry_sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+    "case_status": "deterministic_masked_pending_case_review",
+    "case_policy": "未经授权的真实案例不进入公开发布包"
+  },
+  "statistics": {
+    "statistics_version": "STATISTICS_POLICY_V5.0.0",
+    "current_identity_rows": 4558403,
+    "classification_input_rows": 4558287,
+    "topic_ok_rows": 4557502,
+    "valid_reply_interval_rows": 4314951
+  },
+  "report_template": {
+    "template_version": "city-brief-v5.0.0",
+    "reference_cities": [
+      "320500",
+      "370200",
+      "420600",
+      "341100",
+      "460200"
+    ],
+    "reference_weighting": "equal_city_weight",
+    "reference_assumption_status": "NOT_APPROVED_BY_CLIENT"
+  },
+  "rollback": {
+    "v2_model_sha256": "57cc863c629a99de5552d3d7138cffd41d9512e1da48f0cbb4b160db0fd94ff0",
+    "v2_national_manifest_sha256": "649332048dd0f0f17468cf05caf781433d58d00cf26d7b023de7581b3348bd2c",
+    "v2_parts_aggregate_sha256": "b256e045e03331ed830b0d58f044c6c77dec1f3ffa22556aa684026aa2743abc",
+    "v2_parts_count": 2850
+  },
+  "git": {
+    "head_at_freeze": "942417b2f3a5fa90c6945539c0fdd64198f99e8c"
+  }
+}

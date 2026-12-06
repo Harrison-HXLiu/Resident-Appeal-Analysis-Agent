@@ -1,0 +1,64 @@
+{
+ "phase": "4.1",
+ "status": "ACCEPTED_CANDIDATE_PENDING_MANUAL_VALIDATION",
+ "generated_at": "2026-12-05",
+ "code_head_at_generation": "980312c",
+ "gates": {
+  "0": "COMPLETED",
+  "1": "COMPLETED",
+  "2": "COMPLETED",
+  "3": "COMPLETED",
+  "4": "COMPLETED",
+  "5": "COMPLETED",
+  "6": "COMPLETED",
+  "7": "COMPLETED",
+  "8": "COMPLETED",
+  "9": "COMPLETED",
+  "10": "COMPLETED",
+  "11": "COMPLETED",
+  "12": "COMPLETED"
+ },
+ "key_metrics": {
+  "teacher_rows": 6249,
+  "teacher_completed": 6147,
+  "teacher_flagged": 102,
+  "candidate_rows": 13060,
+  "candidate_completed": 12960,
+  "candidate_flagged": 100,
+  "combined_ok": 18619,
+  "l1_labels": 18,
+  "l2_labels": 133,
+  "v2_l2_predicted": 132,
+  "v2_missing_l2": [
+   "c18s01"
+  ],
+  "v2_rows": 4582432,
+  "v2_ok": 4581647,
+  "v2_flagged": 771,
+  "v2_empty": 14,
+  "v2_l1": {
+   "c07": 124332,
+   "c12": 241448,
+   "c15": 139116,
+   "c16": 26379
+  },
+  "facts_rows": 4582548,
+  "known_cities": 297,
+  "unknown_city_rows": 241963,
+  "api_tests": "PASS",
+  "regression": "653/632/21/0"
+ },
+ "limitations": [
+  "same-source Qoder labels; not human accuracy",
+  "c18s01 never predicted",
+  "L2 test macro-F1 0.562",
+  "ctype observed coverage 37.7%",
+  "21 tests skipped due external Phase 0 inventory",
+  "tests/test_pipeline.py not runnable (openpyxl missing)",
+  "116 current identities without classification input, 14 empty text",
+  "4000-word national report deferred until acceptance"
+ ],
+ "manual_validation": "PENDING_MANUAL_VALIDATION",
+ "report": "PHASE41_MASTER_REPORT.md",
+ "handoff": "NEXT_SESSION_HANDOFF.md"
+}

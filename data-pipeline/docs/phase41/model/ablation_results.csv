@@ -1,0 +1,8 @@
+ablation,variant,l1_macro_f1,l2_macro_f1,note
+class_weight,D_weighted,0.7718,0.6296,weighted CE
+class_weight,D_no_weight,0.7581,0.6002,uniform CE
+hierarchical_vs_flat,B_flat_bge,0.6872,0.634,"flat BGE+LR, not same encoder as D"
+hierarchical_vs_flat,D_hier_macbert,0.7718,0.6296,masked hierarchical decode
+fusion,H_full,0.7718,0.633,D logits + BGE alpha=1
+rejection,H_abstain_0.45,0.7718,0.6537,coverage=0.9461
+rejection,H_abstain_0.55,0.7718,0.6815,coverage=0.8808

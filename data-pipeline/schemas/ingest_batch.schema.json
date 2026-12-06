@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phase2 Task8 canonical ingest batch",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "source_id",
+    "platform_id",
+    "external_id",
+    "source_url",
+    "province",
+    "city",
+    "city_code",
+    "post_date",
+    "title",
+    "content",
+    "reply_date",
+    "reply",
+    "dept",
+    "ctype_raw",
+    "collected_at",
+    "batch_id",
+    "coverage",
+    "status",
+    "count",
+    "synthetic"
+  ],
+  "properties": {
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "platform_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "external_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "province": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "post_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reply_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reply": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "dept": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "ctype_raw": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "collected_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "batch_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coverage": {
+      "enum": [
+        "blocked",
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "status": {
+      "enum": [
+        "blocked",
+        "failed",
+        "partial",
+        "success"
+      ]
+    },
+    "count": {
+      "type": "integer"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "district": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_l1": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_l2": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "record_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version_no": {
+      "type": "integer"
+    },
+    "identity_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

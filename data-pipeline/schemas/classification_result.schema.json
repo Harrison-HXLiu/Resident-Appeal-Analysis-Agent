@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phase2 Task8 canonical classification result",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "message_id",
+    "content_hash",
+    "topic_l1_id",
+    "topic_l2_id",
+    "classification_status",
+    "confidence",
+    "model_version",
+    "taxonomy_version",
+    "classified_at"
+  ],
+  "properties": {
+    "message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "content_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_l1_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "topic_l2_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "classification_status": {
+      "enum": [
+        "approved_gold",
+        "classified",
+        "needs_review",
+        "unclassified",
+        "weak_labeled"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "model_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "taxonomy_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "classified_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "record_id": {},
+    "label_id": {},
+    "label_name": {},
+    "score": {},
+    "score_type": {},
+    "threshold": {},
+    "review_status": {},
+    "backend": {},
+    "reason": {},
+    "classification_run_id": {},
+    "weak_label_only": {},
+    "is_gold": {}
+  }
+}

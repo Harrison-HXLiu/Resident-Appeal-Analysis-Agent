@@ -1,0 +1,272 @@
+{
+  "gate": "B4",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "release_id": "rads-product-5.0.0-candidate",
+  "statistics_version": "STATISTICS_POLICY_V5.0.0",
+  "map_dir": "E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase50_integration\\release\\map",
+  "artifacts": [
+    {
+      "path": "map\\city_quarter_ctype.parquet",
+      "bytes": 111526,
+      "sha256": "283be8191a17ab9903a80dcbee5ab72e76a1b6e6fbc60d38f6f726194b017b46",
+      "rows": 25549,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_predicted_type",
+        "messages",
+        "high_confidence_rows"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "high_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\city_quarter_l1_ctype.parquet",
+      "bytes": 536142,
+      "sha256": "856181a549c23cbda096252f164c71b784e7705e918fd104b8a2a0c2177b9a36",
+      "rows": 145078,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "v3_predicted_type",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\city_quarter_l2_ctype.parquet",
+      "bytes": 1266282,
+      "sha256": "4c7228f1c21cba546652273ef543634bcf3a1ea3b2a67246f0ac0a3edb69d265",
+      "rows": 336809,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l2_id",
+        "v3_predicted_type",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\city_quarter_topic_l1.parquet",
+      "bytes": 230629,
+      "sha256": "f457f9b597fd7006145c6f365937d87df9e72e68f95a384d1c92a4bec8ca515a",
+      "rows": 65962,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "messages"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\city_quarter_topic_l2.parquet",
+      "bytes": 1712655,
+      "sha256": "b8e4abb50224435467912ade8101045b0b4ceb8fbb39f57483999d42f583883a",
+      "rows": 199199,
+      "columns": [
+        "reporting_city_id",
+        "quarter_effective",
+        "v3_topic_l1_id",
+        "v3_topic_l2_id",
+        "messages",
+        "mean_l2_confidence",
+        "low_confidence_rows"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_l2_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "low_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\map_city_index.parquet",
+      "bytes": 10486,
+      "sha256": "73f19a2fb71d6637e7c1a4f9c77fc8cb1d3975aaca8745bc4bfe86cb119deec5",
+      "rows": 289,
+      "columns": [
+        "reporting_city_id",
+        "reporting_city_name",
+        "reporting_province",
+        "reporting_region",
+        "reporting_macro_region",
+        "messages",
+        "topic_ok_rows",
+        "ctype_ok_rows",
+        "valid_reply_interval_rows",
+        "distinct_quarters",
+        "distinct_years"
+      ],
+      "schema": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "reporting_city_name",
+          "type": "String"
+        },
+        {
+          "name": "reporting_province",
+          "type": "String"
+        },
+        {
+          "name": "reporting_region",
+          "type": "String"
+        },
+        {
+          "name": "reporting_macro_region",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "ctype_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_reply_interval_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_quarters",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_years",
+          "type": "UInt32"
+        }
+      ]
+    },
+    {
+      "path": "map\\map_overview.json",
+      "bytes": 451,
+      "sha256": "eb1703e9c698040ec61698f14ce769e7054f4445784d6f0757c410c09e4ffc76"
+    }
+  ],
+  "supported_dimensions": [
+    "national",
+    "province",
+    "city",
+    "year",
+    "quarter",
+    "topic_l1",
+    "topic_l2",
+    "ctype",
+    "data_unavailable"
+  ],
+  "unknown_geography_policy": "未知与未确认归属地域单列，不分配至已知城市",
+  "update_time_policy": "不使用处理时间冒充采集更新时间"
+}

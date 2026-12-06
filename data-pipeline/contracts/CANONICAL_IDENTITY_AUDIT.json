@@ -1,0 +1,22 @@
+{
+  "gate": "C1.2",
+  "generated_at_utc": "2026-12-06T04:50:49Z",
+  "duplicate_rows": 24145,
+  "duplicate_rows_with_canonical": 24145,
+  "duplicate_rows_without_canonical": 0,
+  "distinct_canonical_ids": 24110,
+  "canonical_ids_missing_from_facts": [],
+  "canonical_ids_that_are_themselves_excluded": [],
+  "cycles": 0,
+  "chains_unresolved": 0,
+  "groups_with_multiple_canonical_candidates": 0,
+  "groups_with_more_than_one_excluded_row": 27,
+  "checks": {
+    "every_duplicate_has_canonical": true,
+    "all_canonical_ids_exist": true,
+    "canonical_not_excluded": true,
+    "no_cycles": true,
+    "no_chains": true,
+    "one_canonical_per_group": true
+  }
+}

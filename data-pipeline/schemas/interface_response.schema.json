@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rads.local/schemas/team-interface-response-1.0.0.json",
+  "title": "RADS Phase 3 Team Interface Response 1.0.0",
+  "description": "Every local interface call returns either an ok envelope or an error envelope. Resident text is never embedded.",
+  "type": "object",
+  "oneOf": [
+    {
+      "required": ["status", "interface_version", "data"],
+      "properties": {
+        "status": {"const": "ok"},
+        "interface_version": {"const": "phase3-team-interface-1.0.0"},
+        "data": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    {
+      "required": ["status", "error_code", "message"],
+      "properties": {
+        "status": {"const": "error"},
+        "error_code": {
+          "enum": [
+            "INVALID_REQUEST",
+            "SCHEMA_VALIDATION_FAILED",
+            "MISSING_ARTIFACT",
+            "UNAUTHORIZED_DATA",
+            "VERSION_MISMATCH",
+            "NOT_AVAILABLE",
+            "FORMAL_OUTPUT_FORBIDDEN"
+          ]
+        },
+        "message": {"type": "string"},
+        "detail": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  ],
+  "not": {
+    "anyOf": [
+      {"required": ["title_masked"]},
+      {"required": ["content_masked"]},
+      {"required": ["reply_masked"]},
+      {"required": ["title"]},
+      {"required": ["content"]},
+      {"required": ["reply"]}
+    ]
+  }
+}

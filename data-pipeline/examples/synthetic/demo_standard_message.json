@@ -1,0 +1,88 @@
+{
+  "_demo": true,
+  "schema_version": "1.0-candidate",
+  "record_id": "demo-record-0000000000000001",
+  "source": {
+    "dataset_id": "demo",
+    "file_path": "demo.xlsx",
+    "sheet_or_line": "Sheet1",
+    "row_no": 2,
+    "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "source_role": "summary_dataset"
+  },
+  "platform": {
+    "code": "demo_platform",
+    "name": "演示平台",
+    "confidence": "inferred",
+    "evidence": "demo"
+  },
+  "admin": {
+    "province": {
+      "code": null,
+      "name": "演示省"
+    },
+    "city": {
+      "code": null,
+      "name": "演示市"
+    },
+    "district": {
+      "code": null,
+      "name": null
+    },
+    "level": "prefecture",
+    "confidence": "path_claim",
+    "evidence": "demo"
+  },
+  "message_time": {
+    "raw": "2026-01-01",
+    "parsed": "2026-01-01",
+    "precision": "date",
+    "status": "valid"
+  },
+  "reply_time": {
+    "raw": null,
+    "parsed": null,
+    "precision": "unknown",
+    "status": "missing"
+  },
+  "content": {
+    "title": "演示标题",
+    "body": "演示正文，不包含真实居民信息。",
+    "reply_body": null,
+    "language": "zh"
+  },
+  "reply_department": {
+    "raw": null,
+    "normalized": null
+  },
+  "identifiers": {
+    "platform_message_id": "demo-1",
+    "original_url": null,
+    "canonical_url": null
+  },
+  "dedupe": {
+    "raw_hash": "demo",
+    "strong_key_type": "platform_id",
+    "strong_key": "demo-1",
+    "duplicate_group_id": null,
+    "version_no": 1,
+    "supersedes_record_id": null
+  },
+  "classification": {
+    "label_version": null,
+    "model_version": null,
+    "results": [],
+    "rejected": false,
+    "review_status": "not_run"
+  },
+  "quality": {
+    "flags": [],
+    "pii_detected": [],
+    "masking_required": false
+  },
+  "ingest": {
+    "pipeline_version": "demo",
+    "batch_id": "demo",
+    "processed_at": "2026-12-01T00:00:00+08:00"
+  }
+}

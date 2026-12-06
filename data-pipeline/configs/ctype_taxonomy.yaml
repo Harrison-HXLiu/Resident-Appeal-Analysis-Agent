@@ -1,0 +1,79 @@
+schema_version: '1.0'
+ctype_taxonomy_version: ctype-candidate-1.0.0
+ctype_status: candidate
+approval_status: pending_approval
+effective_date: '2026-12-03'
+owner: phase3-classification
+language: zh-CN
+provenance:
+  source: 《1.主题标签与问题清单》第2页“三、派生字段 ctype”
+  classes: 投诉 / 咨询 / 建议 / 求助 / 表扬感谢 / 其他
+  privacy_version: phase2-privacy-v0.2.2-candidate
+policy:
+  single_primary_ctype: true
+  keep_ctype_raw: true
+  platform_category_is_not_ground_truth: true
+  ctype_normalized_is_model_or_rule_derived: true
+  low_confidence_ctype: pending_review_not_silently_other
+  rejected_or_unclassified: separate_status_not_other
+labels:
+- ctype_id: ctype_complaint
+  name: 投诉
+  priority: 1
+  definition: 居民对具体事项、服务或行为表达不满，要求查处、纠正、赔偿或解决的诉求。
+  inclusion_criteria: 明确指向被投诉对象、事实和损害，要求处理或追责；消费投诉、服务投诉、执法投诉等。
+  exclusion_criteria: 单纯询问政策或流程归咨询；提出改进方案归建议；请求政府帮助解决自身困难归求助。
+  adjacent_distinction: 投诉强调“有问题要处理”；求助强调“我有困难需要帮助”；建议强调“希望改进”。
+  positive_example: 合成示例：某小区物业长期不清理垃圾，业主投诉要求整改。
+  negative_example: 合成示例：某居民咨询公租房申请条件。
+  approval_status: pending_approval
+- ctype_id: ctype_consultation
+  name: 咨询
+  priority: 2
+  definition: 居民询问政策、办事流程、材料要求、进度或具体规定，通常不直接要求处理特定对象。
+  inclusion_criteria: 政策咨询、办事指南、材料清单、办理进度、资格条件；对具体规定的解释请求。
+  exclusion_criteria: 对具体对象提出处理要求归投诉；请求帮助解决自身困难归求助；提出改进方案归建议。
+  adjacent_distinction: 咨询是“问清楚”；求助是“请帮我办”；投诉是“请处理问题”。
+  positive_example: 合成示例：某居民咨询住房公积金提取需要哪些材料。
+  negative_example: 合成示例：某消费者投诉商家拒绝退款。
+  approval_status: pending_approval
+- ctype_id: ctype_suggestion
+  name: 建议
+  priority: 3
+  definition: 居民针对政策、管理、服务或设施提出改进意见、方案或倡议，通常不指向具体侵权处理。
+  inclusion_criteria: 改进建议、政策倡议、设施增设、流程优化、城市治理建议。
+  exclusion_criteria: 对具体对象表达不满并要求处理归投诉；询问政策归咨询；请求帮助解决自身困难归求助。
+  adjacent_distinction: 建议是“希望更好”；投诉是“要求纠正”；咨询是“想了解”。
+  positive_example: 合成示例：某居民建议在小区周边增设夜间公交班次。
+  negative_example: 合成示例：某居民投诉楼下商铺噪声扰民，要求查处。
+  approval_status: pending_approval
+- ctype_id: ctype_help
+  name: 求助
+  priority: 4
+  definition: 居民因自身或家庭遇到困难，请求政府或相关部门提供救助、协调、处置或临时支持。
+  inclusion_criteria: 生活困难求助、走失寻人、应急救援、临时救助、困难群体帮扶、具体事项协调。
+  exclusion_criteria: 对具体对象提出投诉追责归投诉；询问政策归咨询；提出改进方案归建议。
+  adjacent_distinction: 求助强调“我需要帮助”；投诉强调“对方有问题”；咨询强调“我想知道”。
+  positive_example: 合成示例：某独居老人行动不便，求助社区协助购买生活物资。
+  negative_example: 合成示例：某居民建议优化社区养老服务设施布局。
+  approval_status: pending_approval
+- ctype_id: ctype_praise
+  name: 表扬感谢
+  priority: 5
+  definition: 居民对政府部门、工作人员、公共服务或社会帮助表达肯定、感谢和表扬。
+  inclusion_criteria: 感谢信、表扬信、对具体工作人员或单位的肯定。
+  exclusion_criteria: 对服务提出改进要求归建议；对问题表达不满归投诉；询问事项归咨询。
+  adjacent_distinction: 表扬感谢以肯定为主；建议以改进为主；投诉以追责为主。
+  positive_example: 合成示例：某居民感谢政务大厅工作人员耐心帮助办理业务。
+  negative_example: 合成示例：某居民反映政务大厅排队时间过长，要求改进。
+  approval_status: pending_approval
+- ctype_id: ctype_other
+  name: 其他
+  priority: 6
+  definition: 无法归入投诉、咨询、建议、求助、表扬感谢之一的诉求，或性质不明确但确有实质内容。
+  inclusion_criteria: 性质不明确、跨多种诉求类型且无法确定主类型、其他明确事项。
+  exclusion_criteria: 空文本、乱码、纯情绪表达归 rejected/unclassified；可判断类型归对应类别。
+  adjacent_distinction: 其他是最后手段；不得把低置信度或拒识结果直接填为其他。
+  positive_example: 合成示例：某留言同时包含咨询和建议，主类型难以判断。
+  negative_example: 合成示例：内容为空或仅含标点符号。
+  approval_status: pending_approval

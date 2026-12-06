@@ -1,0 +1,97 @@
+{
+  "gate": "C1.3",
+  "generated_at_utc": "2026-12-06T04:50:49Z",
+  "by_v3_status": [
+    {
+      "v3_status": "ok",
+      "len": 24145
+    }
+  ],
+  "by_v3_ctype_status": [
+    {
+      "v3_ctype_status": "ok",
+      "len": 24145
+    }
+  ],
+  "by_geo_status": [
+    {
+      "geo_status": "duplicate_ingestion",
+      "len": 24145
+    }
+  ],
+  "topic_ok_rows": 24145,
+  "ctype_ok_rows": 24145,
+  "has_v3_topic_rows": 24145,
+  "top_l2": [
+    {
+      "v3_topic_l2_id": "c10s01",
+      "len": 1499
+    },
+    {
+      "v3_topic_l2_id": "c17s06",
+      "len": 945
+    },
+    {
+      "v3_topic_l2_id": "c08s02",
+      "len": 706
+    },
+    {
+      "v3_topic_l2_id": "c03s08",
+      "len": 691
+    },
+    {
+      "v3_topic_l2_id": "c17s05",
+      "len": 673
+    },
+    {
+      "v3_topic_l2_id": "c05s03",
+      "len": 598
+    },
+    {
+      "v3_topic_l2_id": "c05s01",
+      "len": 585
+    },
+    {
+      "v3_topic_l2_id": "c04s02",
+      "len": 564
+    },
+    {
+      "v3_topic_l2_id": "c18s02",
+      "len": 519
+    },
+    {
+      "v3_topic_l2_id": "c09s01",
+      "len": 480
+    }
+  ],
+  "top_ctype": [
+    {
+      "v3_predicted_type": "投诉",
+      "len": 7979
+    },
+    {
+      "v3_predicted_type": "求助",
+      "len": 7226
+    },
+    {
+      "v3_predicted_type": "咨询",
+      "len": 6262
+    },
+    {
+      "v3_predicted_type": "建议",
+      "len": 1952
+    },
+    {
+      "v3_predicted_type": "举报",
+      "len": 504
+    },
+    {
+      "v3_predicted_type": "表扬",
+      "len": 216
+    },
+    {
+      "v3_predicted_type": "其他",
+      "len": 6
+    }
+  ]
+}
