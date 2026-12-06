@@ -151,6 +151,10 @@ def select_main_department(dept_rows: list[dict]) -> dict:
             "selection_policy": "functional_first",
             "top_overall": [],
         }
+    # deterministic tie-break: count desc, then normalized name
+    dept_rows = sorted(
+        dept_rows, key=lambda r: (-int(r["messages"]), str(r["department_normalized"]))
+    )
     total = sum(int(r["messages"]) for r in dept_rows)
     classified = []
     for row in dept_rows:
@@ -480,7 +484,7 @@ def compute_changes(
             }
         )
 
-    items.sort(key=lambda x: abs(x["diff_pp"]), reverse=True)
+    items.sort(key=lambda x: (-abs(x["diff_pp"]), x["l2_id"]))
     selected = items[:max_cards]
     if len(selected) < min_cards:
         return {
@@ -758,7 +762,7 @@ def assemble_fact_pack(
 
     top_n = int(report_cfg["top_n_issues"])
     denom = topic_ok
-    sorted_l2 = sorted(city_l2, key=lambda r: int(r["messages"]), reverse=True)
+    sorted_l2 = sorted(city_l2, key=lambda r: (-int(r["messages"]), str(r["v3_topic_l2_id"])))
     top_items = []
     for r in sorted_l2[:top_n]:
         l2_id = r["v3_topic_l2_id"]
@@ -788,7 +792,10 @@ def assemble_fact_pack(
     head = top_items[:summary_n]
     if head:
         parts = "、".join(f"{i['l2_name']}（{i['share_pct']}%）" for i in head)
-        total_pct = round(sum(i["share_pct"] or 0 for i in head), 2)
+        # Sum raw item counts before rounding: adding already-rounded shares can
+        # drift by 0.01pp (e.g. 9.82+4.70+3.73=18.25 vs true 132/723=18.26).
+        head_messages = sum(int(i["messages"]) for i in head)
+        total_pct = round(100.0 * head_messages / denom, 2) if denom else 0.0
         summary_sentence = f"本期诉求最集中于{parts}，前三项合计占已成功分类诉求的{total_pct}%。"
     else:
         summary_sentence = "该城市季度没有可用于排名的二级议题。"

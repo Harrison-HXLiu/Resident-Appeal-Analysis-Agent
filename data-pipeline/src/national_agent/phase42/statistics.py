@@ -73,6 +73,23 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
         (pl.col("geo_status") == "unverified_attribution").sum().alias("unverified_geography_rows"),
         (pl.col("geo_status") == "unknown").sum().alias("unknown_geography_rows"),
         (pl.col("geo_status") == "unmapped_source_code").sum().alias("unmapped_geography_rows"),
+        ((pl.col("geo_status") == "reportable") & pl.col("quarter_effective").is_null())
+        .sum()
+        .alias("reportable_no_valid_quarter_rows"),
+        (
+            (pl.col("geo_status") == "reportable")
+            & pl.col("quarter_effective").is_not_null()
+            & (pl.col("v3_status") != "ok")
+        )
+        .sum()
+        .alias("reportable_dated_topic_not_ok_rows"),
+        (
+            (pl.col("geo_status") == "reportable")
+            & pl.col("quarter_effective").is_not_null()
+            & (pl.col("v3_status") == "ok")
+        )
+        .sum()
+        .alias("map_scope_rows"),
         pl.col("reporting_city_id")
         .filter(pl.col("geo_status") == "reportable")
         .n_unique()
@@ -116,6 +133,13 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
     }
     overview["unknown_geography_note"] = (
         "unknown and unverified geography are never redistributed into known cities"
+    )
+    overview["map_scope_note"] = (
+        "地图累计口径 = geo_status=reportable 且 quarter_effective 非空且 v3_status=ok 的记录；"
+        "全国统计可用量与该口径的差额可完全分解为 "
+        "reportable_no_valid_quarter_rows + reportable_dated_topic_not_ok_rows + "
+        "unknown_geography_rows + unverified_geography_rows + unmapped_geography_rows + "
+        "reassigned_by_override_rows。"
     )
     overview["date_cutoff"] = policy["date_cutoff"]
     overview["date_cutoff_note"] = (

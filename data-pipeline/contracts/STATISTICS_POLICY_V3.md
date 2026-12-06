@@ -135,3 +135,24 @@
 4. **覆盖字段分离**：`observed_days_ratio`、`observed_date_span`、`acquisition_coverage`（UNKNOWN）、
    `quarter_completeness`（UNKNOWN）。
 5. **章节状态分离**：新增 `data_readiness`、`sections_status`、`full_report_available`。
+
+---
+
+## 11. V5.0.1 修订记录（Phase 5.4，2026-12-06）
+
+1. **事实包前三项合计比例改为未舍入计算**：`part2_top_issues.summary_sentence`
+   原实现将逐项已保留两位小数的 `share_pct` 相加（9.82+4.70+3.73=18.25），
+   与真实计数 132/723=18.2572…% 舍入结果 18.26% 不一致。
+   修订后统一以原始计数 `sum(messages)/denominator` 计算并仅在展示层保留两位小数。
+   影响范围仅限 summary_sentence 文本；`items[].share` / `share_pct` / `delta_pp` 不变。
+2. **全国总览新增地图口径对账字段**（`national_overview.json`，向后兼容新增键）：
+   `reportable_no_valid_quarter_rows`、`reportable_dated_topic_not_ok_rows`、
+   `map_scope_rows` 与 `map_scope_note`。全国统计可用量与地图累计口径的差额由此可完全、
+   互斥地分解（无有效日期 + 目录主题未成功分类 + 未知/未确认地域 + 覆盖重指派待确认）。
+   `statistics_version` 字符串保持 `STATISTICS_POLICY_V5.0.0` 不变，避免破坏已冻结的 API 契约；
+   本修订以本记录为准。
+3. **并列值排序确定化**（Phase 5.4 追加）：事实包十大议题、变化卡片、主要回复部门及地图聚合排名在计数并列时
+   追加稳定次序键（议题/城市/省份名称或编码升序），保证同一数据版本下重复请求与重复导出得到完全一致的排序与内容；
+   计数与百分比数值不变。
+4. **检索非法主题组合提前拒绝**：结构化检索中 l2 不属于所选 l1 时返回 422（此前可能触发慢查询后 503）；
+   语义检索能力标识统一为 `SEMANTIC_SEARCH_NOT_READY`（原 `PILOT` 表述不准确）。

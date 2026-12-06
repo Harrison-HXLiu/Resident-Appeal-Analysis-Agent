@@ -339,7 +339,9 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
                 if level == "l1"
                 else svc.store.l2_rows(city_id, quarter)
             )
-            rows = sorted(rows, key=lambda r: int(r["messages"]), reverse=True)[:limit]
+            rows = sorted(
+                rows, key=lambda r: (-int(r["messages"]), str(r.get("v3_topic_l2_id") or r.get("v3_topic_l1_id")))
+            )[:limit]
             denom = int(svc.store.quarter_row(city_id, quarter)["topic_ok_rows"])
             return envelope(
                 svc,
@@ -355,7 +357,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             table.filter(pl.col("reporting_city_id") == city_id)
             .group_by(key)
             .agg(pl.col("messages").sum().alias("messages"))
-            .sort("messages", descending=True)
+            .sort(["messages", key], descending=[True, False])
             .head(limit)
         )
         denom = int(

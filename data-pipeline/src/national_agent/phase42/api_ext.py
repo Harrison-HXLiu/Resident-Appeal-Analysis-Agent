@@ -194,7 +194,7 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
             grouped = (
                 frame.group_by("reporting_city_id")
                 .agg(pl.col("messages").sum().alias("messages"))
-                .sort("messages", descending=True)
+                .sort(["messages", "reporting_city_id"], descending=[True, False])
                 .head(limit)
             )
             rows = []
@@ -217,7 +217,7 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
             rows = (
                 tmp.group_by("province")
                 .agg(pl.col("messages").sum())
-                .sort("messages", descending=True)
+                .sort(["messages", "province"], descending=[True, False])
                 .to_dicts()
             )
         else:
