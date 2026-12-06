@@ -204,6 +204,33 @@ def test_label_index_lookup_reports_missing_keys():
 
 
 def _synthetic_pack() -> dict:
+    policy = {
+        "policy_id": "reference-cohort-v1",
+        "version": "1.0.0",
+        "approval_status": "NOT_APPROVED_BY_CLIENT",
+        "approved_by_client": False,
+        "weighting": "equal_city_weight",
+        "quarter_alignment": "same_quarter",
+        "observation_window_policy": "require_minimum_observed_days_ratio",
+        "minimum_sample_size": 30,
+        "minimum_topic_coverage": 0.5,
+        "minimum_issue_support": 10,
+        "minimum_observed_days_ratio": 0.6,
+        "mixing_prohibited": True,
+    }
+    statistic = {
+        "policy_id": "reference-cohort-v1",
+        "reference_label": "固定五城等权均值",
+        "reference_city_count": 4,
+        "reference_city_ids": ["000000"],
+        "city_share": 0.202,
+        "reference_share": 0.05,
+        "delta_pp": 15.2,
+        "sample_support": {"city_messages": 200, "min_reference_city_messages": 12, "low_support": False},
+        "comparability_status": "comparable",
+        "sensitivity": {"reference_city_shares": {"000000": 0.05}},
+        "limitations": [],
+    }
     pack = {
         "binding": {
             "city_id": "000000",
@@ -214,6 +241,23 @@ def _synthetic_pack() -> dict:
             "template_version": "synthetic",
         },
         "level": "COMPLETE",
+        "data_readiness": "COMPLETE",
+        "sections_status": {
+            "profile": "available",
+            "top_issues": "available",
+            "features": "degraded",
+            "cases": "degraded",
+            "changes": "available",
+        },
+        "full_report_available": False,
+        "identity_accounting": {
+            "identity_count": 1000,
+            "statistical_record_count": 990,
+            "confirmed_duplicate_count": 10,
+            "topic_classified_count": 980,
+            "ctype_classified_count": 980,
+            "duplicate_policy_version": "statistical-duplicate-policy-v1/1.0.0",
+        },
         "degradations": [],
         "city": {
             "city_id": "000000",
@@ -228,7 +272,15 @@ def _synthetic_pack() -> dict:
             "bounds": {"start": "2026-04-01", "end": "2026-06-30"},
             "observed_start": "2026-04-01",
             "observed_end": "2026-06-30",
-            "coverage": {"complete": True, "note": "该季度实际观测已覆盖整个季度。"},
+            "coverage": {
+                "complete": True,
+                "observed_days": 80,
+                "observed_days_ratio": 0.879,
+                "observed_date_span": {"start": "2026-04-01", "end": "2026-06-30"},
+                "acquisition_coverage": "UNKNOWN",
+                "quarter_completeness": "UNKNOWN",
+                "note": "合成夹具",
+            },
         },
         "denominators": {"messages": 1000, "topic_ok_rows": 990},
         "part1_profile": {
@@ -294,31 +346,73 @@ def _synthetic_pack() -> dict:
         },
         "part3_features": {
             "status": "AVAILABLE",
-            "reference": {
-                "reference_city_names": ["合成市"],
-                "primary_includes_target": True,
-                "assumption_status": "NOT_APPROVED_BY_CLIENT",
-                "used": [{"city_id": "000000", "city_name": "合成市", "topic_ok_rows": 990}],
-                "excluded": [],
+            "policy": policy,
+            "primary_statistic_id": "A_fixed_five_equal_weight",
+            "reference_cohorts": {
+                "A_fixed_five_equal_weight": {
+                    "label": "固定五城等权均值",
+                    "role": "CLIENT_TEMPLATE_CANDIDATE",
+                    "include_target_city": True,
+                    "cohort": "reference_city_ids",
+                    "planned_city_count": 5,
+                    "planned_city_ids": ["000000"],
+                    "actual_city_count": 4,
+                    "reference_quality_status": "PARTIAL_COHORT",
+                    "effective_weighting": "equal_weight_each_0.25",
+                    "is_full_cohort": False,
+                    "reference_city_count": 4,
+                    "reference_city_ids": ["000000"],
+                    "used": [],
+                    "excluded_count": 1,
+                    "excluded_reason_counts": {"该季度无数据": 1},
+                    "excluded_sample": [{"city_id": "999999", "reason": "该季度无数据"}],
+                    "comparability_status": "comparable",
+                }
             },
             "items": [
                 {
                     "l2_id": "c05s01",
                     "l2_name": "公交地铁",
-                    "city_share_pct": 20.2,
-                    "reference_mean_pct": 5.0,
-                    "diff_pp": 15.2,
-                    "reference_city_count": 1,
-                    "leave_one_out_diff_pp": None,
-                    "reference_low_support": False,
-                    "min_reference_city_messages": 50,
+                    "l1_id": "c05",
+                    "l1_name": "交通出行",
+                    "messages": 200,
+                    "city_share": 0.202,
+                    "statistics": {
+                        "A_fixed_five_equal_weight": dict(statistic),
+                        "B_fixed_five_leave_one_out": dict(statistic),
+                        "C_comparable_cities_equal_weight": dict(statistic),
+                    },
+                    "national_pooled_share": 0.06,
+                    "primary_delta_pp": 15.2,
                 }
             ],
+            "candidate_count": 1,
             "chart": {"type": "horizontal_bar_with_reference_marker", "bars": []},
         },
         "part4_cases": {
-            "status": "CASE_UNAVAILABLE",
-            "reason": "合成数据不包含真实案例",
+            "status": "AGGREGATE_ONLY",
+            "display_level": "AGGREGATE_ISSUE_DESCRIPTION",
+            "resident_quotes_available": False,
+            "reason_for_no_quotes": "合成夹具不含真实案例",
+            "aggregate_descriptions": [
+                {
+                    "display_type": "AGGREGATE_ISSUE_DESCRIPTION",
+                    "topic_id": "c05s01",
+                    "topic_name": "公交地铁",
+                    "text": "本期该市「公交地铁」相关诉求 200 条，占已成功分类诉求的 20.2%，位列第 1。",
+                    "is_resident_quote": False,
+                    "display_status": "AVAILABLE",
+                    "review_status": "AGGREGATE_STAT_ONLY",
+                    "source_description": "基于真实统计归纳，不是居民原话。",
+                    "limitations": [],
+                }
+            ],
+            "case_library_status": {
+                "total_candidates": 30,
+                "display_approved": 0,
+                "pending_approval": 30,
+                "case_unavailable": 0,
+            },
             "cases": [],
         },
         "part5_changes": {
