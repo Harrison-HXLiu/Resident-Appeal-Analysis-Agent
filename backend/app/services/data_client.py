@@ -43,6 +43,25 @@ class DataServiceClient:
         except urllib.error.URLError as exc:
             raise DataServiceError(503, f"data service unreachable: {exc.reason}") from exc
 
+    def post(self, path: str, payload: dict) -> dict:
+        body = json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(
+            self.base_url + path, data=body, method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            body_text = exc.read().decode("utf-8", errors="replace")
+            try:
+                detail = (json.loads(body_text).get("error") or {}).get("detail") or body_text
+            except json.JSONDecodeError:
+                detail = body_text
+            raise DataServiceError(exc.code, detail) from exc
+        except urllib.error.URLError as exc:
+            raise DataServiceError(503, f"data service unreachable: {exc.reason}") from exc
+
     def health(self) -> dict:
         return self.get("/health")
 
