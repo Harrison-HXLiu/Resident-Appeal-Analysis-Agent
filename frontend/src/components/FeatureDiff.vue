@@ -52,7 +52,7 @@ function render() {
           if (!x) return ''
           const s = x.stat!
           return [
-            `<b>${x.item.l2_name}</b> <span style="color:#98a1ab">· ${x.item.l1_name}</span>`,
+            `<b>${x.item.l2_name}</b> <span style="color:#67737f">· ${x.item.l1_name}</span>`,
             `本市占比：<b>${cityVals[idx].toFixed(2)}%</b>（${fmtInt(x.item.messages)} 条）`,
             `${props.cohortLabel}（${s.reference_city_count} 城）：${refVals[idx].toFixed(2)}%`,
             `差异：<b>${fmtPP(s.delta_pp)}</b>`,
@@ -66,7 +66,7 @@ function render() {
         type: 'value',
         min: 0,
         max,
-        axisLabel: { formatter: '{value}%', color: '#98a1ab', fontSize: 12, hideOverlap: true },
+        axisLabel: { formatter: '{value}%', color: '#67737f', fontSize: 12, hideOverlap: true },
         axisLine: { show: false },
         axisTick: { show: false },
         splitLine: { lineStyle: { color: '#efede7' } },
@@ -117,7 +117,7 @@ function render() {
                     x: x + 4,
                     y: yCenter - half - 14,
                     text: `${(api.value(0) as number).toFixed(2)}%`,
-                    fill: '#98a1ab',
+                    fill: '#67737f',
                     fontSize: 10,
                   },
                 },

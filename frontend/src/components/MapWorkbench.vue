@@ -310,7 +310,7 @@ function buildOption() {
           const scopeTip = scopeLabel.value
           if (p.seriesType === 'map') {
             const v = p.value as number
-            if (!v) return `<b>${p.name}</b><br/><span style="color:#98a1ab">该范围无可用数据</span>`
+            if (!v) return `<b>${p.name}</b><br/><span style="color:#67737f">该范围无可用数据</span>`
             const total = isDrill ? scopeTotal.value : provRows.value.reduce((s, r) => s + r.messages, 0)
             return [
               `<div class="tt-head"><b>${p.name}</b></div>`,
@@ -351,7 +351,7 @@ function buildOption() {
           lines.push(
             tips && tips.length
               ? `<div class="tt-topics">${tips.map((t) => `<span>${t}</span>`).join('')}</div>`
-              : `<div class="tt-sub" style="color:#98a1ab">热点议题加载中…</div>`
+              : `<div class="tt-sub" style="color:#67737f">热点议题加载中…</div>`
           )
           lines.push(`<div class="tt-hint">点击查看城市季度简报</div>`)
           return lines.join('')

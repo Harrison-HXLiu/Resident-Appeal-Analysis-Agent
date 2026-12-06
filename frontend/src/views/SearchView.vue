@@ -148,11 +148,11 @@ onBeforeUnmount(() => ac?.abort())
       <div class="row wrap" style="gap: 12px">
         <div class="field grow" style="min-width: 260px">
           <label>关键词</label>
-          <input class="input" v-model="form.keyword" placeholder="如：物业 收费 / 噪音 / 医保报销（留空则为纯结构化查询）" @keyup.enter="run(0)" />
+          <input class="input" v-model="form.keyword" aria-label="关键词" placeholder="如：物业 收费 / 噪音 / 医保报销（留空则为纯结构化查询）" @keyup.enter="run(0)" />
         </div>
         <div class="field">
           <label>检索方式</label>
-          <select class="select" v-model="form.mode" :disabled="!form.keyword.trim()">
+          <select class="select" v-model="form.mode" aria-label="检索方式" :disabled="!form.keyword.trim()">
             <option value="fulltext">关键词全文检索</option>
             <option value="hybrid">结构 + 关键词联合</option>
           </select>
@@ -168,7 +168,7 @@ onBeforeUnmount(() => ac?.abort())
         <div class="row wrap" style="gap: 12px; margin-top: 10px">
           <div class="field">
             <label>城市</label>
-            <select class="select" v-model="form.cityId">
+            <select class="select" v-model="form.cityId" aria-label="城市">
               <option value="">全部城市</option>
               <option v-for="c in meta.cities" :key="c.reporting_city_id" :value="c.reporting_city_id">
                 {{ c.reporting_city_name }}（{{ c.reporting_province }}）
@@ -177,28 +177,28 @@ onBeforeUnmount(() => ac?.abort())
           </div>
           <div class="field">
             <label>季度</label>
-            <select class="select" v-model="form.quarter">
+            <select class="select" v-model="form.quarter" aria-label="季度">
               <option value="">全部季度</option>
               <option v-for="q in meta.quarters" :key="q" :value="q">{{ quarterLabel(q) }}</option>
             </select>
           </div>
           <div class="field">
             <label>一级主题</label>
-            <select class="select" v-model="form.l1" @change="onL1Change">
+            <select class="select" v-model="form.l1" aria-label="一级主题" @change="onL1Change">
               <option value="">全部</option>
               <option v-for="t in meta.topics?.l1 ?? []" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </div>
           <div class="field">
             <label>二级议题</label>
-            <select class="select" v-model="form.l2">
+            <select class="select" v-model="form.l2" aria-label="二级议题">
               <option value="">全部</option>
               <option v-for="t in l2Options" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </div>
           <div class="field">
             <label>诉求性质</label>
-            <select class="select" v-model="form.ctype">
+            <select class="select" v-model="form.ctype" aria-label="诉求性质">
               <option value="">全部</option>
               <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ c.id }}</option>
             </select>

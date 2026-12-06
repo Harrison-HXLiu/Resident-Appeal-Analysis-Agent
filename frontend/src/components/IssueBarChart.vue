@@ -44,7 +44,7 @@ function render() {
           if (!d) return ''
           const pct = props.denominator ? ((d.messages / props.denominator) * 100).toFixed(2) : '—'
           return [
-            `<b>${d.l2_name}</b> <span style="color:#98a1ab">· ${d.l1_name}</span>`,
+            `<b>${d.l2_name}</b> <span style="color:#67737f">· ${d.l1_name}</span>`,
             `占比：<b>${pct}%</b>（${fmtInt(d.messages)} 条）`,
             `分母：${fmtInt(props.denominator)} 条主题成功分类记录`,
           ].join('<br/>')
@@ -54,7 +54,7 @@ function render() {
         type: 'value',
         max,
         min: 0,
-        axisLabel: { formatter: '{value}%', color: '#98a1ab', fontSize: 12, hideOverlap: true },
+        axisLabel: { formatter: '{value}%', color: '#67737f', fontSize: 12, hideOverlap: true },
         axisLine: { show: false },
         axisTick: { show: false },
         splitLine: { lineStyle: { color: '#efede7' } },

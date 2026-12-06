@@ -76,21 +76,21 @@ const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarte
     <section class="panel filters">
       <div class="field">
         <label>省份</label>
-        <select class="select" v-model="state.province">
+        <select class="select" v-model="state.province" aria-label="省份">
           <option value="">全部省份</option>
           <option v-for="p in meta.provinces" :key="p" :value="p">{{ p }}</option>
         </select>
       </div>
       <div class="field">
         <label>区域</label>
-        <select class="select" v-model="state.region">
+        <select class="select" v-model="state.region" aria-label="区域">
           <option value="">全部区域</option>
           <option v-for="r in meta.regions" :key="r" :value="r">{{ r }}</option>
         </select>
       </div>
       <div class="field">
         <label>排序</label>
-        <select class="select" v-model="state.sort">
+        <select class="select" v-model="state.sort" aria-label="排序方式">
           <option value="messages">统计诉求量</option>
           <option value="coverage">主题覆盖率</option>
           <option value="quarters">覆盖季度数</option>
@@ -99,7 +99,7 @@ const noQuarterNames = computed(() => rows.value.filter((r) => r.distinct_quarte
       </div>
       <div class="field grow">
         <label>快速查找</label>
-        <input class="input" v-model="state.text" placeholder="输入城市名、省份或编码" />
+        <input class="input" v-model="state.text" aria-label="快速查找" placeholder="输入城市名、省份或编码" />
       </div>
       <div class="summary tiny muted">
         当前 {{ totals.cities }} 城 · 合计 {{ fmtInt(totals.messages) }} 条
