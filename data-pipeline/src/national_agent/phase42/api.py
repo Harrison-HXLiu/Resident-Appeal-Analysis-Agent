@@ -1,0 +1,560 @@
+"""Read-only HTTP API for the Phase 4.2 V3 products.
+
+Design constraints
+------------------
+* Read-only. Report rendering is a deterministic GET; only durable export jobs
+  use POST.
+* Legacy Phase 4 paths are preserved and ``/api/v1`` aliases are added; no
+  existing path is removed or renamed.
+* Every response binds ``release_id``, ``schema_version``, ``data_status``,
+  ``generated_at`` and, where relevant, denominators, coverage and limitations.
+* Internal absolute paths, raw resident text, credentials and API keys are never
+  emitted.
+* Missing products return 503; unknown city/quarter/report returns 404; bad
+  parameters return 400/422; a release mismatch returns 409.
+"""
+from __future__ import annotations
+
+import json
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+
+from .cases import public_case_section
+from .config import Phase42Config, get_config
+from .factpack import ProductStore, assemble_fact_pack
+from .report import render_html, render_markdown, validate_report
+from .taxonomy import Taxonomy
+
+API_VERSION = "phase42-api-1.0.0"
+SCHEMA_VERSION = "phase42-response-1.0.0"
+
+ALIAS_PREFIXES = ("", "/api/v1")
+
+
+class ServiceNotReady(RuntimeError):
+    pass
+
+
+class ProductService:
+    def __init__(self, cfg: Phase42Config) -> None:
+        self.cfg = cfg
+        self._lock = threading.Lock()
+        self._loaded = False
+        self.store: ProductStore | None = None
+        self.overview: dict[str, Any] = {}
+        self.city_rows: list[dict] = []
+        self.province_rows: list[dict] = []
+        self.map_city_rows: list[dict] = []
+        self.national_l1: list[dict] = []
+        self.national_l2: list[dict] = []
+        self.ctype_rows: list[dict] = []
+        self.quality_rows: list[dict] = []
+        self.topic_coverage: list[dict] = []
+        self.reply_coverage: list[dict] = []
+        self.interval_summary: dict[str, Any] = {}
+        self.map_overview: dict[str, Any] = {}
+        self.report_index: list[dict] = []
+        self.release_manifest: dict[str, Any] = {}
+
+    def load(self) -> None:
+        with self._lock:
+            if self._loaded:
+                return
+            stats = self.cfg.output_path("statistics_dir")
+            mapd = self.cfg.output_path("map_dir")
+            required = [
+                stats / "national_overview.json",
+                stats / "city.parquet",
+                stats / "province.parquet",
+                stats / "national_l1.parquet",
+                stats / "national_l2.parquet",
+                stats / "national_ctype_predicted.parquet",
+                stats / "data_quality.parquet",
+                stats / "topic_coverage.parquet",
+                stats / "reply_coverage.parquet",
+                stats / "reply_interval_summary.json",
+                stats / "city_quarter_index.parquet",
+                stats / "city_quarter_department.parquet",
+                stats / "city_quarter_topic_l2_v2.parquet",
+                stats / "city_quarter_topic_l2_high_conf.parquet",
+                mapd / "map_city_index.parquet",
+                mapd / "map_overview.json",
+                mapd / "city_quarter_topic_l1.parquet",
+                mapd / "city_quarter_topic_l2.parquet",
+                mapd / "city_quarter_ctype.parquet",
+            ]
+            missing = [str(p.name) for p in required if not p.exists()]
+            if missing:
+                raise ServiceNotReady(f"missing product files: {', '.join(missing)}")
+
+            taxonomy = Taxonomy(
+                self.cfg.input_path("taxonomy"), department_map=self.cfg.section("taxonomy_departments")
+            )
+            self.store = ProductStore(cfg=self.cfg, taxonomy=taxonomy)
+            self.overview = json.loads((stats / "national_overview.json").read_text(encoding="utf-8"))
+            self.city_rows = self.store.city.to_dicts()
+            self.province_rows = _read(stats / "province.parquet")
+            self.map_city_rows = _read(mapd / "map_city_index.parquet")
+            self.national_l1 = _read(stats / "national_l1.parquet")
+            self.national_l2 = _read(stats / "national_l2.parquet")
+            self.ctype_rows = _read(stats / "national_ctype_predicted.parquet")
+            self.quality_rows = _read(stats / "data_quality.parquet")
+            self.topic_coverage = _read(stats / "topic_coverage.parquet")
+            self.reply_coverage = _read(stats / "reply_coverage.parquet")
+            self.interval_summary = json.loads(
+                (stats / "reply_interval_summary.json").read_text(encoding="utf-8")
+            )
+            self.map_overview = json.loads((mapd / "map_overview.json").read_text(encoding="utf-8"))
+
+            index_path = self.cfg.output_path("reports_dir") / "report_index.parquet"
+            self.report_index = _read(index_path) if index_path.exists() else []
+            self._loaded = True
+
+    def ensure(self) -> "ProductService":
+        if not self._loaded:
+            self.load()
+        return self
+
+
+def _read(path: Path) -> list[dict]:
+    import polars as pl
+
+    return pl.read_parquet(path).to_dicts()
+
+
+def envelope(service: ProductService, data: Any, **extra: Any) -> dict:
+    payload = {
+        "api_version": API_VERSION,
+        "schema_version": SCHEMA_VERSION,
+        "release_id": service.cfg.release_id,
+        "statistics_version": service.cfg.statistics_version,
+        "taxonomy_version": service.cfg.taxonomy_version,
+        "data_status": service.cfg.raw["release"]["approval_status"],
+        "manual_validation": service.cfg.raw["release"]["manual_validation"],
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "data": data,
+    }
+    payload.update(extra)
+    return payload
+
+
+def create_app(cfg: Phase42Config | None = None) -> FastAPI:
+    cfg = cfg or get_config()
+    service = ProductService(cfg)
+    app = FastAPI(title="RADS Phase 4.2 read-only API", version=API_VERSION)
+    tasks: dict[str, dict] = {}
+
+    def get_service() -> ProductService:
+        try:
+            return service.ensure()
+        except ServiceNotReady as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    def check_release(request: Request) -> None:
+        wanted = request.query_params.get("release_id")
+        if wanted and wanted != cfg.release_id:
+            raise HTTPException(
+                status_code=409,
+                detail=f"requested release_id {wanted} does not match served release {cfg.release_id}",
+            )
+
+    @app.get("/health")
+    @app.get("/api/v1/health")
+    def health() -> dict:
+        return {
+            "status": "ok",
+            "api_version": API_VERSION,
+            "release_id": cfg.release_id,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+
+    @app.get("/ready")
+    @app.get("/api/v1/ready")
+    def ready() -> dict:
+        try:
+            service.ensure()
+        except (ServiceNotReady, FileNotFoundError) as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {
+            "status": "ready",
+            "release_id": cfg.release_id,
+            "products_loaded": True,
+            "report_index_combinations": len(service.report_index),
+        }
+
+    @app.get("/data/versions")
+    @app.get("/api/v1/data/versions")
+    def data_versions(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        return envelope(
+            svc,
+            {
+                "release_id": cfg.release_id,
+                "statistics_version": cfg.statistics_version,
+                "taxonomy_version": cfg.taxonomy_version,
+                "template_version": cfg.template_version,
+                "topic_classification_version": cfg.raw["release"]["topic_classification_version"],
+                "ctype_classification_version": cfg.raw["release"]["ctype_classification_version"],
+                "privacy_version": cfg.raw["release"]["privacy_version"],
+                "date_cutoff": cfg.date_cutoff,
+                "api_version": API_VERSION,
+                "schema_version": SCHEMA_VERSION,
+            },
+        )
+
+    @app.get("/map/overview")
+    @app.get("/api/v1/map/overview")
+    def map_overview(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        return envelope(svc, svc.map_overview, limitations=[svc.overview.get("unknown_geography_note")])
+
+    @app.get("/map/cities")
+    @app.get("/api/v1/map/cities")
+    def map_cities(
+        request: Request,
+        province: str | None = None,
+        region: str | None = None,
+        limit: int = Query(100, ge=1, le=1000),
+        offset: int = Query(0, ge=0),
+    ) -> dict:
+        check_release(request)
+        svc = get_service()
+        rows = svc.map_city_rows
+        if province:
+            rows = [r for r in rows if r.get("reporting_province") == province]
+        if region:
+            rows = [r for r in rows if r.get("reporting_region") == region]
+        total = len(rows)
+        page = rows[offset : offset + limit]
+        return envelope(
+            svc,
+            page,
+            pagination={"total": total, "limit": limit, "offset": offset},
+            limitations=[
+                "未知与未确认归属地域单列，未并入任何城市。",
+            ],
+        )
+
+    @app.get("/statistics/national")
+    @app.get("/api/v1/statistics/national")
+    def statistics_national(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        return envelope(
+            svc,
+            {
+                "overview": svc.overview,
+                "l1": svc.national_l1,
+                "l2": svc.national_l2,
+                "ctype": svc.ctype_rows,
+                "reply_interval": svc.interval_summary,
+            },
+            denominators=svc.overview.get("denominators"),
+            limitations=[
+                "主题标签来自 V3 模型候选，参考来源为同源 AI 盲标，不是人工真值。",
+                "诉求性质为模型预测候选，高置信子集仅作辅助展示。",
+            ],
+        )
+
+    @app.get("/statistics/provinces")
+    @app.get("/api/v1/statistics/provinces")
+    def statistics_provinces(request: Request, region: str | None = None) -> dict:
+        check_release(request)
+        svc = get_service()
+        rows = svc.province_rows
+        if region:
+            rows = [r for r in rows if r.get("reporting_region") == region]
+        return envelope(svc, rows, pagination={"total": len(rows)})
+
+    @app.get("/statistics/cities")
+    @app.get("/api/v1/statistics/cities")
+    def statistics_cities(
+        request: Request,
+        limit: int = Query(100, ge=1, le=1000),
+        offset: int = Query(0, ge=0),
+    ) -> dict:
+        check_release(request)
+        svc = get_service()
+        rows = svc.city_rows
+        total = len(rows)
+        return envelope(
+            svc,
+            rows[offset : offset + limit],
+            pagination={"total": total, "limit": limit, "offset": offset},
+        )
+
+    @app.get("/statistics/city/{city_id}")
+    @app.get("/api/v1/statistics/city/{city_id}")
+    def statistics_city(city_id: str, request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        row = svc.store.city_meta(city_id) if svc.store else None
+        if row is None:
+            raise HTTPException(status_code=404, detail=f"unknown city_id {city_id}")
+        return envelope(svc, row)
+
+    @app.get("/statistics/city/{city_id}/quarters")
+    @app.get("/api/v1/statistics/city/{city_id}/quarters")
+    def statistics_city_quarters(city_id: str, request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        if not svc.store or svc.store.city_meta(city_id) is None:
+            raise HTTPException(status_code=404, detail=f"unknown city_id {city_id}")
+        rows = [r for r in svc.report_index if r["reporting_city_id"] == city_id]
+        return envelope(svc, rows, pagination={"total": len(rows)})
+
+    @app.get("/statistics/city/{city_id}/topics")
+    @app.get("/api/v1/statistics/city/{city_id}/topics")
+    def statistics_city_topics(
+        city_id: str,
+        request: Request,
+        quarter: str | None = None,
+        level: str = Query("l2", pattern="^(l1|l2)$"),
+        limit: int = Query(20, ge=1, le=500),
+    ) -> dict:
+        check_release(request)
+        svc = get_service()
+        if not svc.store or svc.store.city_meta(city_id) is None:
+            raise HTTPException(status_code=404, detail=f"unknown city_id {city_id}")
+        if quarter is not None:
+            if svc.store.quarter_row(city_id, quarter) is None:
+                raise HTTPException(
+                    status_code=404, detail=f"no data for city {city_id} quarter {quarter}"
+                )
+            rows = (
+                svc.store.l1_rows(city_id, quarter)
+                if level == "l1"
+                else svc.store.l2_rows(city_id, quarter)
+            )
+            rows = sorted(rows, key=lambda r: int(r["messages"]), reverse=True)[:limit]
+            denom = int(svc.store.quarter_row(city_id, quarter)["topic_ok_rows"])
+            return envelope(
+                svc,
+                rows,
+                denominators={"topic_ok_rows": denom},
+                coverage={"quarter": quarter, "level": level},
+            )
+        import polars as pl
+
+        table = svc.store.cq_l1 if level == "l1" else svc.store.cq_l2
+        key = "v3_topic_l1_id" if level == "l1" else "v3_topic_l2_id"
+        agg = (
+            table.filter(pl.col("reporting_city_id") == city_id)
+            .group_by(key)
+            .agg(pl.col("messages").sum().alias("messages"))
+            .sort("messages", descending=True)
+            .head(limit)
+        )
+        denom = int(
+            svc.store.cq.filter(pl.col("reporting_city_id") == city_id)["topic_ok_rows"].sum()
+        )
+        return envelope(
+            svc,
+            agg.to_dicts(),
+            denominators={"topic_ok_rows": denom},
+            coverage={"quarter": None, "level": level, "scope": "all_quarters"},
+            limitations=["未指定季度时为该城市全部季度的合计，不代表任一单季结构。"],
+        )
+
+    @app.get("/reports/index")
+    @app.get("/api/v1/reports/index")
+    def reports_index(
+        request: Request,
+        city_id: str | None = None,
+        level: str | None = None,
+        limit: int = Query(100, ge=1, le=1000),
+        offset: int = Query(0, ge=0),
+    ) -> dict:
+        check_release(request)
+        svc = get_service()
+        rows = svc.report_index
+        if city_id:
+            rows = [r for r in rows if r["reporting_city_id"] == city_id]
+        if level:
+            rows = [r for r in rows if r["level"] == level]
+        total = len(rows)
+        return envelope(
+            svc,
+            rows[offset : offset + limit],
+            pagination={"total": total, "limit": limit, "offset": offset},
+        )
+
+    def _build_pack(svc: ProductService, city_id: str, quarter: str) -> dict:
+        if not svc.store:
+            raise HTTPException(status_code=503, detail="products not loaded")
+        if svc.store.city_meta(city_id) is None:
+            raise HTTPException(status_code=404, detail=f"unknown city_id {city_id}")
+        pack = assemble_fact_pack(svc.store, city_id, quarter, cases=public_case_section([]))
+        if pack.get("level") == "NO_DATA":
+            raise HTTPException(
+                status_code=404, detail=f"no data for city {city_id} quarter {quarter}"
+            )
+        return pack
+
+    @app.get("/reports/city/{city_id}/{quarter}")
+    @app.get("/api/v1/reports/city/{city_id}/{quarter}")
+    def report_city(
+        city_id: str,
+        quarter: str,
+        request: Request,
+        format: str = Query("json", pattern="^(json|markdown|html)$"),
+    ):
+        check_release(request)
+        svc = get_service()
+        pack = _build_pack(svc, city_id, quarter)
+        markdown = render_markdown(pack)
+        if format == "markdown":
+            return PlainTextResponse(markdown, media_type="text/markdown; charset=utf-8")
+        if format == "html":
+            return HTMLResponse(render_html(pack))
+        validation = validate_report(pack, markdown)
+        return envelope(
+            svc,
+            {
+                "report_id": pack["report_id"],
+                "level": pack["level"],
+                "degradations": pack["degradations"],
+                "markdown": markdown,
+                "fact_pack_url": f"/api/v1/reports/city/{city_id}/{quarter}/fact-pack",
+            },
+            validation=validation,
+            limitations=pack.get("limitations"),
+        )
+
+    @app.get("/reports/city/{city_id}/{quarter}/fact-pack")
+    @app.get("/api/v1/reports/city/{city_id}/{quarter}/fact-pack")
+    def report_fact_pack(city_id: str, quarter: str, request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        pack = _build_pack(svc, city_id, quarter)
+        return envelope(svc, pack, limitations=pack.get("limitations"))
+
+    @app.get("/quality/coverage")
+    @app.get("/api/v1/quality/coverage")
+    def quality_coverage(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        return envelope(
+            svc,
+            {
+                "topic_coverage": svc.topic_coverage,
+                "reply_coverage": svc.reply_coverage,
+                "geography": {
+                    "reportable_rows": svc.overview.get("reportable_geography_rows"),
+                    "unknown_rows": svc.overview.get("unknown_geography_rows"),
+                    "unverified_rows": svc.overview.get("unverified_geography_rows"),
+                    "reporting_cities": svc.overview.get("distinct_reporting_city_ids"),
+                },
+                "dates": {
+                    "valid_post_date_rows": svc.overview.get("valid_post_date_rows"),
+                    "valid_reply_date_rows": svc.overview.get("valid_reply_date_rows"),
+                    "valid_reply_interval_rows": svc.overview.get("valid_reply_interval_rows"),
+                    "date_cutoff": svc.overview.get("date_cutoff"),
+                    "observed_start": svc.overview.get("observed_start"),
+                    "observed_end": svc.overview.get("observed_end"),
+                },
+            },
+        )
+
+    @app.get("/quality/classification")
+    @app.get("/api/v1/quality/classification")
+    def quality_classification(request: Request) -> dict:
+        check_release(request)
+        svc = get_service()
+        return envelope(
+            svc,
+            {
+                "data_quality": svc.quality_rows,
+                "model_quality": {
+                    "reference_source": cfg.section("quality").get("reference_source"),
+                    "manual_validation": cfg.section("quality").get("manual_validation"),
+                    "l1_macro_f1": 0.7283,
+                    "l2_support_ge3_macro_f1": 0.6461,
+                    "l2_full_133_macro_f1": 0.5220,
+                    "ctype_full_macro_f1": 0.6442,
+                    "ctype_full_accuracy": 0.7791,
+                    "note": "同源 AI 盲标参考，不是人工真值；人工验证未完成。",
+                },
+                "non_conclusive_ctype": cfg.section("quality").get("non_conclusive_ctype"),
+            },
+        )
+
+    @app.post("/api/v1/tasks/report-export")
+    def create_export_task(
+        city_id: str = Query(...),
+        quarter: str = Query(...),
+        format: str = Query("markdown", pattern="^(markdown|html)$"),
+    ) -> dict:
+        svc = get_service()
+        pack = _build_pack(svc, city_id, quarter)
+        task_id = uuid.uuid4().hex
+        content = render_markdown(pack) if format == "markdown" else render_html(pack)
+        tasks[task_id] = {
+            "task_id": task_id,
+            "status": "COMPLETED",
+            "city_id": city_id,
+            "quarter": quarter,
+            "format": format,
+            "report_id": pack["report_id"],
+            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "content": content,
+        }
+        return envelope(
+            svc,
+            {
+                "task_id": task_id,
+                "status": "COMPLETED",
+                "report_id": pack["report_id"],
+                "download_url": f"/api/v1/tasks/{task_id}",
+            },
+        )
+
+    @app.get("/api/v1/tasks/{task_id}")
+    def get_task(task_id: str, download: bool = False):
+        svc = get_service()
+        task = tasks.get(task_id)
+        if task is None:
+            raise HTTPException(status_code=404, detail=f"unknown task_id {task_id}")
+        if download:
+            media = "text/markdown" if task["format"] == "markdown" else "text/html"
+            return PlainTextResponse(task["content"], media_type=f"{media}; charset=utf-8")
+        payload = {k: v for k, v in task.items() if k != "content"}
+        return envelope(svc, payload)
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "api_version": API_VERSION,
+                "schema_version": SCHEMA_VERSION,
+                "release_id": cfg.release_id,
+                "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "error": {
+                    "status": exc.status_code,
+                    "detail": exc.detail,
+                },
+            },
+        )
+
+    return app
+
+
+app = None
+
+
+def get_app() -> FastAPI:
+    global app
+    if app is None:
+        app = create_app()
+    return app

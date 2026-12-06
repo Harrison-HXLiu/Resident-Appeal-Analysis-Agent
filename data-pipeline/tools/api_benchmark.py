@@ -28,7 +28,7 @@ ROOT = Path(os.environ.get("RADS_PROJECT_ROOT",
 DELIV = ROOT / "_phase4_semantic_delivery"
 TOOLS = DELIV / "tools"
 OUT = DELIV / "TEAM_HANDOFF_PHASE4"
-PYTHON = r"D:\Anaconda_envs\PulseWeave\python.exe"
+PYTHON = os.environ.get("RADS_PYTHON", sys.executable)
 
 
 def free_port() -> int:
