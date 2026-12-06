@@ -93,6 +93,10 @@ export function fmtShare(share: number | null | undefined): string {
   return `${(share * 100).toFixed(2)}%`
 }
 
+export function fmtPct2(pctValue: number): string {
+  return (Math.round(pctValue * 100) / 100).toFixed(2)
+}
+
 export function fmtPP(delta: number | null | undefined): string {
   if (delta === null || delta === undefined || Number.isNaN(delta)) return '—'
   const sign = delta > 0 ? '+' : ''

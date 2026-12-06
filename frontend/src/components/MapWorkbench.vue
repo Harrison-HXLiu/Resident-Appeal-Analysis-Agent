@@ -254,6 +254,16 @@ function buildOption() {
     }
   }
 
+  if (isDrill) {
+    const feats = (echarts.getMap(regionName)?.geoJSON as { features?: { properties?: { name?: string } }[] })?.features ?? []
+    const known = new Set(cityRows.value.map((r) => r.city_name))
+    drillUnmapped.value = feats
+      .map((f) => f.properties?.name ?? '')
+      .filter((n) => n && !known.has(n))
+  } else {
+    drillUnmapped.value = []
+  }
+
   const valuesList = [...featureVals.entries()]
   const segs = quantileSegments(valuesList.map(([, v]) => v))
   legendSegs.value = segs
@@ -264,11 +274,21 @@ function buildOption() {
       name,
       itemStyle: {
         areaColor: colorFor(value, segs),
-        ...(special ? { borderColor: '#7f8d99', borderWidth: 1 } : {}),
+        ...(special ? { borderColor: '#3f5568', borderWidth: 1.2 } : {}),
       },
       emphasis: { itemStyle: { areaColor: value ? '#8fb0c8' : '#efece5' } },
     }
   })
+  if (!isDrill) {
+    // ECharts injects the 南海诸岛 inset for maps registered as china; make the
+    // frame and label clearly legible instead of thin white-on-white lines.
+    geoRegions.push({
+      name: '南海诸岛',
+      itemStyle: { areaColor: '#f7f6f2', borderColor: '#3f5568', borderWidth: 1.2 },
+      label: { show: true, color: '#22313d', fontSize: 10, fontWeight: 600 },
+      emphasis: { itemStyle: { areaColor: '#f7f6f2' } },
+    } as never)
+  }
   const aggById = new Map(cityRows.value.map((r) => [r.city_id, r.messages]))
   const missing: string[] = []
   const scatterRows = isDrill
@@ -646,6 +666,8 @@ const showRecon = computed(
 
 const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP12'))
 
+const drillUnmapped = ref<string[]>([])
+
 const drillMissing = computed(() => {
   if (!state.provAdcode) return [] as string[]
   const have = new Set(cityRows.value.map((r) => r.city_id))
@@ -792,6 +814,10 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
             <template v-else>
               <template v-if="drillMissing.length">
                 {{ drillMissing.join('、') }} 在所选的时段无可用季度数据（灰色显示，不计入排名）。
+                <br/>
+              </template>
+              <template v-if="drillUnmapped.length">
+                {{ drillUnmapped.join('、') }} 未纳入可报告城市（无统计记录或地域映射未确认），不计入排名。
                 <br/>
               </template>
               当前为 {{ drilledProvinceName }} 省内城市；<a href="javascript:void(0)" @click="backToChina">返回全国</a>。

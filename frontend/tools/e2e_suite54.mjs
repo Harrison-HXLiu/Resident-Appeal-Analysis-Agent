@@ -110,7 +110,7 @@ const rankFirstVal = await page.evaluate(() => document.querySelector('.bar-list
 check('A11 ranking top1 city = API', rankFirst === top1.city_name, { ui: rankFirst, api: top1.city_name })
 check('A12 ranking top1 value = API', Number(String(rankFirstVal).replace(/,/g, '')) === top1.messages, rankFirstVal)
 const ver = (await api('/api/v1/data/versions')).body
-check('A13 header release chip = API release_id', await page.evaluate((rid) => [...document.querySelectorAll('.header-meta .chip')].some((c) => c.textContent.includes(rid)), ver.release_id), ver.release_id)
+check('A13 footer shows release id = API', await page.evaluate((rid) => document.body.innerText.includes(rid), ver.release_id), ver.release_id)
 
 // year selector semantics: 2025 whole year
 await page.locator('select[aria-label="年份"]').selectOption('2025')

@@ -141,7 +141,7 @@ const limitNotes = [
               <tbody>
                 <tr><th>来源</th><td>{{ (provenance as any)?.source ?? 'Alibaba DataV GeoAtlas' }}</td></tr>
                 <tr><th>获取时间</th><td class="num">{{ (provenance as any)?.retrieved_at_utc ?? '—' }}</td></tr>
-                <tr><th>行政区划</th><td>省级 {{ (provenance as any)?.counts?.province_features ?? '—' }} · 地级 {{ (provenance as any)?.counts?.city_features ?? '—' }}（GB/T 2260 六位编码）</td></tr>
+                <tr><th>行政区划</th><td>省级要素 {{ (provenance as any)?.counts?.province_features ?? '—' }} · 城市要素 {{ (provenance as any)?.counts?.city_features ?? '—' }}（含直辖市区县与省直辖县级单位，六位编码）</td></tr>
                 <tr><th>映射核验</th><td>289 个候选报告城市 100% 匹配地图编码（含直辖市）</td></tr>
               </tbody>
             </table>

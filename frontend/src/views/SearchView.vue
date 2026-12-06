@@ -139,7 +139,7 @@ onBeforeUnmount(() => ac?.abort())
     <header class="page-head">
       <h1>全国诉求检索</h1>
       <p class="muted small">
-        输入关键词即可检索居民诉求文本（PostgreSQL 中文分词全文索引）。「联合检索」= 结构化条件与关键词同时过滤，
+        输入关键词即可检索居民诉求文本（数据库中文分词全文索引）。「联合检索」= 结构化条件与关键词同时过滤，
         <b>不是</b>向量语义检索；语义检索尚未建设。检索结果为匹配样本，精确排名与占比请使用统计页面。
       </p>
     </header>
@@ -224,7 +224,7 @@ onBeforeUnmount(() => ac?.abort())
           <span class="tiny muted">（{{ fmtInt(state.coverage.statistical_eligible_rows) }} 条统计可用）</span>
         </div>
         <div class="cov-note tiny muted">
-          命中数量是全文索引口径的匹配样本，不等于全国相关诉求的精确统计量；索引分词为 jieba 预分词。
+          命中数量是全文索引口径的匹配样本，不等于全国相关诉求的精确统计量；索引使用中文分词预切分。
         </div>
       </template>
       <span v-else class="tiny muted">检索覆盖信息加载中…</span>
@@ -283,7 +283,7 @@ onBeforeUnmount(() => ac?.abort())
 
     <p class="tiny muted foot-note">
       检索仅用于获准的研究访问场景；不提供个人身份、联系方式或政治观点画像，不展示原始未脱敏全文。
-      受控内部访问：正式权限体系上线前，明细检索不对外公开。检索保留原始入库记录，可能包含近似重复条目；统计口径已按重复政策排除。
+      受控内部访问：正式权限体系上线前，明细检索不对外公开。检索保留原始入库记录，可能包含近似重复条目；统计口径已按重复政策排除。检索展示的文本为脱敏摘要，不代表可直接引用。
     </p>
   </div>
 </template>
