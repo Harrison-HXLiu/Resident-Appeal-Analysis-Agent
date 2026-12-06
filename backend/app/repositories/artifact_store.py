@@ -26,8 +26,10 @@ class LocalArtifactStore:
 
     def _path(self, key: str) -> Path:
         path = (self.root / _check_key(key)).resolve()
-        if not str(path).startswith(str(self.root)):
-            raise ValueError(f"artifact key escapes root: {key!r}")
+        try:
+            path.relative_to(self.root)
+        except ValueError as exc:
+            raise ValueError(f"artifact key escapes root: {key!r}") from exc
         return path
 
     def put(self, key: str, content: bytes) -> tuple[int, str]:

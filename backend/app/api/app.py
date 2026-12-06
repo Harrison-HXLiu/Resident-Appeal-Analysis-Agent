@@ -37,6 +37,13 @@ def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def _safe_detail(status: int, detail: str) -> str:
+    """Never expose connection strings, file paths or raw database errors."""
+    if status >= 500:
+        return "upstream data service unavailable"
+    return detail
+
+
 def _envelope(release_id: str | None, data, **extra) -> dict:
     payload = {
         "api_version": API_VERSION,
@@ -120,7 +127,7 @@ def create_app() -> FastAPI:
         try:
             client.ready()
         except DataServiceError as exc:
-            raise HTTPException(status_code=503, detail=f"data service not ready: {exc.detail}") from exc
+            raise HTTPException(status_code=503, detail="data service not ready") from exc
         return {
             "status": "ready",
             "release_id": current_release(),
@@ -168,7 +175,7 @@ def create_app() -> FastAPI:
                 idempotency_key,
             )
         except DataServiceError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+            raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
         return _envelope(
             task.release_id,
             {
@@ -211,7 +218,7 @@ def create_app() -> FastAPI:
         try:
             task, content = exporter.download(task_id)
         except DataServiceError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+            raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
         media = "text/markdown" if task.format == "markdown" else "text/html"
         return Response(content=content, media_type=f"{media}; charset=utf-8")
 
@@ -229,8 +236,24 @@ def create_app() -> FastAPI:
         try:
             payload = client.get(full, params)
         except DataServiceError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+            raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
         return payload
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        import logging
+
+        logging.getLogger("rads.backend").exception("unhandled error on %s", request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "api_version": API_VERSION,
+                "schema_version": SCHEMA_VERSION,
+                "release_id": None,
+                "generated_at": _now(),
+                "error": {"status": 500, "detail": "internal error"},
+            },
+        )
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:

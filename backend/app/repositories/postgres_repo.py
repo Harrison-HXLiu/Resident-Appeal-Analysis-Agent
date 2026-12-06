@@ -1,11 +1,15 @@
-"""PostgreSQL implementation of the task and release repositories (production).
+"""PostgreSQL repository with a real connection pool.
 
-Activated by STATE_DB_DRIVER=postgresql with DATABASE_URL set. If the driver is
-selected but the connection fails, the backend refuses to start rather than
-silently falling back to SQLite.
+D0.2 fix: the previous version declared ``pool_min``/``pool_max`` but used a
+single shared psycopg connection. This implements an actual bounded pool:
+``min_size`` connections are opened at startup, checkouts are serialized through
+a lock, the pool grows up to ``max_size`` under load, broken connections are
+discarded and re-created, and all connections are closed on exit.
 """
 from __future__ import annotations
 
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .base import ExportTask
@@ -69,24 +73,93 @@ def _require_psycopg():
         ) from exc
 
 
-class PostgresTaskRepository:
-    def __init__(self, database_url: str, pool_min: int = 2, pool_max: int = 10) -> None:
-        psycopg = _require_psycopg()
-        self.pool_min = pool_min
-        self.pool_max = pool_max
+class ConnectionPool:
+    """Bounded, thread-safe psycopg connection pool."""
+
+    def __init__(self, database_url: str, min_size: int = 2, max_size: int = 10) -> None:
+        self._psycopg = _require_psycopg()
+        self._url = database_url
+        self._min = max(1, int(min_size))
+        self._max = max(self._min, int(max_size))
+        self._lock = threading.Lock()
+        self._available = threading.Semaphore(self._max)
+        self._idle: list = []
+        self._created = 0
+        self._closed = False
+        for _ in range(self._min):
+            self._idle.append(self._connect())
+            self._created += 1
+
+    def _connect(self):
         try:
-            self._conn = psycopg.connect(database_url)
+            conn = self._psycopg.connect(self._url)
+            conn.autocommit = True
+            return conn
         except Exception as exc:  # noqa: BLE001
             # Never silently fall back to SQLite.
             raise SystemExit(f"PostgreSQL connection failed: {exc}") from exc
-        self._conn.autocommit = True
+
+    @contextmanager
+    def connection(self):
+        """Check out one connection for the duration of the block."""
+        self._available.acquire()
+        conn = None
+        try:
+            with self._lock:
+                if self._closed:
+                    raise RuntimeError("pool is closed")
+                if self._idle:
+                    conn = self._idle.pop()
+                elif self._created < self._max:
+                    conn = self._connect()
+                    self._created += 1
+            if conn is None:
+                raise RuntimeError("pool exhausted")
+            healthy = True
+            try:
+                yield conn
+            except Exception:
+                healthy = False
+                raise
+            finally:
+                with self._lock:
+                    if healthy and not self._closed and not conn.closed:
+                        self._idle.append(conn)
+                    else:
+                        self._created -= 1
+                        try:
+                            conn.close()
+                        except Exception:  # noqa: BLE001
+                            pass
+        finally:
+            self._available.release()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            for conn in self._idle:
+                try:
+                    conn.close()
+                except Exception:  # noqa: BLE001
+                    pass
+            self._idle.clear()
+            self._created = 0
+
+    @property
+    def stats(self) -> dict:
+        return {"created": self._created, "idle": len(self._idle), "max": self._max}
+
+
+class PostgresTaskRepository:
+    def __init__(self, database_url: str, pool_min: int = 2, pool_max: int = 10) -> None:
+        self.pool = ConnectionPool(database_url, pool_min, pool_max)
 
     def init_schema(self) -> None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(SCHEMA)
 
     def create(self, task: ExportTask) -> ExportTask:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
                 f"INSERT INTO export_task ({SELECT_COLUMNS})"
                 " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -112,13 +185,13 @@ class PostgresTaskRepository:
         return task
 
     def get(self, task_id: str) -> ExportTask | None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(f"SELECT {SELECT_COLUMNS} FROM export_task WHERE task_id=%s", (task_id,))
             row = cur.fetchone()
         return self._row(row) if row else None
 
     def find_by_idempotency(self, key: str) -> ExportTask | None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
                 f"SELECT {SELECT_COLUMNS} FROM export_task WHERE idempotency_key=%s", (key,)
             )
@@ -136,7 +209,7 @@ class PostgresTaskRepository:
         error_code: str | None = None,
         report_id: str | None = None,
     ) -> None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
                 "UPDATE export_task SET status=%s, updated_at=%s,"
                 " artifact_key=COALESCE(%s, artifact_key),"
@@ -157,7 +230,7 @@ class PostgresTaskRepository:
             )
 
     def purge_expired(self, now: datetime) -> int:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute("DELETE FROM export_task WHERE expires_at < %s", (_iso(now),))
             return cur.rowcount
 
@@ -185,15 +258,10 @@ class PostgresTaskRepository:
 
 class PostgresReleaseRepository:
     def __init__(self, database_url: str) -> None:
-        psycopg = _require_psycopg()
-        try:
-            self._conn = psycopg.connect(database_url)
-        except Exception as exc:  # noqa: BLE001
-            raise SystemExit(f"PostgreSQL connection failed: {exc}") from exc
-        self._conn.autocommit = True
+        self.pool = ConnectionPool(database_url, 1, 2)
 
     def init_schema(self) -> None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(SCHEMA)
 
     def register(
@@ -205,7 +273,7 @@ class PostgresReleaseRepository:
         manifest_sha256: str,
         status: str,
     ) -> None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO release_registry VALUES (%s,%s,%s,%s,%s,%s,%s)"
                 " ON CONFLICT (release_id) DO UPDATE SET"
@@ -226,7 +294,7 @@ class PostgresReleaseRepository:
             )
 
     def active(self) -> str | None:
-        with self._conn.cursor() as cur:
+        with self.pool.connection() as conn, conn.cursor() as cur:
             cur.execute(
                 "SELECT release_id FROM release_registry WHERE status='ACTIVE'"
                 " ORDER BY installed_at DESC LIMIT 1"
