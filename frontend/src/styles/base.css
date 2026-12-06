@@ -1,0 +1,163 @@
+/* RADS base styles — professional research UI */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--c-ink);
+  background: var(--c-bg);
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; color: var(--c-ink); }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); }
+p { margin: 0; }
+a { color: var(--c-brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* ---- layout ---- */
+.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.page {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-6) var(--sp-10);
+  flex: 1;
+}
+
+/* ---- panel ---- */
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.panel-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5) 0;
+}
+.panel-title { font-size: var(--text-lg); font-weight: 600; }
+.panel-sub { color: var(--c-muted); font-size: var(--text-xs); }
+.panel-body { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit; font-size: var(--text-sm);
+  padding: 6px 14px; border-radius: var(--r-md);
+  cursor: pointer; white-space: nowrap;
+  transition: background .12s ease, border-color .12s ease;
+}
+.btn:hover { background: var(--c-surface-soft); border-color: var(--c-faint); text-decoration: none; }
+.btn.primary { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+.btn.primary:hover { background: var(--c-brand); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--c-brand); }
+.btn.ghost:hover { background: var(--c-info-bg); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.small { padding: 3px 10px; font-size: var(--text-xs); }
+
+/* ---- form controls ---- */
+.field { display: inline-flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label { font-size: var(--text-2xs); color: var(--c-muted); letter-spacing: .04em; }
+.input, .select {
+  font: inherit; font-size: var(--text-sm);
+  color: var(--c-ink);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-md);
+  padding: 6px 10px;
+  height: 34px;
+  outline: none;
+}
+.input:focus, .select:focus { border-color: var(--c-chart); box-shadow: 0 0 0 3px rgba(67, 123, 165, .15); }
+.input::placeholder { color: var(--c-faint); }
+
+/* ---- chips ---- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: var(--text-2xs);
+  border: 1px solid var(--c-line-strong);
+  color: var(--c-muted);
+  border-radius: 999px;
+  padding: 1px 9px;
+  white-space: nowrap;
+}
+.chip.ok { color: var(--c-up); border-color: #bcd9cd; background: var(--c-up-bg); }
+.chip.warn { color: var(--c-warn); border-color: #e6d3ac; background: var(--c-warn-bg); }
+.chip.bad { color: var(--c-down); border-color: #e3bcbc; background: var(--c-down-bg); }
+.chip.info { color: var(--c-info); border-color: #bdd2e2; background: var(--c-info-bg); }
+
+/* ---- tables ---- */
+.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.table th, .table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--c-line); }
+.table th { font-weight: 500; color: var(--c-muted); font-size: var(--text-xs); background: var(--c-surface-soft); }
+.table tr:hover td { background: var(--c-surface-soft); }
+.table td.r, .table th.r { text-align: right; }
+
+/* ---- misc ---- */
+.muted { color: var(--c-muted); }
+.faint { color: var(--c-faint); }
+.small { font-size: var(--text-xs); }
+.tiny { font-size: var(--text-2xs); }
+.row { display: flex; align-items: center; gap: var(--sp-3); }
+.grow { flex: 1; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+.divider { height: 1px; background: var(--c-line); border: 0; margin: var(--sp-4) 0; }
+
+.note {
+  font-size: var(--text-xs); color: var(--c-muted);
+  background: var(--c-surface-soft);
+  border: 1px solid var(--c-line);
+  border-left: 3px solid var(--c-line-strong);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+}
+.note.warn { background: var(--c-warn-bg); border-color: #eadcbb; border-left-color: var(--c-warn); }
+.note.bad { background: var(--c-down-bg); border-color: #ecd0d0; border-left-color: var(--c-down); }
+
+/* loading skeleton */
+.skeleton {
+  background: linear-gradient(90deg, #eef2f6 25%, #f6f8fa 37%, #eef2f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s ease infinite;
+  border-radius: var(--r-sm);
+}
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--c-line-strong); border-top-color: var(--c-chart);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* focus visibility for accessibility */
+:focus-visible { outline: 2px solid var(--c-chart); outline-offset: 2px; }
+
+/* scrollbars (subtle) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #c8d2dc; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- print (city brief) ---- */
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  body { background: #fff; font-size: 11.5pt; }
+  .no-print, header.app-header, .app-footer { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .panel { border: 1px solid #d5dce3; box-shadow: none; break-inside: avoid; }
+  .report-section { break-inside: avoid-page; }
+  .print-only { display: block !important; }
+  a { color: inherit; text-decoration: none; }
+}
+.print-only { display: none; }

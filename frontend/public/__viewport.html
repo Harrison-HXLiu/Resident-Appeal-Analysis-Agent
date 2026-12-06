@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>viewport harness</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #fff; }
+      iframe { border: 0; display: block; }
+    </style>
+  </head>
+  <body>
+    <iframe id="frame"></iframe>
+    <script>
+      const p = new URLSearchParams(location.search)
+      const w = Number(p.get('w') || 1920)
+      const h = Number(p.get('h') || 1080)
+      const path = p.get('path') || '/'
+      const full = p.get('full') === '1'
+      const frame = document.getElementById('frame')
+      frame.style.width = w + 'px'
+      frame.style.height = h + 'px'
+      frame.src = path
+      frame.addEventListener('load', () => {
+        if (!full) return
+        try {
+          const doc = frame.contentDocument
+          const height = Math.max(h, doc.documentElement.scrollHeight)
+          frame.style.height = height + 'px'
+        } catch (e) { /* ignore */ }
+        window.__READY__ = true
+      })
+    </script>
+  </body>
+</html>

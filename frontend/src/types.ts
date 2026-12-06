@@ -1,4 +1,4 @@
-/** Types mirroring the frozen API v1.0 response envelope. */
+/** Types mirroring the frozen API v1.1 response envelope. */
 
 export interface Envelope<T> {
   api_version: string
@@ -13,13 +13,13 @@ export interface Envelope<T> {
   denominators?: Record<string, number>
   coverage?: Record<string, unknown>
   limitations?: string[]
-  pagination?: { total: number; limit: number; offset: number }
+  pagination?: { total: number | null; limit: number; offset: number }
 }
 
-export interface ApiError {
+export interface ApiErrorBody {
   api_version: string
   schema_version: string
-  release_id: string
+  release_id: string | null
   generated_at: string
   error: { status: number; detail: string }
 }
@@ -38,63 +38,341 @@ export interface NationalOverview {
   reportable_geography_rows: number
   unknown_geography_rows: number
   unverified_geography_rows: number
+  unmapped_geography_rows: number
   distinct_reporting_city_ids: number
   distinct_quarters: number
+  distinct_l1: number
+  distinct_l2: number
+  distinct_predicted_ctype: number
+  distinct_departments: number
   observed_start: string | null
   observed_end: string | null
   date_cutoff: string
+  date_cutoff_note?: string
   denominator_note?: string
 }
 
+export interface NationalPayload {
+  overview: NationalOverview
+  l1: { v3_topic_l1_id: string; messages: number; [k: string]: unknown }[]
+  l2: { v3_topic_l2_id: string; v3_topic_l1_id?: string; messages: number; [k: string]: unknown }[]
+  ctype: { v3_predicted_type: string; messages: number }[]
+  reply_interval: Record<string, unknown>
+}
+
 export interface CityRow {
+  reporting_city_id: string
+  reporting_city_name: string
+  reporting_province: string
+  reporting_region: string
+  reporting_macro_region?: string
+  messages: number
+  topic_ok_rows: number
+  ctype_ok_rows: number
+  valid_reply_interval_rows: number
+  reply_date_present_rows: number
+  valid_post_date_rows: number
+  distinct_quarters: number
+}
+
+export interface CityQuarterRow {
+  reporting_city_id: string
+  quarter: string
+  messages?: number
+  level?: string
+  [k: string]: unknown
+}
+
+export interface CityTopicRow {
+  reporting_city_id?: string
+  quarter_effective?: string
+  v3_topic_l1_id: string
+  v3_topic_l2_id: string
+  messages: number
+  mean_l2_confidence?: number
+}
+
+export interface MapRow {
   city_id: string
   city_name: string
   province: string
   region: string
   messages: number
-  topic_ok_rows: number
 }
 
-export interface QuarterRow {
-  reporting_city_id: string
-  quarter: string
-  messages: number
-  topic_ok_rows: number
-  topic_coverage: number
-  has_previous_quarter: boolean
-  level: string
+export interface MapAggregate {
+  rows: MapRow[]
+  group_by?: string
+  scope?: { kind: string; kinds?: string[]; city_id?: string | null; province?: string | null }
+  coverage?: Record<string, unknown>
+  [k: string]: unknown
 }
 
-export interface TopicRow {
+export interface VersionInfo {
+  api_version?: string
+  release_id?: string
+  statistics_version?: string
+  taxonomy_version?: string
+  template_version?: string
+  data_status?: string
+  manual_validation?: string
+  duplicate_policy_version?: string
+  approval_status?: string
+  [k: string]: unknown
+}
+
+export interface DictionaryPayload {
+  kind: string
+  values: unknown
+}
+
+export interface TopicDictionaries {
+  l1: { id: string; name: string | null; messages: number }[]
+  l2: { id: string; name: string | null; l1_id: string; messages: number; low_support?: boolean }[]
+}
+
+/* ---- search ---- */
+
+export interface SearchFilters {
+  reporting_city_id?: string
+  quarter_effective?: string
   v3_topic_l1_id?: string
   v3_topic_l2_id?: string
-  l1_name?: string
-  l2_name?: string
-  messages: number
-  share?: number
+  predicted_ctype?: string
+}
+
+export interface SearchQueryBody {
+  mode: 'structured' | 'fulltext' | 'hybrid'
+  keyword?: string
+  filters?: SearchFilters
+  limit?: number
+  offset?: number
+}
+
+export interface SearchResultRow {
+  record_key: string | null
+  reporting_city_id: string | null
+  quarter_effective: string | null
+  v3_topic_l1_id: string | null
+  v3_topic_l2_id: string | null
+  predicted_ctype: string | null
+  snippet: string | null
+  rank: number
+}
+
+export interface SearchPayload {
+  mode: string
+  keyword: string | null
+  filters: SearchFilters
+  results: SearchResultRow[]
+  total: number | null
+}
+
+export interface SearchCoverage {
+  status: string
+  search_documents: number
+  documents_with_tsv: number
+  research_eligible_rows: number
+  statistical_eligible_rows: number
+  coverage_of_eligible: number | null
+  coverage_of_statistical: number | null
+  coverage_definitions?: Record<string, string>
+  tokenizer?: string
+  semantic?: string
+  cached_at_utc?: string
+  cache_ttl_seconds?: number
+}
+
+/* ---- report fact pack ---- */
+
+export interface FactBinding {
+  city_id: string
+  quarter: string
+  release_id: string
+  statistics_version: string
+  taxonomy_version: string
+  template_version?: string
+}
+
+export interface ProfileCard {
+  key: string
+  label: string
+  value: number | string
+  unit?: string
+  definition?: string
+  observed?: string
+  category_label?: string
+  messages?: number
   share_pct?: number
+  denominator?: number
+}
+
+export interface TopIssueItem {
+  l2_id: string
+  l2_name: string
+  l1_id: string
+  l1_name: string
+  messages: number
+  share: number
+  share_pct: number
+  denominator: number
+  denominator_definition?: string
+  mean_l2_confidence?: number
+  national_support?: number
   low_support?: boolean
 }
 
+export interface CohortStat {
+  policy_id: string
+  reference_label: string
+  reference_city_count: number
+  reference_city_ids: string[]
+  city_share: number
+  reference_share: number
+  delta_pp: number
+  comparability_status?: string
+  limitations?: string[]
+}
+
+export interface FeatureItem {
+  l2_id: string
+  l2_name: string
+  l1_id: string
+  l1_name: string
+  messages: number
+  city_share: number
+  statistics: Record<string, CohortStat>
+}
+
+export interface FeatureCohort {
+  label: string
+  role?: string
+  planned_city_count?: number
+  planned_city_ids?: string[]
+  actual_city_count?: number
+  reference_city_count?: number
+  reference_city_ids?: string[]
+  reference_quality_status?: string
+  is_full_cohort?: boolean
+  effective_weighting?: string
+  used?: { city_id: string; city_name: string; topic_ok_rows?: number; messages?: number }[]
+}
+
+export interface FeaturePart {
+  status: string
+  policy?: {
+    policy_id?: string
+    version?: string
+    approval_status?: string
+    approved_by_client?: boolean
+    minimum_sample_size?: number
+    [k: string]: unknown
+  }
+  primary_statistic_id?: string
+  reference_cohorts?: Record<string, FeatureCohort>
+  items: FeatureItem[]
+  candidate_count?: number
+  chart?: Record<string, unknown>
+  warning?: string | null
+}
+
+export interface ChangeItem {
+  l2_id: string
+  l2_name: string
+  l1_id: string
+  l1_name: string
+  previous_share_pct: number | null
+  current_share_pct: number
+  diff_pp: number
+  direction: 'up' | 'down' | string
+  previous_messages?: number
+  current_messages?: number
+}
+
+export interface ChangePart {
+  status: string
+  previous_quarter?: string
+  previous_quarter_label?: string
+  comparability?: Record<string, unknown>
+  items: ChangeItem[]
+  warning?: string | null
+}
+
+export interface CasesPart {
+  status: string
+  reason?: string
+  cases: { topic_name?: string; text?: string; [k: string]: unknown }[]
+  candidate_count?: number
+  authorization_required?: boolean
+  resident_quotes_available?: boolean
+  aggregate_descriptions?: {
+    display_type: string
+    topic_id: string
+    topic_name: string
+    text: string
+    is_resident_quote: boolean
+    display_status: string
+    review_status?: string
+    source_description?: string
+    limitations?: string[]
+  }[]
+}
+
 export interface FactPack {
-  report_id: string
-  binding?: any
+  binding: FactBinding
   level: string
   data_readiness: string
   sections_status: Record<string, string>
   full_report_available: boolean
-  identity_accounting: Record<string, unknown>
+  identity_accounting?: Record<string, number | string>
   degradations: string[]
-  city: Record<string, string>
-  period: any
+  generated_at_utc: string
+  city: { city_id: string; city_name: string; province: string; region: string; macro_region?: string }
+  period: {
+    quarter: string
+    label: string
+    bounds: { start: string; end: string }
+    observed_start: string | null
+    observed_end: string | null
+    coverage?: Record<string, unknown>
+  }
   denominators: Record<string, number>
-  part1_profile: any
-  part2_top_issues: any
-  part3_features: any
-  part4_cases: any
-  part5_changes: any
-  ctype: any
-  stability: any
+  part1_profile: {
+    header?: Record<string, string>
+    cards?: ProfileCard[]
+    department?: Record<string, unknown>
+    [k: string]: unknown
+  } | null
+  part2_top_issues: {
+    status: string
+    warning?: string | null
+    denominator?: number
+    denominator_definition?: string
+    items: TopIssueItem[]
+  } | null
+  part3_features: FeaturePart | null
+  part4_cases: CasesPart | null
+  part5_changes: ChangePart | null
+  ctype?: { denominator: number; items: { predicted_type: string; messages: number; share_pct: number }[] }
+  stability?: Record<string, unknown>
   limitations: string[]
-  facts_hash: string
+  data_status?: string
+  facts_hash?: string
+  report_id?: string
+}
+
+export interface ExportTask {
+  task_id: string
+  status: string
+  report_id?: string
+  city_id?: string
+  quarter?: string
+  format?: string
+  created_at?: string
+  expires_at?: string
+  artifact_bytes?: number
+  artifact_sha256?: string
+  reused?: boolean
+  download_url?: string
+  error_code?: string | null
 }
