@@ -94,6 +94,9 @@ class ConnectionPool:
         try:
             conn = self._psycopg.connect(self._url)
             conn.autocommit = True
+            # Business tables live in the dedicated schema, not in public.
+            with conn.cursor() as cur:
+                cur.execute("SELECT set_config('search_path', 'rads_business, public', false)")
             return conn
         except Exception as exc:  # noqa: BLE001
             # Never silently fall back to SQLite.
