@@ -222,6 +222,19 @@ def create_app() -> FastAPI:
         media = "text/markdown" if task.format == "markdown" else "text/html"
         return Response(content=content, media_type=f"{media}; charset=utf-8")
 
+    # ---- search query proxies (POST body endpoints of the data service) ----
+    @app.post("/api/v1/search/query")
+    async def search_query_proxy(request: Request):
+        check_release(request)
+        try:
+            payload = await request.json()
+        except Exception:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail="invalid JSON body") from None
+        try:
+            return client.post("/api/v1/search/query", payload)
+        except DataServiceError as exc:
+            raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
+
     # ---- read-only proxy to the frozen data service ----
     @app.api_route("/api/v1/{path:path}", methods=["GET"])
     def proxy(path: str, request: Request):
