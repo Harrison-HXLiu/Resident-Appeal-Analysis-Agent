@@ -735,7 +735,9 @@ def assemble_fact_pack(
             "limitations": ["该城市季度没有任何记录；不生成统计与结论。"],
         }
         payload["facts_hash"] = facts_hash(payload)
-        payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash'][:12]}"
+        stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id")}
+        payload["facts_hash_stable"] = facts_hash(stable)
+        payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
         return payload
 
     messages = int(row["messages"])
@@ -837,7 +839,8 @@ def assemble_fact_pack(
         part2_status = "INSUFFICIENT_SAMPLE"
         part2_warning = (
             f"该城市季度仅 {messages} 条记录，低于描述性统计下限 "
-            f"{policy['min_messages_descriptive']}；下列排名仅反映极小样本，不得作为议题结构结论。"
+            f"{policy['min_messages_descriptive']}；本报告不展示十大问题排名与议题位次，"
+            "仅提供有限描述，也不得据此作议题结构结论。"
         )
 
     features = compute_features(store, city_id, quarter, city_l2, topic_ok)
@@ -1106,7 +1109,9 @@ def assemble_fact_pack(
     }
 
     payload["facts_hash"] = facts_hash(payload)
-    payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash'][:12]}"
+    stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id")}
+    payload["facts_hash_stable"] = facts_hash(stable)
+    payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
     return payload
 
 

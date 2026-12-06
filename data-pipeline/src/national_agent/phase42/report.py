@@ -387,7 +387,7 @@ def render_markdown(pack: dict) -> str:
         lines.append(f"- {item}")
     lines.append("")
     lines.append(
-        f"事实哈希：`{pack.get('facts_hash')}`。事实内容变化后该哈希改变，旧报告缓存不得复用。"
+        f"事实哈希：`{pack.get('facts_hash_stable') or pack.get('facts_hash')}`。事实内容变化后该哈希改变，旧报告缓存不得复用。"
     )
     lines.append("")
     return "\n".join(lines)
@@ -649,7 +649,7 @@ def render_html(pack: dict) -> str:
     for item in pack.get("limitations") or []:
         body.append(f"<li>{html.escape(item)}</li>")
     body.append("</ul>")
-    body.append(f"<p class=\"meta\">事实哈希 <code>{html.escape(str(pack.get('facts_hash')))}</code></p>")
+    body.append(f"<p class=\"meta\">事实哈希 <code>{html.escape(str(pack.get('facts_hash_stable') or pack.get('facts_hash')))}</code></p>")
 
     style = """
     body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
@@ -702,7 +702,7 @@ def validate_report(pack: dict, markdown: str) -> dict:
         if item["l2_name"] not in markdown:
             problems.append(f"变化卡片议题缺失：{item['l2_name']}")
 
-    if pack.get("facts_hash") and pack["facts_hash"] not in markdown:
+    if (pack.get("facts_hash_stable") or pack.get("facts_hash")) and (pack.get("facts_hash_stable") or pack.get("facts_hash")) not in markdown:
         problems.append("事实哈希未出现在渲染文本中")
 
     if pack.get("level") == "NO_DATA" and "无数据" not in markdown:
