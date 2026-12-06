@@ -1,0 +1,70 @@
+:root {
+  /* Brand & ink */
+  --c-primary: #18354b;
+  --c-brand: #244c6a;
+  --c-chart: #437ba5;
+  --c-ink: #172b3a;
+  --c-muted: #64748b;
+  --c-faint: #8ea0b3;
+
+  /* Surfaces */
+  --c-bg: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-surface-soft: #f8fafc;
+  --c-line: #e2e8f0;
+  --c-line-strong: #cbd5e1;
+
+  /* Semantic */
+  --c-up: #287a60;
+  --c-up-bg: #e8f3ee;
+  --c-down: #b74b4b;
+  --c-down-bg: #f9ecec;
+  --c-warn: #b07a2a;
+  --c-warn-bg: #faf3e4;
+  --c-info: #2b5f86;
+  --c-info-bg: #eaf1f7;
+  --c-nodata: #d7dde3;
+
+  /* Map scale (light -> dark blue) */
+  --c-map-0: #e3ebf2;
+  --c-map-1: #b9cfe0;
+  --c-map-2: #8fb2cb;
+  --c-map-3: #5f8fb1;
+  --c-map-4: #35678e;
+  --c-map-5: #1c4666;
+
+  /* Type */
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num: "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+
+  /* Space */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* Shape */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --shadow-1: 0 1px 2px rgba(23, 43, 58, 0.06);
+  --shadow-2: 0 2px 8px rgba(23, 43, 58, 0.08);
+  --shadow-pop: 0 8px 24px rgba(23, 43, 58, 0.16);
+
+  --header-h: 58px;
+  --content-max: 1760px;
+}

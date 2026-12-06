@@ -1,44 +1,71 @@
-# RADS 前端（frontend）
+# RADS 前端（Phase 5.3 产品化版本）
 
-目标：功能完整、真实数据、结构清晰、低开发成本。**不追求最终视觉设计**。
+全国居民政策诉求研究平台前端：全国互动地图（首页）、城市季度简报、诉求检索、数据说明。
+全部页面使用真实 API（冻结契约 v1.1，48 路径），无虚构业务数据；不接入 AI 聊天。
 
 ## 技术栈
 
-Vue 3.5 + TypeScript 5.6 + Vite 5.4 + ECharts 5.5（版本锁定在 `package.json`），无组件库。
+- Vue 3.5 + TypeScript 5.6 + Vite 5.4
+- ECharts 5.5（按需注册：map/scatter/bar/line/custom）
+- 无 UI 组件库；统一 Design Tokens 自研样式（`src/styles/tokens.css` / `base.css`）
 
-## 启动
+## 运行与构建
 
 ```bash
-npm install
-npm run dev     # http://127.0.0.1:5173 ，/api 代理到后端 127.0.0.1:8081
-npm run build   # 类型检查 + 生产构建
+npm ci                 # 使用锁文件
+npm run dev            # http://127.0.0.1:5173（/api 代理 → 127.0.0.1:8082 隧道入口）
+npm run build          # vue-tsc 类型检查 + 生产构建（dist/）
+npm run preview        # http://127.0.0.1:4173（同源代理，验证生产产物）
 ```
 
-## 页面
+开发/预览代理目标为 **SSH 隧道**：`ssh -L 8082:127.0.0.1:8082 ubuntu@118.89.164.11 -N`。
+生产部署由 nginx 容器同源反代业务后端（见 `../SERVER_DEPLOYMENT_GUIDE`）。
 
-| 路由 | 内容 |
-|---|---|
-| `/` | 全国累计统计、身份量与统计可用量、主题与诉求性质分布、数据版本 |
-| `/cities` | 年份/季度/省份/区域/L1/L2/ctype 组合筛选，真实城市列表 |
-| `/report/:cityId/:quarter` | 五部分城市简报、A/B/C 参考统计、章节状态、导出 |
-| `/quality` | 数据版本、覆盖、能力清单、模型质量限制 |
+## 目录
 
-## 数据来源
+```
+src/
+  api/http.ts       统一 fetch 封装（Abort、错误归一、release 一致性守卫）
+  api/index.ts      冻结 API 的类型化端点
+  state/meta.ts     版本/字典/城市/季度元数据与格式化
+  charts/echarts.ts ECharts 按需注册与地图注册（省级/省内城市）
+  components/       MapWorkbench / FeatureDiff / BarList / ChangeCards / KpiStrip / AsyncBlock
+  views/            HomeMap / Cities / CityReport / SearchView / DataNotes / NotFound
+public/
+  map/              地图资产（china_provinces.json、china_cities.geojson、
+                    city_centroids.json、MAP_ASSET_PROVENANCE.json）
+  brand/logo.png    机构标识
+tools/              Playwright（复用系统 Chrome）截图与 F8 E2E 套件
+public/__viewport.html  多视口截图 harness（测试工具，保留）
+```
 
-全部数字来自 `/api/v1/**`。**前端不计算业务分母、排名、五城均值或重复排除数量。**
+## 设计要点
 
-## 地图状态
+- 地图：省份分位数分级色 + 逐区域显式着色 + 自绘图例；城市气泡按 √量级；省下钻复用同一城市级 GeoJSON 子集；
+  悬浮气泡按需拉取城市 TOP3 议题（带缓存）；未知地域不落到任何城市。
+- 报告：五段式（画像卡 / 十大问题 / 本市特色 / 典型声音 / 本季变化），第七部分为研究限制。
+  特色议题：绿柱 + 每议题自身参考均值的虚线竖标（custom series 绘制）；`PARTIAL_COHORT` 如实披露。
+  案例恒为聚合摘要（无引号、明示非原话），真实脱敏原声待展示授权。
+- 检索：POST `/api/v1/search/query`；hybrid=结构化+全文联合（非向量语义）；分页/取消/空态/超时/受限说明齐备。
+- 打印：A4；隐藏导航与操作按钮；图表不跨页；页脚保留版本与研究限制。
+- 版本一致性：所有响应 release_id 经统一守卫，切换时提示刷新；页脚持续展示版本与人工验证状态。
 
-**BLOCKED**：项目内没有来源合法、行政边界适当且与 `reporting_city_id` 兼容的
-行政区划 GeoJSON。按要求先提供真实城市列表与筛选，**不用静态截图冒充可运行地图**。
+## 地图资产与授权
 
-## 契约
+来源：Alibaba DataV GeoAtlas（`geo.datav.aliyun.com/areas_v3`），2026-12-06 抓取，
+逐文件 sha256 见 `public/map/MAP_ASSET_PROVENANCE.json`。
+289 个候选报告城市 100% 匹配 6 位行政区划编码（含 4 个直辖市）。
+**边界数据仅用于研究可视化**；正式对外发布前需负责人确认授权，并按要求使用自然资源部
+标准地图或标注审图号。替换 `public/map/` 同名文件即可迁移至其他合法来源，无需改代码。
 
-`../contracts/` 为哈希绑定的只读副本（权威来源在 `data-pipeline`）。
-`CONTRACT_SHA256.json` 与 `CONTRACT_VERSION.json` 必须与后端及数据端一致。
+## 质量与测试
 
-## 状态
+- `tools/e2e_suite.mjs`：F8 场景 A–E + 44 项检查（含 ≥30 条与真实 API 的数据对账）。
+- `tools/shots.mjs` / `tools/e2e_round1.mjs`：多视口与交互截图（1920/1440/1280/390）。
+- 依赖：`playwright-core`（devDependency，复用系统 Chrome，不下载浏览器）。
 
-- 构建：PASS
-- 浏览器联调：PASS（首页 → 筛选 → 城市报告 → 导出下载 → 质量页）
-- 视觉设计、动效、响应式、无障碍：留给前端负责人
+## 已知边界（前端已如实呈现）
+
+- 人工验证 PENDING_MANUAL_VALIDATION；审批状态 candidate_pending_approval。
+- 衡水 / 吕梁 / 萍乡 / 锦州 4 城缺地图季度聚合表（城市统计存在）；全时段值由城市统计补全，季度视图灰标提示。
+- 语义检索为 PILOT；未建设全国向量索引。

@@ -1,0 +1,182 @@
+{
+  "source": "Alibaba DataV GeoAtlas (geo.datav.aliyun.com/areas_v3)",
+  "retrieved_at_utc": "2026-12-06T09:12:58Z",
+  "license_note": "DataV GeoAtlas 边界数据，来源于高德开放平台行政区划；仅用于研究可视化。正式对外发布前需负责人确认授权，并按要求使用自然资源部标准地图或标注审图号。",
+  "province_file": {
+    "url": "https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json",
+    "sha256": "99adfeded5223848bbe37a0a12f8023e11ee12161c7800521c27db42fdeac275",
+    "bytes": 582522
+  },
+  "province_files": {
+    "110000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/110000_full.json",
+      "sha256": "7a333e5737d1e69a7e90400874ec908d5cb5c6a8d8efead24c0f137345054d95",
+      "bytes": 101117
+    },
+    "120000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/120000_full.json",
+      "sha256": "9626c700abca708da272e03879ad98db4f1385fad11b8877481b13a0c2ef86db",
+      "bytes": 70970
+    },
+    "130000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/130000_full.json",
+      "sha256": "c7e8f6d81bf815b309e081b17325f73134bfa6929332e1c135398e82216f70f7",
+      "bytes": 73454
+    },
+    "140000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/140000_full.json",
+      "sha256": "5da8144cc2d3a6ab6be40a63fd2ed099a33f1deae8e727214542e73f410ff607",
+      "bytes": 60906
+    },
+    "150000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/150000_full.json",
+      "sha256": "9a4a3b95d903b064c8e815b78d4f80f391b4bdafd3b52dabd854755457385660",
+      "bytes": 79281
+    },
+    "210000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/210000_full.json",
+      "sha256": "679ec739045413f4de0898a9d6a7957f6ffc551809f3f52c786a30d6242b02c5",
+      "bytes": 161469
+    },
+    "220000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/220000_full.json",
+      "sha256": "828be8771e676322a81f560611821230d66e1e1dca87308efd7865b27423e605",
+      "bytes": 147299
+    },
+    "230000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/230000_full.json",
+      "sha256": "f8d3bdbee4068811237efd23fe349a4c6e3bc99334079f9746f19e7df5ea4854",
+      "bytes": 146797
+    },
+    "310000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/310000_full.json",
+      "sha256": "f699513d5eb63d56350018d90db92345aeefc88c9e4f76197ea405178b6c31ae",
+      "bytes": 83280
+    },
+    "320000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/320000_full.json",
+      "sha256": "6af17f07a3c83bad7d4d552efdd7f59ba8f7574363d1a686f59bc1d0f91733e7",
+      "bytes": 97545
+    },
+    "330000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/330000_full.json",
+      "sha256": "f87241d47687264861aa619b8dc37ffeb61a2be5d6018a8c01ec0ce0acb5cb38",
+      "bytes": 120401
+    },
+    "340000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/340000_full.json",
+      "sha256": "7ca3290e0458f34086df4d61fa9804e2c624d55dfe5f8f6a841844b5dcd43207",
+      "bytes": 127323
+    },
+    "350000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/350000_full.json",
+      "sha256": "0c749acd0048a5042a5ee701ddd5a87c17ff91afb9b728d23b7253799135b58f",
+      "bytes": 114243
+    },
+    "360000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/360000_full.json",
+      "sha256": "ee9696faaca6e644fb0f1aebfc0bd800beb938dd2eb1737fcb8b244072405d9e",
+      "bytes": 121694
+    },
+    "370000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/370000_full.json",
+      "sha256": "04d600e257db17869aa7fabcfcd6a87a7236791a7f02dd891636f5f58da0133f",
+      "bytes": 167872
+    },
+    "410000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/410000_full.json",
+      "sha256": "34119256db754324763c8484122d71524818c9cec974207bd27a9aafe2d8ad63",
+      "bytes": 153774
+    },
+    "420000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/420000_full.json",
+      "sha256": "0acb559fcfe2ab2c5d2707c2477e60facdf4328ad89b8ab7d9126c5166675502",
+      "bytes": 155792
+    },
+    "430000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/430000_full.json",
+      "sha256": "091cb4e77e2bc73fb37c8a9b3b174db9b2008db5f544a7156f5a8ad34e77dd66",
+      "bytes": 175676
+    },
+    "440000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/440000_full.json",
+      "sha256": "209ad617a296b154c4fd0828180b2a9ab2b270044990ab34e72a344ce913c8c7",
+      "bytes": 192961
+    },
+    "450000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/450000_full.json",
+      "sha256": "5bdcaa8808d78065be4a496718b449c5b97d1ef27900bbfcd2407f69c5f6c041",
+      "bytes": 167980
+    },
+    "460000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/460000_full.json",
+      "sha256": "ae44b392cf32ff7f7df5466ca16fa7f1b70b9fb9c36f00f54d6f142d011c65e4",
+      "bytes": 34123
+    },
+    "500000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/500000_full.json",
+      "sha256": "ab7c6769ee2c8941054b71d82261eae5385e237354aea1887e00c416872c457d",
+      "bytes": 162145
+    },
+    "510000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/510000_full.json",
+      "sha256": "e8e3a3820d97ca3453c18c6335703f4e4f93df95ba394a1259eebab59e7072b1",
+      "bytes": 164814
+    },
+    "520000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/520000_full.json",
+      "sha256": "3336ddee76a8d33a5841f928c764ec4e4bb33988ec59d08efc75000251af1cf6",
+      "bytes": 130185
+    },
+    "530000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/530000_full.json",
+      "sha256": "c11c7adf7581fc53e965bf0fd2b3217213f118c59ebddf4cab929c51ee00aa6e",
+      "bytes": 122596
+    },
+    "540000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/540000_full.json",
+      "sha256": "ba95ab3f6b9183942c183d66d1258ac710dcdf9cb49c51f79915532379747c81",
+      "bytes": 134516
+    },
+    "610000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/610000_full.json",
+      "sha256": "969ca94cc865bf3a37c22e30d7c0125196fd22175f7c212953185f7c67921682",
+      "bytes": 71735
+    },
+    "620000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/620000_full.json",
+      "sha256": "5252d2ce49a7b6f721d5ca9404a2960b428fab09b6f62256fe62db0218d1123e",
+      "bytes": 105622
+    },
+    "630000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/630000_full.json",
+      "sha256": "42caf689c3c37630aa725bac2351153bac00fb626a01fbe5f141c3a279706936",
+      "bytes": 97941
+    },
+    "640000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/640000_full.json",
+      "sha256": "99e03114c3f7dff3fad5b87a88ddf2fb08687d117c62bf999236191ca29d78f9",
+      "bytes": 49533
+    },
+    "650000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/650000_full.json",
+      "sha256": "587b5069eddcad4b5a2f784380351f756f0ba955211721091b85a6528ae74745",
+      "bytes": 119226
+    },
+    "810000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/810000_full.json",
+      "sha256": "69ae74ef15e964508e6619763affbbff669295e23db0ab487350b7a060aa2bc9",
+      "bytes": 132725
+    },
+    "820000": {
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/820000_full.json",
+      "sha256": "54a6c69e0007640b25d45b44357037fb40bce2e0e36e7a9026ebcbdfa7cfb19a",
+      "bytes": 13423
+    }
+  },
+  "counts": {
+    "province_features": 34,
+    "city_features": 475,
+    "centroids": 363
+  }
+}
