@@ -1160,6 +1160,110 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/search/capabilities:
+    get:
+      summary: Search Capabilities
+      operationId: search_capabilities_api_v1_search_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Capabilities Api V1 Search Capabilities Get
+  /search/capabilities:
+    get:
+      summary: Search Capabilities
+      operationId: search_capabilities_search_capabilities_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Capabilities Search Capabilities Get
+  /api/v1/search/schema:
+    get:
+      summary: Search Schema
+      operationId: search_schema_api_v1_search_schema_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Schema Api V1 Search Schema Get
+  /search/schema:
+    get:
+      summary: Search Schema
+      operationId: search_schema_search_schema_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Schema Search Schema Get
+  /api/v1/search/coverage:
+    get:
+      summary: Search Coverage
+      operationId: search_coverage_api_v1_search_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Coverage Api V1 Search Coverage Get
+  /search/coverage:
+    get:
+      summary: Search Coverage
+      operationId: search_coverage_search_coverage_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Coverage Search Coverage Get
+  /api/v1/search/query:
+    post:
+      summary: Search Query
+      operationId: search_query_api_v1_search_query_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Query Api V1 Search Query Post
+  /search/query:
+    post:
+      summary: Search Query
+      operationId: search_query_search_query_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Search Query Search Query Post
   /api/v1/tasks/report-export:
     post:
       summary: Create Export Task
@@ -1256,6 +1360,11 @@ components:
         type:
           type: string
           title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
       type: object
       required:
       - loc

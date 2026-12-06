@@ -653,16 +653,52 @@ def assemble_fact_pack(
     if row is None:
         level = "NO_DATA"
         degradations = ["NO_DATA"]
+        overview_nodata = store.overview
         payload = {
             "binding": binding,
             "level": level,
+            "data_readiness": level,
+            "sections_status": {
+                "profile": "unavailable",
+                "top_issues": "unavailable",
+                "features": "unavailable",
+                "cases": "unavailable",
+                "changes": "unavailable",
+            },
+            "full_report_available": False,
+            "identity_accounting": {
+                "identity_count": int(overview_nodata.get("identity_rows") or 0),
+                "statistical_record_count": int(overview_nodata.get("current_identity_rows") or 0),
+                "confirmed_duplicate_count": int(overview_nodata.get("duplicate_ingestion_rows") or 0),
+                "topic_classified_count": int(overview_nodata.get("topic_ok_rows") or 0),
+                "ctype_classified_count": int(overview_nodata.get("ctype_ok_rows") or 0),
+                "duplicate_policy_version": "statistical-duplicate-policy-v1/1.0.0",
+            },
             "degradations": degradations,
             "city": meta,
+            "period": {
+                "quarter": quarter,
+                "label": quarter_label(quarter),
+                "bounds": dict(zip(("start", "end"), quarter_bounds(quarter))),
+                "observed_start": None,
+                "observed_end": None,
+                "coverage": {
+                    "complete": False,
+                    "observed_days": 0,
+                    "observed_days_ratio": 0.0,
+                    "observed_date_span": {"start": None, "end": None},
+                    "acquisition_coverage": "UNKNOWN",
+                    "quarter_completeness": "UNKNOWN",
+                    "note": "该城市季度没有有效记录",
+                },
+            },
+            "denominators": {"messages": 0, "topic_ok_rows": 0},
             "part1_profile": None,
             "part2_top_issues": None,
             "part3_features": None,
             "part4_cases": {"status": "CASE_UNAVAILABLE", "reason": "该城市季度无数据", "cases": []},
             "part5_changes": {"status": "NO_COMPARABLE_QUARTER", "reason": "该城市季度无数据", "items": []},
+            "limitations": ["该城市季度没有任何记录；不生成统计与结论。"],
         }
         payload["facts_hash"] = facts_hash(payload)
         payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash'][:12]}"

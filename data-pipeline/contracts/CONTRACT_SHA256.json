@@ -1,6 +1,7 @@
 {
-  "contract_sha256": "a054bb5732083cf67f6769255db59d2478a806cb29c370d4f7b48c71adba5723",
+  "contract_sha256": "eb1acfae69e32dc1123eaed7bb9bd0974a50dbd7fea7af6c2d669bc404292eb5",
   "algorithm": "sha256 over sorted(name+sha256)",
-  "file_count": 16,
-  "generated_at_utc": "2026-12-06T05:04:35Z"
+  "file_count": 17,
+  "contract_version": "1.1.0",
+  "generated_at_utc": "2026-12-06T07:00:11Z"
 }

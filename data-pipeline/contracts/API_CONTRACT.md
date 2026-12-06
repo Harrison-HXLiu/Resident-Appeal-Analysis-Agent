@@ -1,7 +1,7 @@
 # API 契约（API_CONTRACT）
 
 版本：`phase42-api-1.0.0` / 响应 schema `phase42-response-1.0.0`
-机器可读契约：`contracts/openapi.yaml`（由运行中的 FastAPI 应用导出，34 条路径）
+机器可读契约：`contracts/openapi.yaml`（由运行中的 FastAPI 应用导出，**48 条路径**；v1.1.0 仅为增量修订，见第 2.1 节）
 数据契约：`DATA_CONTRACT.md`　错误契约：`ERROR_CODE_CONTRACT.md`
 前端 schema：`FRONTEND_DATA_SCHEMA.json`　事实包 schema：`REPORT_FACT_PACK_SCHEMA.json`
 
@@ -39,6 +39,19 @@
 | GET | `/quality/classification` | 数据质量与模型质量限制 |
 | POST | `/api/v1/tasks/report-export` | 创建报告导出任务（写操作） |
 | GET | `/api/v1/tasks/{task_id}` | 查询任务；`download=true` 返回文件内容 |
+
+## 2.1 检索增量修订（contract 1.1.0）
+
+v1.1.0 只新增 4 个逻辑检索端点（每端点含 `/*` 与 `/api/v1/*` 两个路径别名，共 8 条路径）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/search/capabilities` | 检索能力与覆盖状态；仅真实可用能力为 true |
+| GET | `/search/schema` | 可检索字段与过滤字典 |
+| GET | `/search/coverage` | 索引覆盖：`search_documents`、`research_eligible_rows`(3,269,386)、`statistical_eligible_rows`(4,558,403)、`coverage_of_eligible`、`coverage_of_statistical` |
+| GET | `/search/query` | `mode=structured|fulltext|hybrid`，参数化过滤，分页，片段≤160字 |
+
+不删除、不改类型、不重定义任何 v1.0 字段。检索后端为 PostgreSQL 全文索引（jieba 预分词 + `to_tsvector('simple', tokens)` + GIN），语义检索保持 PILOT 状态。
 
 ## 3. 响应绑定
 

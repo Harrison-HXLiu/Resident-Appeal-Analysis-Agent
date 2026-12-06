@@ -20,7 +20,7 @@ MAX_LIMIT = 50
 DEFAULT_LIMIT = 10
 STATEMENT_TIMEOUT_MS = 15000
 
-IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
+IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-一-鿿]{1,64}$")
 
 SEARCH_SCHEMA = {
     "fields": [
@@ -88,15 +88,27 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 cur.execute("SELECT count(*) FROM rads_search.search_document WHERE tsv IS NOT NULL")
                 with_tsv = cur.fetchone()[0]
                 cur.execute(
-                    "SELECT count(*) FROM rads_research.research_identity WHERE statistics_eligible"
+                    "SELECT count(*) FROM rads_research.research_identity"
+                    " WHERE statistics_eligible AND privacy_review_status='ok'"
+                    " AND data_quality_status='ok' AND v3_status='ok'"
                 )
                 eligible = cur.fetchone()[0]
+                cur.execute(
+                    "SELECT count(*) FROM rads_research.research_identity WHERE statistics_eligible"
+                )
+                statistical = cur.fetchone()[0]
             return {
                 "status": "READY",
                 "search_documents": int(docs),
                 "documents_with_tsv": int(with_tsv),
                 "research_eligible_rows": int(eligible),
+                "statistical_eligible_rows": int(statistical),
                 "coverage_of_eligible": round(docs / eligible, 6) if eligible else None,
+                "coverage_of_statistical": round(docs / statistical, 6) if statistical else None,
+                "coverage_definitions": {
+                    "coverage_of_eligible": "indexed / search-eligible corpus (statistics_eligible AND privacy ok AND quality ok AND topic ok)",
+                    "coverage_of_statistical": "indexed / all statistics-eligible identities",
+                },
                 "tokenizer": "jieba pre-segmentation + to_tsvector('simple')",
                 "semantic": "SEMANTIC_SEARCH_PILOT",
             }
