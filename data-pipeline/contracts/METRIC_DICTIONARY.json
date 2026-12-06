@@ -1,0 +1,94 @@
+{
+  "statistics_version": "STATISTICS_POLICY_V5.0.0",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "principle": "每个指标必须显式绑定分母；禁止统一使用 status=ok 作为所有研究指标的分母。",
+  "denominators": [
+    {
+      "key": "current_identity_rows",
+      "value": 4558403,
+      "definition": "V3 事实表中的当前身份记录数（一条身份一条记录）"
+    },
+    {
+      "key": "classification_input_rows",
+      "value": 4558287,
+      "definition": "进入全国分类输入的身份数；与当前身份量的差额为无分类输入身份"
+    },
+    {
+      "key": "topic_ok_rows",
+      "value": 4557502,
+      "definition": "V3 主题分类状态为 ok 的记录数；主题占比的分母"
+    },
+    {
+      "key": "ctype_ok_rows",
+      "value": 4557502,
+      "definition": "V3 诉求性质分类状态为 ok 的记录数；诉求性质占比的分母"
+    },
+    {
+      "key": "valid_post_date_rows",
+      "value": 4530772,
+      "definition": "发帖日期有效（非缺失、非早于下限、非晚于截止）"
+    },
+    {
+      "key": "valid_reply_date_rows",
+      "value": 4347389,
+      "definition": "回复日期有效（非缺失、非 1900 占位、非晚于截止）"
+    },
+    {
+      "key": "valid_reply_interval_rows",
+      "value": 4314951,
+      "definition": "公开回复日期间隔有效：来件与回复日期均有效且间隔在政策范围内（含零天）"
+    },
+    {
+      "key": "positive_reply_interval_rows",
+      "value": 3605811,
+      "definition": "正间隔专项统计的分母（不含零天）"
+    },
+    {
+      "key": "reportable_geography_rows",
+      "value": 4333470,
+      "definition": "geo_status=reportable；城市与地图统计的分母"
+    },
+    {
+      "key": "unknown_geography_rows",
+      "value": 224682,
+      "definition": "无官方行政码的记录，单列，不并入任何城市"
+    },
+    {
+      "key": "unverified_geography_rows",
+      "value": 0,
+      "definition": "省份与行政码前缀冲突的未确认归属记录，隔离处理"
+    }
+  ],
+  "metrics": [
+    {
+      "name": "公开回复日期间隔",
+      "unit": "日历天",
+      "definition": "来件日期与回复日期之间的日历天数差",
+      "not": "不等于行政办结耗时，也不表示立即回复",
+      "zero_day_policy": "同日回复计为 0 个日期间隔，默认纳入统计",
+      "excluded": [
+        "负间隔",
+        "1900 占位回复日期",
+        "未来日期",
+        "超过 10 年的间隔",
+        "缺失日期"
+      ]
+    },
+    {
+      "name": "主题占比",
+      "unit": "比例",
+      "definition": "某二级议题条数 / 该范围主题分类 ok 条数"
+    },
+    {
+      "name": "诉求性质占比",
+      "unit": "比例",
+      "definition": "某预测类别条数 / 该范围 ctype ok 条数",
+      "caveat": "高置信子集仅作辅助展示，不代表全部诉求结构"
+    },
+    {
+      "name": "主题分类覆盖",
+      "unit": "比例",
+      "definition": "主题 ok 条数 / 该范围当前身份条数"
+    }
+  ]
+}

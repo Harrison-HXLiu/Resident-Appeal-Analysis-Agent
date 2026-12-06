@@ -75,7 +75,18 @@ class Phase42Config:
         return str(self.raw["policy"]["date_cutoff"])
 
     def input_path(self, key: str) -> Path:
-        return self.paths.input(self.raw["inputs"][key])
+        primary = self.paths.input(self.raw["inputs"][key])
+        if primary.exists():
+            return primary
+        # Cloud packages ship dictionaries/configs inside the release; fall back to
+        # those so the service can run without the production data tree.
+        for candidate in (
+            self.paths.release_root / "dictionaries" / primary.name,
+            self.paths.release_root / "configs" / primary.name,
+        ):
+            if candidate.exists():
+                return candidate
+        return primary
 
     def output_path(self, key: str) -> Path:
         return self.paths.output(self.raw["outputs"][key])

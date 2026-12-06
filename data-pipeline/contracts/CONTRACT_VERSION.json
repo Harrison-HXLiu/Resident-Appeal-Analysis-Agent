@@ -1,0 +1,77 @@
+{
+  "contract_version": "1.0.0",
+  "contract_label": "RADS API v1.0 — FROZEN",
+  "api_version": "phase42-api-1.0.0",
+  "schema_version": "phase42-response-1.0.0",
+  "frozen_at_utc": "2026-12-06T05:04:35Z",
+  "release_id": "rads-product-5.0.0-candidate",
+  "authority": "data-pipeline",
+  "openapi_paths": 40,
+  "duplicate_policy_version": "statistical-duplicate-policy-v1/1.0.0",
+  "files": {
+    "openapi.yaml": {
+      "bytes": 35254,
+      "sha256": "619396d372e3fdc4120389316b4e090bf6aea4886b57e8692bba021054b1a921"
+    },
+    "API_CONTRACT.md": {
+      "bytes": 5215,
+      "sha256": "2353ecf697116715b840aa562575d2078874974785ed36db1089cd560737a306"
+    },
+    "DATA_CONTRACT.md": {
+      "bytes": 4418,
+      "sha256": "1447d7af18842c0db7ee8b160bd28575e269418791f29b60c23a6c6bd59bb37a"
+    },
+    "ERROR_CODE_CONTRACT.md": {
+      "bytes": 3179,
+      "sha256": "b866c40d005848e8c736ffed13d23780a2575c7a1635bd02c967cf7590096713"
+    },
+    "METRIC_DICTIONARY.json": {
+      "bytes": 3204,
+      "sha256": "45d855b5f607451e0863dab7e3b045922e1f73be023d9514ff4368ca827d591e"
+    },
+    "REPORT_FACT_PACK_SCHEMA.json": {
+      "bytes": 79659,
+      "sha256": "2da6033ccffff31c79c5daa8f50aaaec27e5558156a275aa4405883184291a51"
+    },
+    "FRONTEND_DATA_SCHEMA.json": {
+      "bytes": 9096,
+      "sha256": "d116aa2abb1c8c062e7dff44d8f0535a947d62b9a30cf15f7e263474218c160e"
+    },
+    "STATISTICS_POLICY_V3.md": {
+      "bytes": 8609,
+      "sha256": "d7f03f0fd91301cefe758392784b8f2c280c37e15b7a910a812efa8d749da5bd"
+    },
+    "REPORT_SEMANTIC_QUALITY_POLICY.md": {
+      "bytes": 8468,
+      "sha256": "04899f3ebb3b667c37052ddcbd1f8d4914323de1dc9e0c04e86254eca670e8b9"
+    },
+    "API_FREEZE_POLICY.md": {
+      "bytes": 1908,
+      "sha256": "8105b9bc93e9b70952dfcad52c8549a9b08233221edd77fdd9160521a8a62b57"
+    },
+    "STATISTICAL_DUPLICATE_POLICY_V1.0.md": {
+      "bytes": 9949,
+      "sha256": "9f2ed4364527e475dbbedd9faa9ef016caead9baf971e5217d8f82c35101356e"
+    },
+    "GEOGRAPHY_OVERRIDE_POLICY.md": {
+      "bytes": 7634,
+      "sha256": "ccee0a03f8798abb226652f07e2214878bbaf8d8136fe1f799e898b941553582"
+    },
+    "DATABASE_ARCHITECTURE_DECISION_V2.md": {
+      "bytes": 3108,
+      "sha256": "a3819ae2ea54231c3afaa1e7ba914026190f131d10c82853ef6884558774c74c"
+    },
+    "PRODUCT_RELEASE_BASELINE.json": {
+      "bytes": 5478,
+      "sha256": "f2051fc748530abee00016e827cca55bb8eec876bea49ae351cc3ea8a4c3a3bc"
+    },
+    "reference_cohort_policy.yaml": {
+      "bytes": 5844,
+      "sha256": "bb386b90b006dd98c55e3f9373a20aa6bf9f2c1b6b10f0b953eed7b993bf3747"
+    },
+    "geography_overrides_v1.yaml": {
+      "bytes": 19215,
+      "sha256": "ef8a99a305966d54ab6cead2e1162530e5e35daaf5a03566c0f30abd31f50995"
+    }
+  }
+}

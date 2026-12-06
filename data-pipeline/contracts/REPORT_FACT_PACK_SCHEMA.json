@@ -1,0 +1,2180 @@
+{
+  "gate": "B7",
+  "generated_at_utc": "2026-12-06T05:03:52Z",
+  "schema_version": "phase42-report-fact-pack-1.0.0",
+  "derived_from": "real fact pack for 330100 2025-Q4",
+  "report_id": "330100-2025-Q4-rads-product-5.0.0-candidate-94b78c9c8014",
+  "facts_hash": "94b78c9c80149d273a5c978806e91eb6f4f988a07a03abf0de2567db5a49ed70",
+  "structure": {
+    "type": "object",
+    "fields": {
+      "binding": {
+        "type": "object",
+        "fields": {
+          "city_id": {
+            "type": "string",
+            "example": "330100"
+          },
+          "quarter": {
+            "type": "string",
+            "example": "2025-Q4"
+          },
+          "release_id": {
+            "type": "string",
+            "example": "rads-product-5.0.0-candidate"
+          },
+          "statistics_version": {
+            "type": "string",
+            "example": "STATISTICS_POLICY_V5.0.0"
+          },
+          "taxonomy_version": {
+            "type": "string",
+            "example": "phase41-taxonomy-1.1.0"
+          },
+          "template_version": {
+            "type": "string",
+            "example": "city-brief-v5.0.0"
+          }
+        }
+      },
+      "level": {
+        "type": "string",
+        "example": "COMPLETE"
+      },
+      "data_readiness": {
+        "type": "string",
+        "example": "COMPLETE"
+      },
+      "sections_status": {
+        "type": "object",
+        "fields": {
+          "profile": {
+            "type": "string",
+            "example": "available"
+          },
+          "top_issues": {
+            "type": "string",
+            "example": "available"
+          },
+          "features": {
+            "type": "string",
+            "example": "degraded"
+          },
+          "cases": {
+            "type": "string",
+            "example": "degraded"
+          },
+          "changes": {
+            "type": "string",
+            "example": "available"
+          }
+        }
+      },
+      "full_report_available": {
+        "type": "boolean",
+        "example": false
+      },
+      "identity_accounting": {
+        "type": "object",
+        "fields": {
+          "identity_count": {
+            "type": "integer",
+            "example": 4582548
+          },
+          "statistical_record_count": {
+            "type": "integer",
+            "example": 4558403
+          },
+          "confirmed_duplicate_count": {
+            "type": "integer",
+            "example": 24145
+          },
+          "topic_classified_count": {
+            "type": "integer",
+            "example": 4557502
+          },
+          "ctype_classified_count": {
+            "type": "integer",
+            "example": 4557502
+          },
+          "duplicate_policy_version": {
+            "type": "string",
+            "example": "statistical-duplicate-policy-v1/1.0.0"
+          },
+          "note": {
+            "type": "string",
+            "example": "身份量与统计量是两个不同指标，不能互相覆盖。"
+          }
+        }
+      },
+      "degradations": {
+        "type": "array",
+        "item": {
+          "type": "string",
+          "example": "CASE_AGGREGATE_ONLY"
+        }
+      },
+      "generated_at_utc": {
+        "type": "string",
+        "example": "2026-12-06T05:03:52Z"
+      },
+      "city": {
+        "type": "object",
+        "fields": {
+          "city_id": {
+            "type": "string",
+            "example": "330100"
+          },
+          "city_name": {
+            "type": "string",
+            "example": "杭州市"
+          },
+          "province": {
+            "type": "string",
+            "example": "浙江省"
+          },
+          "region": {
+            "type": "string",
+            "example": "华东"
+          },
+          "macro_region": {
+            "type": "string",
+            "example": "东部"
+          }
+        }
+      },
+      "period": {
+        "type": "object",
+        "fields": {
+          "quarter": {
+            "type": "string",
+            "example": "2025-Q4"
+          },
+          "label": {
+            "type": "string",
+            "example": "2025年第四季度"
+          },
+          "bounds": {
+            "type": "object",
+            "fields": {
+              "start": {
+                "type": "string",
+                "example": "2025-10-01"
+              },
+              "end": {
+                "type": "string",
+                "example": "2025-12-31"
+              }
+            }
+          },
+          "observed_start": {
+            "type": "string",
+            "example": "2025-10-01"
+          },
+          "observed_end": {
+            "type": "string",
+            "example": "2025-12-31"
+          },
+          "coverage": {
+            "type": "object",
+            "fields": {
+              "quarter_start": {
+                "type": "string",
+                "example": "2025-10-01"
+              },
+              "quarter_end": {
+                "type": "string",
+                "example": "2025-12-31"
+              },
+              "observed_start": {
+                "type": "string",
+                "example": "2025-10-01"
+              },
+              "observed_end": {
+                "type": "string",
+                "example": "2025-12-31"
+              },
+              "complete": {
+                "type": "boolean",
+                "example": true
+              },
+              "observed_days": {
+                "type": "integer",
+                "example": 84
+              },
+              "observed_days_ratio": {
+                "type": "number",
+                "example": 0.913
+              },
+              "observed_date_span": {
+                "type": "object",
+                "fields": {
+                  "start": {
+                    "type": "string",
+                    "example": "2025-10-01"
+                  },
+                  "end": {
+                    "type": "string",
+                    "example": "2025-12-31"
+                  }
+                }
+              },
+              "acquisition_coverage": {
+                "type": "string",
+                "example": "UNKNOWN"
+              },
+              "quarter_completeness": {
+                "type": "string",
+                "example": "UNKNOWN"
+              },
+              "note": {
+                "type": "string",
+                "example": "样本最后一条留言日期到达季度末，也不能证明此前每一天均有完整采集；采集覆盖率与季度完整度均无证据，保持 UNKNOWN。"
+              }
+            }
+          }
+        }
+      },
+      "denominators": {
+        "type": "object",
+        "fields": {
+          "messages": {
+            "type": "integer",
+            "example": 22005
+          },
+          "messages_definition": {
+            "type": "string",
+            "example": "该城市该季度的当前身份记录数"
+          },
+          "topic_ok_rows": {
+            "type": "integer",
+            "example": 22002
+          },
+          "topic_ok_definition": {
+            "type": "string",
+            "example": "V3 主题分类状态为 ok 的记录数"
+          },
+          "ctype_ok_rows": {
+            "type": "integer",
+            "example": 22002
+          },
+          "valid_post_date_rows": {
+            "type": "integer",
+            "example": 22005
+          },
+          "reply_date_present_rows": {
+            "type": "integer",
+            "example": 22005
+          },
+          "reply_date_effective_rows": {
+            "type": "integer",
+            "example": 22005
+          },
+          "valid_reply_interval_rows": {
+            "type": "integer",
+            "example": 22005
+          },
+          "privacy_flagged_rows": {
+            "type": "integer",
+            "example": 7574
+          },
+          "data_quality_ok_rows": {
+            "type": "integer",
+            "example": 22002
+          },
+          "low_confidence_rows": {
+            "type": "integer",
+            "example": 1043
+          },
+          "conf_ge_0_6_rows": {
+            "type": "integer",
+            "example": 19953
+          },
+          "conf_ge_0_8_rows": {
+            "type": "integer",
+            "example": 17708
+          },
+          "conf_ge_0_9_rows": {
+            "type": "integer",
+            "example": 15564
+          }
+        }
+      },
+      "part1_profile": {
+        "type": "object",
+        "fields": {
+          "header": {
+            "type": "object",
+            "fields": {
+              "city": {
+                "type": "string",
+                "example": "杭州市"
+              },
+              "province": {
+                "type": "string",
+                "example": "浙江省"
+              },
+              "region": {
+                "type": "string",
+                "example": "华东"
+              }
+            }
+          },
+          "cards": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "key": {
+                  "type": "string",
+                  "example": "total_messages"
+                },
+                "label": {
+                  "type": "string",
+                  "example": "诉求总量"
+                },
+                "value": {
+                  "type": "integer",
+                  "example": 22005
+                },
+                "unit": {
+                  "type": "string",
+                  "example": "条"
+                },
+                "definition": {
+                  "type": "string",
+                  "example": "该城市该季度的当前身份记录数"
+                }
+              }
+            }
+          },
+          "department": {
+            "type": "object",
+            "fields": {
+              "status": {
+                "type": "string",
+                "example": "AVAILABLE"
+              },
+              "name": {
+                "type": "string",
+                "example": "杭州市余杭区市场监督管理局"
+              },
+              "category": {
+                "type": "string",
+                "example": "functional_department"
+              },
+              "category_label": {
+                "type": "string",
+                "example": "职能部门"
+              },
+              "messages": {
+                "type": "integer",
+                "example": 1284
+              },
+              "share": {
+                "type": "number",
+                "example": 0.05835
+              },
+              "denominator": {
+                "type": "integer",
+                "example": 22005
+              },
+              "denominator_definition": {
+                "type": "string",
+                "example": "该城市季度内带回复部门的记录数"
+              },
+              "selection_policy": {
+                "type": "string",
+                "example": "functional_first"
+              },
+              "selection_note": {
+                "type": "string",
+                "example": "数据仅记录回复部门，因此卡片名称为“主要回复部门”，不代表实际承办部门。优先选择职能部门；若无职能部门记录则按 企事业单位 → 其他 → 属地单位 → 受理渠道 依次回退。"
+              },
+              "top_overall": {
+                "type": "array",
+                "item": {
+                  "type": "object",
+                  "fields": {
+                    "name": {
+                      "type": "string",
+                      "example": "杭州市余杭区市场监督管理局"
+                    },
+                    "messages": {
+                      "type": "integer",
+                      "example": 1284
+                    },
+                    "share": {
+                      "type": "number",
+                      "example": 0.05835
+                    },
+                    "category": {
+                      "type": "string",
+                      "example": "functional_department"
+                    },
+                    "category_label": {
+                      "type": "string",
+                      "example": "职能部门"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "example": "functional_department:局"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "part2_top_issues": {
+        "type": "object",
+        "fields": {
+          "status": {
+            "type": "string",
+            "example": "AVAILABLE"
+          },
+          "warning": {
+            "type": "null",
+            "example": null
+          },
+          "denominator": {
+            "type": "integer",
+            "example": 22002
+          },
+          "denominator_definition": {
+            "type": "string",
+            "example": "该城市季度内 V3 主题分类状态为 ok 的记录数"
+          },
+          "items": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "l2_id": {
+                  "type": "string",
+                  "example": "c12s01"
+                },
+                "l2_name": {
+                  "type": "string",
+                  "example": "消费投诉"
+                },
+                "l1_id": {
+                  "type": "string",
+                  "example": "c12"
+                },
+                "l1_name": {
+                  "type": "string",
+                  "example": "市场监管与消费维权"
+                },
+                "messages": {
+                  "type": "integer",
+                  "example": 2892
+                },
+                "share": {
+                  "type": "number",
+                  "example": 0.131443
+                },
+                "share_pct": {
+                  "type": "number",
+                  "example": 13.14
+                },
+                "denominator": {
+                  "type": "integer",
+                  "example": 22002
+                },
+                "denominator_definition": {
+                  "type": "string",
+                  "example": "该城市季度内 V3 主题分类状态为 ok 的记录数"
+                },
+                "mean_l2_confidence": {
+                  "type": "number",
+                  "example": 0.8725
+                },
+                "low_confidence_rows": {
+                  "type": "integer",
+                  "example": 72
+                },
+                "national_support": {
+                  "type": "integer",
+                  "example": 121167
+                },
+                "low_support": {
+                  "type": "boolean",
+                  "example": false
+                }
+              }
+            }
+          },
+          "available_issue_count": {
+            "type": "integer",
+            "example": 130
+          },
+          "summary_sentence": {
+            "type": "string",
+            "example": "本期诉求最集中于消费投诉（13.14%）、行政不作为/执法争议（5.58%）、其他明确事项（4.0%），前三项合计占已成功分类诉求的22.72%。"
+          },
+          "topic_coverage": {
+            "type": "number",
+            "example": 0.999864
+          },
+          "low_confidence_share": {
+            "type": "number",
+            "example": 0.047405
+          },
+          "data_quality": {
+            "type": "object",
+            "fields": {
+              "privacy_flagged_rows": {
+                "type": "integer",
+                "example": 7574
+              },
+              "data_quality_ok_rows": {
+                "type": "integer",
+                "example": 22002
+              },
+              "messages": {
+                "type": "integer",
+                "example": 22005
+              }
+            }
+          }
+        }
+      },
+      "part3_features": {
+        "type": "object",
+        "fields": {
+          "status": {
+            "type": "string",
+            "example": "AVAILABLE"
+          },
+          "policy": {
+            "type": "object",
+            "fields": {
+              "policy_id": {
+                "type": "string",
+                "example": "reference-cohort-v1"
+              },
+              "version": {
+                "type": "string",
+                "example": "1.0.0"
+              },
+              "approval_status": {
+                "type": "string",
+                "example": "NOT_APPROVED_BY_CLIENT"
+              },
+              "approved_by_client": {
+                "type": "boolean",
+                "example": false
+              },
+              "weighting": {
+                "type": "string",
+                "example": "equal_city_weight"
+              },
+              "quarter_alignment": {
+                "type": "string",
+                "example": "same_quarter"
+              },
+              "observation_window_policy": {
+                "type": "string",
+                "example": "require_minimum_observed_days_ratio"
+              },
+              "minimum_sample_size": {
+                "type": "integer",
+                "example": 30
+              },
+              "minimum_topic_coverage": {
+                "type": "number",
+                "example": 0.5
+              },
+              "minimum_issue_support": {
+                "type": "integer",
+                "example": 10
+              },
+              "minimum_observed_days_ratio": {
+                "type": "number",
+                "example": 0.6
+              },
+              "mixing_prohibited": {
+                "type": "boolean",
+                "example": true
+              }
+            }
+          },
+          "primary_statistic_id": {
+            "type": "string",
+            "example": "A_fixed_five_equal_weight"
+          },
+          "reference_cohorts": {
+            "type": "object",
+            "fields": {
+              "A_fixed_five_equal_weight": {
+                "type": "object",
+                "fields": {
+                  "label": {
+                    "type": "string",
+                    "example": "固定五城等权均值"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "CLIENT_TEMPLATE_CANDIDATE"
+                  },
+                  "include_target_city": {
+                    "type": "boolean",
+                    "example": true
+                  },
+                  "cohort": {
+                    "type": "string",
+                    "example": "reference_city_ids"
+                  },
+                  "planned_city_count": {
+                    "type": "integer",
+                    "example": 5
+                  },
+                  "planned_city_ids": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "example": "320500"
+                    }
+                  },
+                  "actual_city_count": {
+                    "type": "integer",
+                    "example": 4
+                  },
+                  "reference_quality_status": {
+                    "type": "string",
+                    "example": "PARTIAL_COHORT"
+                  },
+                  "effective_weighting": {
+                    "type": "string",
+                    "example": "equal_weight_each_0.25"
+                  },
+                  "is_full_cohort": {
+                    "type": "boolean",
+                    "example": false
+                  },
+                  "reference_city_count": {
+                    "type": "integer",
+                    "example": 4
+                  },
+                  "reference_city_ids": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "example": "320500"
+                    }
+                  },
+                  "used": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "city_id": {
+                          "type": "string",
+                          "example": "320500"
+                        },
+                        "city_name": {
+                          "type": "string",
+                          "example": "苏州市"
+                        },
+                        "topic_ok_rows": {
+                          "type": "integer",
+                          "example": 676
+                        },
+                        "messages": {
+                          "type": "integer",
+                          "example": 676
+                        },
+                        "observed_days": {
+                          "type": "integer",
+                          "example": 91
+                        },
+                        "quarter_days": {
+                          "type": "integer",
+                          "example": 92
+                        },
+                        "observed_days_ratio": {
+                          "type": "number",
+                          "example": 0.9891
+                        },
+                        "observed_date_span": {
+                          "type": "object",
+                          "fields": {
+                            "start": {
+                              "type": "string",
+                              "example": "2025-10-01"
+                            },
+                            "end": {
+                              "type": "string",
+                              "example": "2025-12-31"
+                            }
+                          }
+                        },
+                        "acquisition_coverage": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "quarter_completeness": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "note": {
+                          "type": "string",
+                          "example": "observed_days_ratio 只是样本中出现留言的天数比例，不等于真实采集覆盖率；observed_date_span 不能证明中间日期采集完整。"
+                        }
+                      }
+                    }
+                  },
+                  "excluded_count": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "excluded_reason_counts": {
+                    "type": "object",
+                    "fields": {
+                      "该季度无数据": {
+                        "type": "integer",
+                        "example": 1
+                      }
+                    }
+                  },
+                  "excluded_sample": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "excluded": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "city_id": {
+                          "type": "string",
+                          "example": "460200"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "example": "该季度无数据"
+                        }
+                      }
+                    }
+                  },
+                  "comparability_status": {
+                    "type": "string",
+                    "example": "comparable"
+                  }
+                }
+              },
+              "B_fixed_five_leave_one_out": {
+                "type": "object",
+                "fields": {
+                  "label": {
+                    "type": "string",
+                    "example": "固定五城留一法均值"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "SENSITIVITY"
+                  },
+                  "include_target_city": {
+                    "type": "boolean",
+                    "example": false
+                  },
+                  "cohort": {
+                    "type": "string",
+                    "example": "reference_city_ids"
+                  },
+                  "planned_city_count": {
+                    "type": "integer",
+                    "example": 5
+                  },
+                  "planned_city_ids": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "example": "320500"
+                    }
+                  },
+                  "actual_city_count": {
+                    "type": "integer",
+                    "example": 4
+                  },
+                  "reference_quality_status": {
+                    "type": "string",
+                    "example": "PARTIAL_COHORT"
+                  },
+                  "effective_weighting": {
+                    "type": "string",
+                    "example": "equal_weight_each_0.25"
+                  },
+                  "is_full_cohort": {
+                    "type": "boolean",
+                    "example": false
+                  },
+                  "reference_city_count": {
+                    "type": "integer",
+                    "example": 4
+                  },
+                  "reference_city_ids": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "example": "320500"
+                    }
+                  },
+                  "used": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "city_id": {
+                          "type": "string",
+                          "example": "320500"
+                        },
+                        "city_name": {
+                          "type": "string",
+                          "example": "苏州市"
+                        },
+                        "topic_ok_rows": {
+                          "type": "integer",
+                          "example": 676
+                        },
+                        "messages": {
+                          "type": "integer",
+                          "example": 676
+                        },
+                        "observed_days": {
+                          "type": "integer",
+                          "example": 91
+                        },
+                        "quarter_days": {
+                          "type": "integer",
+                          "example": 92
+                        },
+                        "observed_days_ratio": {
+                          "type": "number",
+                          "example": 0.9891
+                        },
+                        "observed_date_span": {
+                          "type": "object",
+                          "fields": {
+                            "start": {
+                              "type": "string",
+                              "example": "2025-10-01"
+                            },
+                            "end": {
+                              "type": "string",
+                              "example": "2025-12-31"
+                            }
+                          }
+                        },
+                        "acquisition_coverage": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "quarter_completeness": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "note": {
+                          "type": "string",
+                          "example": "observed_days_ratio 只是样本中出现留言的天数比例，不等于真实采集覆盖率；observed_date_span 不能证明中间日期采集完整。"
+                        }
+                      }
+                    }
+                  },
+                  "excluded_count": {
+                    "type": "integer",
+                    "example": 1
+                  },
+                  "excluded_reason_counts": {
+                    "type": "object",
+                    "fields": {
+                      "该季度无数据": {
+                        "type": "integer",
+                        "example": 1
+                      }
+                    }
+                  },
+                  "excluded_sample": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "excluded": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "city_id": {
+                          "type": "string",
+                          "example": "460200"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "example": "该季度无数据"
+                        }
+                      }
+                    }
+                  },
+                  "comparability_status": {
+                    "type": "string",
+                    "example": "comparable"
+                  }
+                }
+              },
+              "C_comparable_cities_equal_weight": {
+                "type": "object",
+                "fields": {
+                  "label": {
+                    "type": "string",
+                    "example": "同期可比城市等权均值"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "FUTURE_NATIONAL_EXPANSION"
+                  },
+                  "include_target_city": {
+                    "type": "boolean",
+                    "example": true
+                  },
+                  "cohort": {
+                    "type": "string",
+                    "example": "all_comparable_cities"
+                  },
+                  "planned_city_count": {
+                    "type": "integer",
+                    "example": 51
+                  },
+                  "planned_city_ids": {
+                    "type": "null",
+                    "example": null
+                  },
+                  "actual_city_count": {
+                    "type": "integer",
+                    "example": 51
+                  },
+                  "reference_quality_status": {
+                    "type": "string",
+                    "example": "FULL_COHORT"
+                  },
+                  "effective_weighting": {
+                    "type": "string",
+                    "example": "equal_weight_each_0.019608"
+                  },
+                  "is_full_cohort": {
+                    "type": "boolean",
+                    "example": true
+                  },
+                  "reference_city_count": {
+                    "type": "integer",
+                    "example": 51
+                  },
+                  "reference_city_ids": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "example": "120000"
+                    }
+                  },
+                  "used": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "city_id": {
+                          "type": "string",
+                          "example": "120000"
+                        },
+                        "city_name": {
+                          "type": "string",
+                          "example": "天津市"
+                        },
+                        "topic_ok_rows": {
+                          "type": "integer",
+                          "example": 197
+                        },
+                        "messages": {
+                          "type": "integer",
+                          "example": 197
+                        },
+                        "observed_days": {
+                          "type": "integer",
+                          "example": 57
+                        },
+                        "quarter_days": {
+                          "type": "integer",
+                          "example": 92
+                        },
+                        "observed_days_ratio": {
+                          "type": "number",
+                          "example": 0.6196
+                        },
+                        "observed_date_span": {
+                          "type": "object",
+                          "fields": {
+                            "start": {
+                              "type": "string",
+                              "example": "2025-10-20"
+                            },
+                            "end": {
+                              "type": "string",
+                              "example": "2025-12-31"
+                            }
+                          }
+                        },
+                        "acquisition_coverage": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "quarter_completeness": {
+                          "type": "string",
+                          "example": "UNKNOWN"
+                        },
+                        "note": {
+                          "type": "string",
+                          "example": "observed_days_ratio 只是样本中出现留言的天数比例，不等于真实采集覆盖率；observed_date_span 不能证明中间日期采集完整。"
+                        }
+                      }
+                    }
+                  },
+                  "excluded_count": {
+                    "type": "integer",
+                    "example": 220
+                  },
+                  "excluded_reason_counts": {
+                    "type": "object",
+                    "fields": {
+                      "主题成功分类量": {
+                        "type": "integer",
+                        "example": 166
+                      },
+                      "观测天数比例": {
+                        "type": "integer",
+                        "example": 54
+                      }
+                    }
+                  },
+                  "excluded_sample": {
+                    "type": "array",
+                    "item": {
+                      "type": "object",
+                      "fields": {
+                        "excluded": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "city_id": {
+                          "type": "string",
+                          "example": "110000"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "example": "主题成功分类量 26 低于下限 30"
+                        }
+                      }
+                    }
+                  },
+                  "comparability_status": {
+                    "type": "string",
+                    "example": "comparable"
+                  }
+                }
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "l2_id": {
+                  "type": "string",
+                  "example": "c12s01"
+                },
+                "l2_name": {
+                  "type": "string",
+                  "example": "消费投诉"
+                },
+                "l1_id": {
+                  "type": "string",
+                  "example": "c12"
+                },
+                "l1_name": {
+                  "type": "string",
+                  "example": "市场监管与消费维权"
+                },
+                "messages": {
+                  "type": "integer",
+                  "example": 2892
+                },
+                "city_share": {
+                  "type": "number",
+                  "example": 0.131443
+                },
+                "statistics": {
+                  "type": "object",
+                  "fields": {
+                    "A_fixed_five_equal_weight": {
+                      "type": "object",
+                      "fields": {
+                        "policy_id": {
+                          "type": "string",
+                          "example": "reference-cohort-v1"
+                        },
+                        "reference_label": {
+                          "type": "string",
+                          "example": "固定五城等权均值"
+                        },
+                        "reference_city_count": {
+                          "type": "integer",
+                          "example": 3
+                        },
+                        "reference_city_ids": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "320500"
+                          }
+                        },
+                        "city_share": {
+                          "type": "number",
+                          "example": 0.131443
+                        },
+                        "reference_share": {
+                          "type": "number",
+                          "example": 0.008808
+                        },
+                        "delta_pp": {
+                          "type": "number",
+                          "example": 12.26
+                        },
+                        "sample_support": {
+                          "type": "object",
+                          "fields": {
+                            "city_messages": {
+                              "type": "integer",
+                              "example": 2892
+                            },
+                            "reference_city_messages": {
+                              "type": "object",
+                              "fields": {
+                                "320500": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "341100": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "370200": {
+                                  "type": "integer",
+                                  "example": 3
+                                },
+                                "420600": {
+                                  "type": "integer",
+                                  "example": 6
+                                }
+                              }
+                            },
+                            "min_reference_city_messages": {
+                              "type": "integer",
+                              "example": 0
+                            },
+                            "low_support": {
+                              "type": "boolean",
+                              "example": true
+                            }
+                          }
+                        },
+                        "comparability_status": {
+                          "type": "string",
+                          "example": "comparable"
+                        },
+                        "sensitivity": {
+                          "type": "object",
+                          "fields": {
+                            "reference_city_shares": {
+                              "type": "object",
+                              "fields": {
+                                "320500": {
+                                  "type": "number",
+                                  "example": 0.014793
+                                },
+                                "370200": {
+                                  "type": "number",
+                                  "example": 0.003367
+                                },
+                                "420600": {
+                                  "type": "number",
+                                  "example": 0.008264
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "参考城市该议题条数过低，参考均值噪声较大"
+                          }
+                        }
+                      }
+                    },
+                    "B_fixed_five_leave_one_out": {
+                      "type": "object",
+                      "fields": {
+                        "policy_id": {
+                          "type": "string",
+                          "example": "reference-cohort-v1"
+                        },
+                        "reference_label": {
+                          "type": "string",
+                          "example": "固定五城留一法均值"
+                        },
+                        "reference_city_count": {
+                          "type": "integer",
+                          "example": 3
+                        },
+                        "reference_city_ids": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "320500"
+                          }
+                        },
+                        "city_share": {
+                          "type": "number",
+                          "example": 0.131443
+                        },
+                        "reference_share": {
+                          "type": "number",
+                          "example": 0.008808
+                        },
+                        "delta_pp": {
+                          "type": "number",
+                          "example": 12.26
+                        },
+                        "sample_support": {
+                          "type": "object",
+                          "fields": {
+                            "city_messages": {
+                              "type": "integer",
+                              "example": 2892
+                            },
+                            "reference_city_messages": {
+                              "type": "object",
+                              "fields": {
+                                "320500": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "341100": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "370200": {
+                                  "type": "integer",
+                                  "example": 3
+                                },
+                                "420600": {
+                                  "type": "integer",
+                                  "example": 6
+                                }
+                              }
+                            },
+                            "min_reference_city_messages": {
+                              "type": "integer",
+                              "example": 0
+                            },
+                            "low_support": {
+                              "type": "boolean",
+                              "example": true
+                            }
+                          }
+                        },
+                        "comparability_status": {
+                          "type": "string",
+                          "example": "comparable"
+                        },
+                        "sensitivity": {
+                          "type": "object",
+                          "fields": {
+                            "reference_city_shares": {
+                              "type": "object",
+                              "fields": {
+                                "320500": {
+                                  "type": "number",
+                                  "example": 0.014793
+                                },
+                                "370200": {
+                                  "type": "number",
+                                  "example": 0.003367
+                                },
+                                "420600": {
+                                  "type": "number",
+                                  "example": 0.008264
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "参考城市该议题条数过低，参考均值噪声较大"
+                          }
+                        }
+                      }
+                    },
+                    "C_comparable_cities_equal_weight": {
+                      "type": "object",
+                      "fields": {
+                        "policy_id": {
+                          "type": "string",
+                          "example": "reference-cohort-v1"
+                        },
+                        "reference_label": {
+                          "type": "string",
+                          "example": "同期可比城市等权均值"
+                        },
+                        "reference_city_count": {
+                          "type": "integer",
+                          "example": 36
+                        },
+                        "reference_city_ids": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "120000"
+                          }
+                        },
+                        "city_share": {
+                          "type": "number",
+                          "example": 0.131443
+                        },
+                        "reference_share": {
+                          "type": "number",
+                          "example": 0.028766
+                        },
+                        "delta_pp": {
+                          "type": "number",
+                          "example": 10.27
+                        },
+                        "sample_support": {
+                          "type": "object",
+                          "fields": {
+                            "city_messages": {
+                              "type": "integer",
+                              "example": 2892
+                            },
+                            "reference_city_messages": {
+                              "type": "object",
+                              "fields": {
+                                "120000": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "130100": {
+                                  "type": "integer",
+                                  "example": 4
+                                },
+                                "140900": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "150400": {
+                                  "type": "integer",
+                                  "example": 1
+                                },
+                                "150600": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "152900": {
+                                  "type": "integer",
+                                  "example": 516
+                                },
+                                "220300": {
+                                  "type": "integer",
+                                  "example": 1
+                                },
+                                "230500": {
+                                  "type": "integer",
+                                  "example": 8
+                                },
+                                "230600": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "320400": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "320500": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "321000": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "321300": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "330100": {
+                                  "type": "integer",
+                                  "example": 2892
+                                },
+                                "330200": {
+                                  "type": "integer",
+                                  "example": 436
+                                },
+                                "330400": {
+                                  "type": "integer",
+                                  "example": 174
+                                },
+                                "330500": {
+                                  "type": "integer",
+                                  "example": 102
+                                },
+                                "330600": {
+                                  "type": "integer",
+                                  "example": 51
+                                },
+                                "330700": {
+                                  "type": "integer",
+                                  "example": 246
+                                },
+                                "330800": {
+                                  "type": "integer",
+                                  "example": 18
+                                },
+                                "330900": {
+                                  "type": "integer",
+                                  "example": 24
+                                },
+                                "331000": {
+                                  "type": "integer",
+                                  "example": 48
+                                },
+                                "331100": {
+                                  "type": "integer",
+                                  "example": 39
+                                },
+                                "341100": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "350200": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "360400": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "360500": {
+                                  "type": "integer",
+                                  "example": 77
+                                },
+                                "360900": {
+                                  "type": "integer",
+                                  "example": 16
+                                },
+                                "361000": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "370200": {
+                                  "type": "integer",
+                                  "example": 3
+                                },
+                                "370800": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "371600": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "411700": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "420300": {
+                                  "type": "integer",
+                                  "example": 2
+                                },
+                                "420500": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "420600": {
+                                  "type": "integer",
+                                  "example": 6
+                                },
+                                "420800": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "422800": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "430200": {
+                                  "type": "integer",
+                                  "example": 6
+                                },
+                                "440100": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "440200": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "440300": {
+                                  "type": "integer",
+                                  "example": 6
+                                },
+                                "440400": {
+                                  "type": "integer",
+                                  "example": 4
+                                },
+                                "441300": {
+                                  "type": "integer",
+                                  "example": 36
+                                },
+                                "441800": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "441900": {
+                                  "type": "integer",
+                                  "example": 144
+                                },
+                                "510700": {
+                                  "type": "integer",
+                                  "example": 0
+                                },
+                                "511100": {
+                                  "type": "integer",
+                                  "example": 107
+                                },
+                                "610200": {
+                                  "type": "integer",
+                                  "example": 4
+                                },
+                                "620800": {
+                                  "type": "integer",
+                                  "example": 3
+                                },
+                                "640200": {
+                                  "type": "integer",
+                                  "example": 19
+                                }
+                              }
+                            },
+                            "min_reference_city_messages": {
+                              "type": "integer",
+                              "example": 0
+                            },
+                            "low_support": {
+                              "type": "boolean",
+                              "example": true
+                            }
+                          }
+                        },
+                        "comparability_status": {
+                          "type": "string",
+                          "example": "comparable"
+                        },
+                        "sensitivity": {
+                          "type": "object",
+                          "fields": {
+                            "reference_city_shares": {
+                              "type": "object",
+                              "fields": {
+                                "130100": {
+                                  "type": "number",
+                                  "example": 0.001992
+                                },
+                                "140900": {
+                                  "type": "number",
+                                  "example": 0.009259
+                                },
+                                "150400": {
+                                  "type": "number",
+                                  "example": 0.003861
+                                },
+                                "152900": {
+                                  "type": "number",
+                                  "example": 0.085008
+                                },
+                                "220300": {
+                                  "type": "number",
+                                  "example": 0.006211
+                                },
+                                "230500": {
+                                  "type": "number",
+                                  "example": 0.010444
+                                },
+                                "320500": {
+                                  "type": "number",
+                                  "example": 0.014793
+                                },
+                                "321000": {
+                                  "type": "number",
+                                  "example": 0.00271
+                                },
+                                "321300": {
+                                  "type": "number",
+                                  "example": 0.015267
+                                },
+                                "330100": {
+                                  "type": "number",
+                                  "example": 0.131443
+                                },
+                                "330200": {
+                                  "type": "number",
+                                  "example": 0.047268
+                                },
+                                "330400": {
+                                  "type": "number",
+                                  "example": 0.04953
+                                },
+                                "330500": {
+                                  "type": "number",
+                                  "example": 0.053797
+                                },
+                                "330600": {
+                                  "type": "number",
+                                  "example": 0.027869
+                                },
+                                "330700": {
+                                  "type": "number",
+                                  "example": 0.061856
+                                },
+                                "330800": {
+                                  "type": "number",
+                                  "example": 0.014493
+                                },
+                                "330900": {
+                                  "type": "number",
+                                  "example": 0.042781
+                                },
+                                "331000": {
+                                  "type": "number",
+                                  "example": 0.030651
+                                },
+                                "331100": {
+                                  "type": "number",
+                                  "example": 0.043046
+                                },
+                                "360400": {
+                                  "type": "number",
+                                  "example": 0.004926
+                                },
+                                "360500": {
+                                  "type": "number",
+                                  "example": 0.026049
+                                },
+                                "360900": {
+                                  "type": "number",
+                                  "example": 0.033755
+                                },
+                                "361000": {
+                                  "type": "number",
+                                  "example": 0.050251
+                                },
+                                "370200": {
+                                  "type": "number",
+                                  "example": 0.003367
+                                },
+                                "411700": {
+                                  "type": "number",
+                                  "example": 0.016393
+                                },
+                                "420300": {
+                                  "type": "number",
+                                  "example": 0.00578
+                                },
+                                "420600": {
+                                  "type": "number",
+                                  "example": 0.008264
+                                },
+                                "430200": {
+                                  "type": "number",
+                                  "example": 0.021429
+                                },
+                                "440300": {
+                                  "type": "number",
+                                  "example": 0.003995
+                                },
+                                "440400": {
+                                  "type": "number",
+                                  "example": 0.010127
+                                },
+                                "441300": {
+                                  "type": "number",
+                                  "example": 0.034816
+                                },
+                                "441900": {
+                                  "type": "number",
+                                  "example": 0.085612
+                                },
+                                "511100": {
+                                  "type": "number",
+                                  "example": 0.028329
+                                },
+                                "610200": {
+                                  "type": "number",
+                                  "example": 0.009852
+                                },
+                                "620800": {
+                                  "type": "number",
+                                  "example": 0.011952
+                                },
+                                "640200": {
+                                  "type": "number",
+                                  "example": 0.028401
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "item": {
+                            "type": "string",
+                            "example": "参考城市该议题条数过低，参考均值噪声较大"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "national_pooled_share": {
+                  "type": "number",
+                  "example": 0.060825
+                },
+                "primary_delta_pp": {
+                  "type": "number",
+                  "example": 12.26
+                }
+              }
+            }
+          },
+          "candidate_count": {
+            "type": "integer",
+            "example": 104
+          },
+          "chart": {
+            "type": "object",
+            "fields": {
+              "type": {
+                "type": "string",
+                "example": "horizontal_bar_with_reference_marker"
+              },
+              "bars": {
+                "type": "array",
+                "item": {
+                  "type": "object",
+                  "fields": {
+                    "l2_id": {
+                      "type": "string",
+                      "example": "c12s01"
+                    },
+                    "label": {
+                      "type": "string",
+                      "example": "消费投诉"
+                    },
+                    "city_share": {
+                      "type": "number",
+                      "example": 0.131443
+                    },
+                    "reference_share": {
+                      "type": "number",
+                      "example": 0.008808
+                    },
+                    "delta_pp": {
+                      "type": "number",
+                      "example": 12.26
+                    }
+                  }
+                }
+              },
+              "reference_marker": {
+                "type": "string",
+                "example": "per_issue"
+              },
+              "primary_statistic_id": {
+                "type": "string",
+                "example": "A_fixed_five_equal_weight"
+              },
+              "reference_note": {
+                "type": "string",
+                "example": "甲方 PDF 的虚线为「全国（现为五城）均值」。每个议题的参考均值不同，因此按议题分别给出虚线位置；A/B/C 三个统计分别返回，不得混用。"
+              }
+            }
+          }
+        }
+      },
+      "part4_cases": {
+        "type": "object",
+        "fields": {
+          "status": {
+            "type": "string",
+            "example": "AGGREGATE_ONLY"
+          },
+          "reason": {
+            "type": "string",
+            "example": "真实诉求文本的隐私状态为 deterministic_masked_pending_case_review，尚未完成逐条案例复核与展示授权；自动二次脱敏无法保证排除全部个人标识，因此本报告不展示典型市民声音。"
+          },
+          "cases": {
+            "type": "array",
+            "item": {
+              "type": "unknown"
+            }
+          },
+          "candidate_count": {
+            "type": "integer",
+            "example": 0
+          },
+          "authorization_required": {
+            "type": "boolean",
+            "example": true
+          },
+          "resident_quotes_available": {
+            "type": "boolean",
+            "example": false
+          },
+          "aggregate_descriptions": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "display_type": {
+                  "type": "string",
+                  "example": "AGGREGATE_ISSUE_DESCRIPTION"
+                },
+                "topic_id": {
+                  "type": "string",
+                  "example": "c12s01"
+                },
+                "topic_name": {
+                  "type": "string",
+                  "example": "消费投诉"
+                },
+                "text": {
+                  "type": "string",
+                  "example": "本期该市「消费投诉」相关诉求 2892 条，占已成功分类诉求的 13.14%，位列第 1。该市本期诉求性质以「投诉」为主，占已分类诉求的 63.42%。"
+                },
+                "is_resident_quote": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "display_status": {
+                  "type": "string",
+                  "example": "AVAILABLE"
+                },
+                "review_status": {
+                  "type": "string",
+                  "example": "AGGREGATE_STAT_ONLY"
+                },
+                "source_description": {
+                  "type": "string",
+                  "example": "基于本期真实统计与合规案例归纳，不是具体居民案例，也不是居民原话。"
+                },
+                "limitations": {
+                  "type": "array",
+                  "item": {
+                    "type": "string",
+                    "example": "议题级聚合描述，不含任何具体居民信息"
+                  }
+                }
+              }
+            }
+          },
+          "display_level": {
+            "type": "string",
+            "example": "AGGREGATE_ISSUE_DESCRIPTION"
+          },
+          "reason_for_no_quotes": {
+            "type": "string",
+            "example": "真实脱敏原声与匿名化摘要均需逐条复核与展示授权；本轮尚未完成，因此以议题级聚合描述提供真实可追溯内容。"
+          }
+        }
+      },
+      "part5_changes": {
+        "type": "object",
+        "fields": {
+          "status": {
+            "type": "string",
+            "example": "AVAILABLE"
+          },
+          "previous_quarter": {
+            "type": "string",
+            "example": "2025-Q3"
+          },
+          "previous_quarter_label": {
+            "type": "string",
+            "example": "2025年第三季度"
+          },
+          "comparability": {
+            "type": "object",
+            "fields": {
+              "same_model": {
+                "type": "boolean",
+                "example": true
+              },
+              "same_statistics_policy": {
+                "type": "boolean",
+                "example": true
+              },
+              "current_topic_ok_rows": {
+                "type": "integer",
+                "example": 22002
+              },
+              "previous_topic_ok_rows": {
+                "type": "integer",
+                "example": 23955
+              },
+              "note": {
+                "type": "string",
+                "example": "两个季度使用同一 V3 模型与同一统计政策；变化幅度为占比百分点差异，不代表治理成效。"
+              },
+              "current_quarter_complete": {
+                "type": "boolean",
+                "example": true
+              },
+              "previous_quarter_complete": {
+                "type": "boolean",
+                "example": true
+              },
+              "previous_observed_end": {
+                "type": "string",
+                "example": "2025-09-30"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "l2_id": {
+                  "type": "string",
+                  "example": "c12s01"
+                },
+                "l2_name": {
+                  "type": "string",
+                  "example": "消费投诉"
+                },
+                "l1_id": {
+                  "type": "string",
+                  "example": "c12"
+                },
+                "l1_name": {
+                  "type": "string",
+                  "example": "市场监管与消费维权"
+                },
+                "previous_share_pct": {
+                  "type": "number",
+                  "example": 9.72
+                },
+                "current_share_pct": {
+                  "type": "number",
+                  "example": 13.14
+                },
+                "diff_pp": {
+                  "type": "number",
+                  "example": 3.43
+                },
+                "direction": {
+                  "type": "string",
+                  "example": "up"
+                },
+                "previous_messages": {
+                  "type": "integer",
+                  "example": 2328
+                },
+                "current_messages": {
+                  "type": "integer",
+                  "example": 2892
+                }
+              }
+            }
+          }
+        }
+      },
+      "ctype": {
+        "type": "object",
+        "fields": {
+          "denominator": {
+            "type": "integer",
+            "example": 22002
+          },
+          "items": {
+            "type": "array",
+            "item": {
+              "type": "object",
+              "fields": {
+                "predicted_type": {
+                  "type": "string",
+                  "example": "投诉"
+                },
+                "messages": {
+                  "type": "integer",
+                  "example": 13953
+                },
+                "share_pct": {
+                  "type": "number",
+                  "example": 63.42
+                },
+                "high_confidence_rows": {
+                  "type": "integer",
+                  "example": 3777
+                },
+                "high_confidence_share_pct": {
+                  "type": "number",
+                  "example": 27.07
+                },
+                "conclusive": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            }
+          },
+          "non_conclusive_classes": {
+            "type": "array",
+            "item": {
+              "type": "string",
+              "example": "其他"
+            }
+          }
+        }
+      },
+      "stability": {
+        "type": "object",
+        "fields": {
+          "topic_classification_coverage": {
+            "type": "number",
+            "example": 0.999864
+          },
+          "top10_l2_v3": {
+            "type": "array",
+            "item": {
+              "type": "string",
+              "example": "c12s01"
+            }
+          },
+          "top10_l2_v2": {
+            "type": "array",
+            "item": {
+              "type": "string",
+              "example": "c12s02"
+            }
+          },
+          "top10_jaccard_v2_v3": {
+            "type": "number",
+            "example": 0.6667
+          },
+          "top3_l1_v3": {
+            "type": "array",
+            "item": {
+              "type": "string",
+              "example": "c12"
+            }
+          },
+          "high_confidence_top10_l2": {
+            "type": "array",
+            "item": {
+              "type": "string",
+              "example": "c12s01"
+            }
+          },
+          "top10_jaccard_full_vs_high_confidence": {
+            "type": "number",
+            "example": 0.8182
+          },
+          "high_confidence_rows": {
+            "type": "integer",
+            "example": 16958
+          },
+          "quarter_change_direction_agreement_v2_v3": {
+            "type": "number",
+            "example": 1.0
+          },
+          "note": {
+            "type": "string",
+            "example": "高置信度子集仅作为敏感性分析，不用于抬高全国准确率；V2/V3 差异属模型口径差异，不得解释为真实社会趋势。"
+          }
+        }
+      },
+      "limitations": {
+        "type": "array",
+        "item": {
+          "type": "string",
+          "example": "主题标签来自 V3 模型候选，参考来源为同源 AI 盲标（SAME_SOURCE_BLIND_REFERENCE），不是人工真值。"
+        }
+      },
+      "data_status": {
+        "type": "object",
+        "fields": {
+          "release_id": {
+            "type": "string",
+            "example": "rads-product-5.0.0-candidate"
+          },
+          "statistics_version": {
+            "type": "string",
+            "example": "STATISTICS_POLICY_V5.0.0"
+          },
+          "taxonomy_version": {
+            "type": "string",
+            "example": "phase41-taxonomy-1.1.0"
+          },
+          "template_version": {
+            "type": "string",
+            "example": "city-brief-v5.0.0"
+          },
+          "approval_status": {
+            "type": "string",
+            "example": "candidate_pending_approval"
+          },
+          "manual_validation": {
+            "type": "string",
+            "example": "PENDING_MANUAL_VALIDATION"
+          }
+        }
+      },
+      "facts_hash": {
+        "type": "string",
+        "example": "94b78c9c80149d273a5c978806e91eb6f4f988a07a03abf0de2567db5a49ed70"
+      },
+      "report_id": {
+        "type": "string",
+        "example": "330100-2025-Q4-rads-product-5.0.0-candidate-94b78c9c8014"
+      }
+    }
+  },
+  "binding_fields": [
+    "city_id",
+    "quarter",
+    "release_id",
+    "statistics_version",
+    "taxonomy_version",
+    "template_version"
+  ],
+  "required_sections": [
+    "part1_profile",
+    "part2_top_issues",
+    "part3_features",
+    "part4_cases",
+    "part5_changes"
+  ]
+}

@@ -122,6 +122,27 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
         svc = get_service()
         mapd = svc.cfg.output_path("map_dir")
 
+        # --- parameter conflict validation (no silent override) ---
+        if year and quarter and not quarter.startswith(f"{year}-"):
+            raise HTTPException(
+                status_code=422,
+                detail=f"year {year} conflicts with quarter {quarter}",
+            )
+        if city_id and (province or region):
+            raise HTTPException(
+                status_code=422,
+                detail="city_id cannot be combined with province or region",
+            )
+        if l2:
+            parent = svc.store.taxonomy.l2_parent(l2) if svc.store else None
+            if parent is None:
+                raise HTTPException(status_code=422, detail=f"unknown l2 {l2}")
+            if l1 and parent != l1:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"l2 {l2} does not belong to l1 {l1}",
+                )
+
         if l2 and ctype:
             table_path, joint = mapd / "city_quarter_l2_ctype.parquet", "l2_x_ctype"
         elif l1 and ctype:
@@ -203,14 +224,39 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
             rows = [{"messages": int(frame["messages"].sum())}]
 
         quarters = sorted(frame["quarter_effective"].unique().to_list())
-        denom = int(
-            svc.store.cq.filter(pl.col("quarter_effective").is_in(quarters))["topic_ok_rows"].sum()
-        )
+
+        # Scope-aware denominator: same city scope and same quarter set as the
+        # filtered rows. A province/city filter must not report a national
+        # denominator, and a topic/nature filter must not shrink the scope.
+        scope_cq = svc.store.cq.filter(pl.col("quarter_effective").is_in(quarters))
+        scope_kind = "national"
+        if city_id:
+            scope_cq = scope_cq.filter(pl.col("reporting_city_id") == city_id)
+            scope_kind = "city"
+        elif province:
+            keep = [cid for cid, r in city_meta.items() if r["reporting_province"] == province]
+            scope_cq = scope_cq.filter(pl.col("reporting_city_id").is_in(keep))
+            scope_kind = "province"
+        elif region:
+            keep = [cid for cid, r in city_meta.items() if r["reporting_region"] == region]
+            scope_cq = scope_cq.filter(pl.col("reporting_city_id").is_in(keep))
+            scope_kind = "region"
+        denom = int(scope_cq["topic_ok_rows"].sum())
+        scope_messages = int(scope_cq["messages"].sum())
+
+        subset_messages = int(frame["messages"].sum())
         return envelope(
             svc,
             {
                 "rows": rows,
                 "joint": joint,
+                "scope": {
+                    "kind": scope_kind,
+                    "topic_ok_rows": denom,
+                    "statistical_record_count": scope_messages,
+                    "quarters": quarters,
+                },
+                "subset_messages": subset_messages,
                 "filters": {
                     "year": year,
                     "quarter": quarter,
@@ -223,10 +269,20 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
                     "group_by": group_by,
                 },
             },
-            denominators={"topic_ok_rows": denom},
-            coverage={"quarters": quarters[:24], "quarter_count": len(quarters)},
+            denominators={
+                "topic_ok_rows": denom,
+                "statistical_record_count": scope_messages,
+                "definition": "scope topic_ok rows over the same city scope and quarter set; "
+                "a topic or nature filter never shrinks the scope denominator",
+            },
+            coverage={
+                "quarters": quarters[:24],
+                "quarter_count": len(quarters),
+                "subset_messages": subset_messages,
+            },
             limitations=[
                 "仅返回真实预聚合维度可支持的组合；不做边际分布推断。",
+                "无主题或性质筛选时，分母为该范围内主题成功分类数，不等于全部业务诉求量。",
                 "未知与未确认归属地域单列，未并入任何城市。",
             ],
         )

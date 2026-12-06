@@ -1,0 +1,26 @@
+{
+  "gate": "B2",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "facts_rows": 4582548,
+  "one_identity_one_row": true,
+  "v3_topic_rows_matched": 4582432,
+  "v3_topic_rows_missing": 116,
+  "v3_ctype_rows_matched": 4582432,
+  "join_key": "message_id",
+  "join_method": "16-byte binary key + sorted binary search; never positional",
+  "no_row_inflation": true,
+  "v2_v3_not_mixed": true,
+  "nulls_preserved": true,
+  "flagged_and_empty_text_retained": {
+    "flagged": 771,
+    "empty_text": 14,
+    "no_classification_input": 116
+  },
+  "checks": {
+    "rows_equal_current_identity": true,
+    "missing_input_is_116": true,
+    "matched_input_is_4582432": true,
+    "topic_status_ok_is_4581647": true
+  },
+  "all_passed": true
+}

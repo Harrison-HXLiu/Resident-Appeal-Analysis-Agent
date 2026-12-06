@@ -1,0 +1,397 @@
+{
+  "gate": "B7",
+  "generated_at_utc": "2026-12-06T05:03:52Z",
+  "schema_version": "phase42-frontend-data-1.0.0",
+  "api_version": "phase42-api-1.0.0",
+  "response_envelope": {
+    "api_version": "string",
+    "schema_version": "string",
+    "release_id": "string",
+    "statistics_version": "string",
+    "taxonomy_version": "string",
+    "data_status": "string",
+    "manual_validation": "string",
+    "generated_at": "string (UTC ISO-8601)",
+    "data": "endpoint specific",
+    "denominators": "object, present when the payload is a rate",
+    "coverage": "object, present when the payload is scoped",
+    "limitations": "array of strings",
+    "pagination": "object with total/limit/offset for paged endpoints"
+  },
+  "error_envelope": {
+    "api_version": "string",
+    "schema_version": "string",
+    "release_id": "string",
+    "generated_at": "string",
+    "error": {
+      "status": "integer",
+      "detail": "string"
+    }
+  },
+  "tables": {
+    "map_city_index": {
+      "rows": 289,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "reporting_city_name",
+          "type": "String"
+        },
+        {
+          "name": "reporting_province",
+          "type": "String"
+        },
+        {
+          "name": "reporting_region",
+          "type": "String"
+        },
+        {
+          "name": "reporting_macro_region",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "ctype_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_reply_interval_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_quarters",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_years",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "city_quarter_topic_l1": {
+      "rows": 65962,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "city_quarter_topic_l2": {
+      "rows": 199199,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_l2_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "low_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "city_quarter_ctype": {
+      "rows": 25549,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter_effective",
+          "type": "String"
+        },
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "high_confidence_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "city": {
+      "rows": 289,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "reporting_city_name",
+          "type": "String"
+        },
+        {
+          "name": "reporting_province",
+          "type": "String"
+        },
+        {
+          "name": "reporting_region",
+          "type": "String"
+        },
+        {
+          "name": "reporting_macro_region",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "ctype_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_reply_interval_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "reply_date_present_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_post_date_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "distinct_quarters",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "province": {
+      "rows": 33,
+      "columns": [
+        {
+          "name": "reporting_province",
+          "type": "String"
+        },
+        {
+          "name": "reporting_region",
+          "type": "String"
+        },
+        {
+          "name": "reporting_macro_region",
+          "type": "String"
+        },
+        {
+          "name": "geo_status",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "ctype_ok_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_reply_interval_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "valid_post_date_rows",
+          "type": "UInt32"
+        }
+      ]
+    },
+    "national_l1": {
+      "rows": 18,
+      "columns": [
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_l1_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "low_confidence_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "conf_ge_0_6_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "conf_ge_0_8_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "conf_ge_0_9_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "denominator",
+          "type": "Int32"
+        }
+      ]
+    },
+    "national_l2": {
+      "rows": 132,
+      "columns": [
+        {
+          "name": "v3_topic_l1_id",
+          "type": "String"
+        },
+        {
+          "name": "v3_topic_l2_id",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_l2_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "low_confidence_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "denominator",
+          "type": "Int32"
+        },
+        {
+          "name": "low_support",
+          "type": "Boolean"
+        },
+        {
+          "name": "low_support_threshold",
+          "type": "Int32"
+        }
+      ]
+    },
+    "national_ctype_predicted": {
+      "rows": 7,
+      "columns": [
+        {
+          "name": "v3_predicted_type",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "UInt32"
+        },
+        {
+          "name": "mean_confidence",
+          "type": "Float64"
+        },
+        {
+          "name": "high_confidence_rows",
+          "type": "UInt32"
+        },
+        {
+          "name": "denominator",
+          "type": "Int32"
+        }
+      ]
+    },
+    "report_index": {
+      "rows": 6888,
+      "columns": [
+        {
+          "name": "reporting_city_id",
+          "type": "String"
+        },
+        {
+          "name": "quarter",
+          "type": "String"
+        },
+        {
+          "name": "messages",
+          "type": "Int64"
+        },
+        {
+          "name": "topic_ok_rows",
+          "type": "Int64"
+        },
+        {
+          "name": "topic_coverage",
+          "type": "Float64"
+        },
+        {
+          "name": "has_previous_quarter",
+          "type": "Boolean"
+        },
+        {
+          "name": "previous_quarter",
+          "type": "String"
+        },
+        {
+          "name": "level",
+          "type": "String"
+        }
+      ]
+    }
+  },
+  "frontend_rules": [
+    "不得自行计算业务核心分母；所有占比以来自接口或事实包的 denominators 为准。",
+    "报告数字、排名、案例、图表与限制说明必须来自同一事实包。",
+    "data_status 与 manual_validation 必须展示，不得隐藏。",
+    "CASE_UNAVAILABLE / NO_COMPARABLE_QUARTER / INSUFFICIENT_SAMPLE 必须有可见状态。"
+  ]
+}

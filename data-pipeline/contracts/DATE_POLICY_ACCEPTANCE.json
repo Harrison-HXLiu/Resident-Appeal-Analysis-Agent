@@ -1,0 +1,55 @@
+{
+  "gate": "B2.3",
+  "generated_at_utc": "2026-12-06T05:03:51Z",
+  "cutoff": "2026-12-01",
+  "cutoff_source": "冻结的数据观察截止，不使用当前系统日期",
+  "status_counts": {
+    "post": {
+      "missing": 27546,
+      "after_cutoff": 85,
+      "valid": 4554917
+    },
+    "reply": {
+      "missing": 211385,
+      "placeholder": 2,
+      "after_cutoff": 88,
+      "valid": 4371073
+    },
+    "interval": {
+      "missing": 233357,
+      "negative": 10480,
+      "zero": 719668,
+      "valid": 3619027,
+      "over_max": 16
+    }
+  },
+  "matches_frozen_date_quality_report": {
+    "post_missing": true,
+    "post_after_cutoff": true,
+    "reply_missing": true,
+    "reply_placeholder": true,
+    "interval_negative": true,
+    "interval_zero": true,
+    "interval_over_max": true,
+    "interval_valid": true
+  },
+  "zero_day_restored": {
+    "frozen_effective_rows_excluding_zero": 3619027,
+    "v3_valid_interval_rows": 4338608,
+    "zero_day_rows_included": 709140,
+    "policy": "来件与回复日期均有效时，零天间隔进入默认回复日期间隔统计"
+  },
+  "positive_only_retained": {
+    "n": 3605811,
+    "mean_days": 9.641671734874624,
+    "median_days": 5.0,
+    "p25_days": 2.0,
+    "p75_days": 9.0,
+    "p90_days": 14.0
+  },
+  "raw_dates_not_overwritten": true,
+  "stored_interval_matches_dates": true,
+  "metric_name": "公开回复日期间隔",
+  "metric_definition": "calendar days between the post date and the reply date; not an administrative completion time",
+  "all_passed": true
+}

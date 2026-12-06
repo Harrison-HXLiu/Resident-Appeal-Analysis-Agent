@@ -1,0 +1,238 @@
+{
+  "gate": "C4",
+  "generated_at_utc": "2026-12-06T04:54:53Z",
+  "release_id": "rads-product-5.0.0-candidate",
+  "parquet": {
+    "files_bytes": 6689761,
+    "files_mib": 6.38,
+    "rss_after_import_mib": 0.0,
+    "cold_load_seconds": 0.015,
+    "rows": {
+      "city_quarter_index": 6888,
+      "city": 289,
+      "city_quarter_topic_l2": 199199
+    },
+    "warm_queries_ms": {
+      "national_totals": {
+        "n": 20,
+        "p50": 0.106,
+        "p95": 0.189,
+        "p99": 0.369,
+        "mean": 0.121,
+        "max": 0.369
+      },
+      "city_list_top20": {
+        "n": 20,
+        "p50": 0.15,
+        "p95": 0.313,
+        "p99": 0.474,
+        "mean": 0.182,
+        "max": 0.474
+      },
+      "quarter_filter": {
+        "n": 20,
+        "p50": 0.856,
+        "p95": 1.593,
+        "p99": 1.867,
+        "mean": 1.027,
+        "max": 1.867
+      },
+      "topic_stats": {
+        "n": 20,
+        "p50": 0.453,
+        "p95": 1.057,
+        "p99": 1.225,
+        "mean": 0.533,
+        "max": 1.225
+      },
+      "city_quarters": {
+        "n": 20,
+        "p50": 0.398,
+        "p95": 0.747,
+        "p99": 1.062,
+        "mean": 0.468,
+        "max": 1.062
+      }
+    },
+    "rss_after_queries_mib": 0.0,
+    "concurrency": {
+      "1": {
+        "requests": 1,
+        "errors": 0,
+        "wall_seconds": 0.002,
+        "latency_ms": {
+          "n": 1,
+          "p50": 1.346,
+          "p95": 1.346,
+          "p99": 1.346,
+          "mean": 1.346,
+          "max": 1.346
+        }
+      },
+      "5": {
+        "requests": 5,
+        "errors": 0,
+        "wall_seconds": 0.002,
+        "latency_ms": {
+          "n": 5,
+          "p50": 0.392,
+          "p95": 0.492,
+          "p99": 0.492,
+          "mean": 0.391,
+          "max": 0.492
+        }
+      },
+      "10": {
+        "requests": 10,
+        "errors": 0,
+        "wall_seconds": 0.002,
+        "latency_ms": {
+          "n": 10,
+          "p50": 0.313,
+          "p95": 0.544,
+          "p99": 0.544,
+          "mean": 0.349,
+          "max": 0.544
+        }
+      },
+      "20": {
+        "requests": 20,
+        "errors": 0,
+        "wall_seconds": 0.005,
+        "latency_ms": {
+          "n": 20,
+          "p50": 0.413,
+          "p95": 0.611,
+          "p99": 0.682,
+          "mean": 0.443,
+          "max": 0.682
+        }
+      }
+    }
+  },
+  "sqlite": {
+    "build": {
+      "tables": {
+        "city_quarter": 6888,
+        "city": 289,
+        "city_quarter_topic_l2": 199199
+      },
+      "bytes": 18362368
+    },
+    "rss_before_mib": 0.0,
+    "warm_queries_ms": {
+      "national_totals": {
+        "n": 20,
+        "p50": 0.543,
+        "p95": 0.582,
+        "p99": 0.932,
+        "mean": 0.565,
+        "max": 0.932
+      },
+      "city_list_top20": {
+        "n": 20,
+        "p50": 0.058,
+        "p95": 0.075,
+        "p99": 0.192,
+        "mean": 0.066,
+        "max": 0.192
+      },
+      "quarter_filter": {
+        "n": 20,
+        "p50": 0.024,
+        "p95": 0.027,
+        "p99": 0.084,
+        "mean": 0.028,
+        "max": 0.084
+      },
+      "topic_stats": {
+        "n": 20,
+        "p50": 0.076,
+        "p95": 0.11,
+        "p99": 0.72,
+        "mean": 0.11,
+        "max": 0.72
+      },
+      "city_quarters": {
+        "n": 20,
+        "p50": 0.028,
+        "p95": 0.034,
+        "p99": 0.072,
+        "mean": 0.03,
+        "max": 0.072
+      }
+    },
+    "concurrency": {
+      "1": {
+        "requests": 1,
+        "errors": 1,
+        "wall_seconds": 0.001,
+        "latency_ms": {
+          "n": 1,
+          "p50": 0.01,
+          "p95": 0.01,
+          "p99": 0.01,
+          "mean": 0.01,
+          "max": 0.01
+        }
+      },
+      "5": {
+        "requests": 5,
+        "errors": 5,
+        "wall_seconds": 0.0,
+        "latency_ms": {
+          "n": 5,
+          "p50": 0.005,
+          "p95": 0.013,
+          "p99": 0.013,
+          "mean": 0.008,
+          "max": 0.013
+        }
+      },
+      "10": {
+        "requests": 10,
+        "errors": 10,
+        "wall_seconds": 0.001,
+        "latency_ms": {
+          "n": 10,
+          "p50": 0.005,
+          "p95": 0.011,
+          "p99": 0.011,
+          "mean": 0.006,
+          "max": 0.011
+        }
+      },
+      "20": {
+        "requests": 20,
+        "errors": 20,
+        "wall_seconds": 0.004,
+        "latency_ms": {
+          "n": 20,
+          "p50": 0.011,
+          "p95": 0.018,
+          "p99": 0.018,
+          "mean": 0.01,
+          "max": 0.018
+        }
+      }
+    }
+  },
+  "result_consistency": {
+    "parquet_messages": 4305926,
+    "sqlite_messages": 4305926,
+    "equal": true
+  },
+  "duckdb": {
+    "available": false,
+    "reason": "not installed (ModuleNotFoundError); not installed for this comparison"
+  },
+  "decision_inputs": {
+    "package_mib": 6.38,
+    "parquet_cold_load_seconds": 0.015,
+    "best_query_p50_ms": 0.106,
+    "worst_query_p50_ms": 0.856,
+    "sqlite_db_mib": 17.51,
+    "sqlite_best_p50_ms": 0.024,
+    "sqlite_worst_p50_ms": 0.543
+  }
+}

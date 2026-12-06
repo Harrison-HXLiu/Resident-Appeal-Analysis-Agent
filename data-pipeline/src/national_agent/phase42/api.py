@@ -493,8 +493,10 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
         )
 
     from .api_ext import register as _register_ext
+    from .search_api import register_search as _register_search
 
     _register_ext(app, service, check_release)
+    _register_search(app, service, check_release)
 
     @app.post("/api/v1/tasks/report-export")
     def create_export_task(
