@@ -621,9 +621,9 @@ const kpiItems = computed(() => [
     sub: `${scopeLabel.value}${drilledProvinceName.value ? ' · ' + drilledProvinceName.value : ''} · 有日期且主题分类成功`,
   },
   {
-    label: '可报告城市',
+    label: '可报告城市（全国）',
     value: fmtInt(ov.value?.distinct_reporting_city_ids),
-    sub: '仅含已验证地域编码',
+    sub: '仅含已验证地域编码；省级视域城市数见右侧排名',
   },
   {
     label: '全国观测范围',
