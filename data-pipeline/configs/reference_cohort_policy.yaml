@@ -7,7 +7,7 @@
 # structure does not change.
 
 reference_policy_id: "reference-cohort-v1"
-version: "1.0.0"
+version: "1.1.0"
 approved_by_client: false
 approval_status: "NOT_APPROVED_BY_CLIENT"
 approval_note: >
@@ -47,8 +47,10 @@ minimum_topic_coverage_note: "参考城市该季度主题分类覆盖率低于�
 
 minimum_issue_support: 10
 minimum_issue_support_note: >
-  某议题在参考城市中的条数低于此值时，该议题的参考均值标记为低支持，
+  某议题在全部参考城市中的合计条数低于此值时，该议题的参考均值标记为低支持，
   差异幅度必须提示噪声较大，不得作为强结论。
+  修订（1.1.0）：支持度改为参考集合合计口径；此前按单城最小条数判断，
+  与"真实零值参与等权平均"的口径不兼容。
 
 observation_window_policy: "require_minimum_observed_days_ratio"
 observation_window_note: >
@@ -126,3 +128,31 @@ output_conventions:
   delta_unit: "percentage_points"
   unknown_representation: "null"
   frontend_recomputation_allowed: false
+
+# ---- revision 1.1.0 (Phase 5.5, 2026-12-07) ----
+zero_semantics: >
+  参考城市若在该季度有有效主题分母而某议题无任何记录，按真实 0 参与等权平均；
+  若参考城市该季度无有效数据（缺失），整城不参与本季度全部议题，
+  缺失与零值严格区分。议题统计产品缺失或不可用同样按缺失处理，不得当作 0。
+zero_semantics_note: >
+  例：[10%, 5%, 0%, 0%, 0%] 的等权均值应为 3%，而不是只对出现的城市求均值得到 7.5%。
+  修订记录见 contracts/STATISTICS_POLICY_V3.md。
+
+multi_level_reference:
+  enabled: true
+  levels:
+    A_fixed_five_equal_weight: >
+      甲方模板候选口径：固定五城等权（含目标城市）；仅在参考城市均满足门槛时作为正式"本市特色"。
+    C_comparable_cities_equal_weight: >
+      同期可比城市参考：同一季度内满足门槛的全部可报告城市等权（含目标城市），
+      必须标注为"同期可比城市参考"，不得冒充固定五城。
+    historical_self_reference: >
+      本市历史结构参考：目标城市最近最多 4 个满足门槛的历史季度合并计算，
+      必须标注参考季度及计算方式，不得冒充跨城特色比较。
+    current_structure_observation: >
+      本期结构观察：仅呈现本市本期集中议题、条数与占比，不使用跨城比较措辞；
+      不得计为甲方"本市特色"章节通过。
+  selection_rule: "A -> C -> historical -> observation；层级必须在报告中明确标注。"
+  exploratory_changes: >
+    任一季度 observed_days_ratio 低于门槛时，季度变化降级为探索性样本差异，
+    不输出强结论箭头卡片。

@@ -68,6 +68,7 @@ class ProductStore:
         self.cq_l1 = pl.read_parquet(mapd / "city_quarter_topic_l1.parquet")
         self.cq_l2 = pl.read_parquet(mapd / "city_quarter_topic_l2.parquet")
         self.cq_ctype = pl.read_parquet(mapd / "city_quarter_ctype.parquet")
+        self.cq_l2_ctype = pl.read_parquet(mapd / "city_quarter_l2_ctype.parquet")
         self.cq_dept = pl.read_parquet(stats / "city_quarter_department.parquet")
         self.cq_l2_v2 = pl.read_parquet(stats / "city_quarter_topic_l2_v2.parquet")
         self.cq_l2_hc = pl.read_parquet(stats / "city_quarter_topic_l2_high_conf.parquet")
@@ -109,6 +110,14 @@ class ProductStore:
         return self.cq_ctype.filter(
             (pl.col("reporting_city_id") == city_id) & (pl.col("quarter_effective") == quarter)
         ).sort("messages", descending=True).to_dicts()
+
+    def l2_ctype_rows(self, city_id: str, quarter: str, l2_id: str | None = None) -> list[dict]:
+        frame = self.cq_l2_ctype.filter(
+            (pl.col("reporting_city_id") == city_id) & (pl.col("quarter_effective") == quarter)
+        )
+        if l2_id is not None:
+            frame = frame.filter(pl.col("v3_topic_l2_id") == l2_id)
+        return frame.sort(["messages", "v3_predicted_type"], descending=[True, False]).to_dicts()
 
     def l2_rows_v2(self, city_id: str, quarter: str) -> list[dict]:
         return self.cq_l2_v2.filter(
@@ -193,6 +202,58 @@ def select_main_department(dept_rows: list[dict]) -> dict:
             "优先选择职能部门；若无职能部门记录则按 企事业单位 → 其他 → 属地单位 → 受理渠道 依次回退。"
         ),
         "top_overall": top_overall,
+    }
+
+
+
+def compute_history_reference(
+    store: "ProductStore",
+    city_id: str,
+    quarter: str,
+    issue_ids: list[str],
+    max_quarters: int = 4,
+) -> dict:
+    """Same-city historical structure reference (candidate level 3).
+
+    Uses up to four earlier quarters of the same city that pass the sample and
+    observed-days thresholds. Periods are reported explicitly; this level is
+    never a cross-city comparison.
+    """
+    policy_cfg = store.cfg.section("policy")
+    min_topic = int(policy_cfg.get("min_messages_descriptive", 30))
+    min_ratio = float(policy_cfg.get("min_observed_days_ratio", 0.6))
+    periods: list[str] = []
+    counts: dict[str, int] = {}
+    denom = 0
+    q = quarter
+    for _ in range(8):
+        q = previous_quarter(q)
+        row = store.quarter_row(city_id, q)
+        if row is None:
+            continue
+        ok = int(row["topic_ok_rows"])
+        ratio = int(row.get("observed_days") or 0) / max(1, quarter_day_count(q))
+        if ok < min_topic or ratio < min_ratio:
+            continue
+        periods.append(q)
+        denom += ok
+        for r in store.l2_rows(city_id, q):
+            counts[r["v3_topic_l2_id"]] = counts.get(r["v3_topic_l2_id"], 0) + int(r["messages"])
+        if len(periods) >= max_quarters:
+            break
+    if len(periods) < 2 or denom <= 0:
+        return {
+            "status": "UNAVAILABLE",
+            "reason": "同一城市满足样本与观测天数门槛的历史季度少于 2 个",
+            "periods": sorted(periods),
+        }
+    shares = {issue: counts.get(issue, 0) / denom for issue in issue_ids}
+    return {
+        "status": "AVAILABLE",
+        "periods": sorted(periods),
+        "reference_denominator": denom,
+        "reference_shares": {k: round(v, 6) for k, v in shares.items()},
+        "reference_messages": {issue: counts.get(issue, 0) for issue in issue_ids},
     }
 
 
@@ -300,18 +361,13 @@ def compute_features(
 
     primary_id = "A_fixed_five_equal_weight"
     primary = statistic_results[primary_id]
-    if primary["cohort"]["reference_city_count"] < min_ref:
-        return {
-            "status": "REFERENCE_UNAVAILABLE",
-            "reason": (
-                f"主统计 {primary_id} 可用参考城市 "
-                f"{primary['cohort']['reference_city_count']} 个，少于下限 {min_ref}"
-            ),
-            "policy": policy_payload,
-            "reference_cohorts": cohorts,
-            "items": [],
-            "chart": None,
-        }
+    a_cohort_ok = primary["cohort"]["reference_city_count"] >= min_ref
+
+    policy_payload.update({
+        "zero_semantics": "参考城市有有效主题分母而议题无记录时按真实 0 参与等权；整城缺失不参与。",
+        "low_support_definition": f"参考集合该议题合计条数 < {policy.min_issue_support}",
+        "selection_rule": "A_fixed_five -> C_comparable -> historical_self -> current_structure",
+    })
 
     city_shares = {r["v3_topic_l2_id"]: int(r["messages"]) / topic_ok for r in city_l2}
 
@@ -351,12 +407,14 @@ def compute_features(
                     "city_messages": int(round(city_share * topic_ok)),
                     "reference_city_messages": issue_ref["reference_city_messages"],
                     "min_reference_city_messages": issue_ref["min_reference_city_messages"],
+                    "total_reference_messages": issue_ref.get("total_reference_messages"),
                     "low_support": issue_ref["low_support"],
                 },
                 "comparability_status": cohort["comparability_status"],
                 "sensitivity": {"reference_city_shares": issue_ref["reference_city_shares"]},
                 "limitations": (
-                    ["参考城市该议题条数过低，参考均值噪声较大"] if issue_ref["low_support"] else []
+                    ["参考集合该议题合计条数低于支持阈值，参考均值噪声较大"]
+                    if issue_ref["low_support"] else []
                 ),
             }
 
@@ -378,26 +436,176 @@ def compute_features(
             }
         )
 
-    candidates.sort(key=lambda c: (c["primary_delta_pp"] is None, -(c["primary_delta_pp"] or 0)))
-    selected = [c for c in candidates if (c["primary_delta_pp"] or 0) > 0][:max_featured]
+    def pick_items(stat_id: str) -> list[dict]:
+        picked = []
+        for c in candidates:
+            st = c["statistics"].get(stat_id) or {}
+            delta = st.get("delta_pp")
+            if delta is None or delta <= 0:
+                continue
+            support = st.get("sample_support") or {}
+            picked.append(
+                {
+                    "l2_id": c["l2_id"],
+                    "l2_name": c["l2_name"],
+                    "l1_id": c["l1_id"],
+                    "l1_name": c["l1_name"],
+                    "messages": c["messages"],
+                    "city_share": c["city_share"],
+                    "city_share_pct": _pct(c["city_share"]),
+                    "reference_share": st.get("reference_share"),
+                    "reference_share_pct": _pct(st.get("reference_share")),
+                    "delta_pp": delta,
+                    "support": support,
+                    "comparability_status": st.get("comparability_status"),
+                    "limitations": st.get("limitations") or [],
+                    "statistic_id": stat_id,
+                }
+            )
+        picked.sort(key=lambda x: (1 if (x["support"] or {}).get("low_support") else 0, -x["delta_pp"]))
+        return picked[:max_featured]
 
-    if not selected:
-        return {
-            "status": "NO_SUPPORTED_FEATURE",
-            "reason": "没有议题同时满足样本量、参考城市可用性与高于参考均值的要求，因此不生成特色议题",
-            "policy": policy_payload,
-            "reference_cohorts": cohorts,
-            "items": [],
-            "chart": None,
+    a_items = pick_items(primary_id) if a_cohort_ok else []
+    c_stat_id = "C_comparable_cities_equal_weight"
+    c_result = statistic_results.get(c_stat_id) or {}
+    c_cohort = c_result.get("cohort")
+    c_items = pick_items(c_stat_id) if c_cohort else []
+    c_ok = bool(c_cohort and c_cohort["reference_city_count"] >= min_ref)
+
+    history = compute_history_reference(store, city_id, quarter, candidate_issues)
+    history_items: list[dict] = []
+    if history["status"] == "AVAILABLE":
+        for c in candidates:
+            ref = history["reference_shares"].get(c["l2_id"])
+            if ref is None:
+                continue
+            delta = (c["city_share"] - ref) * 100
+            if delta <= 0:
+                continue
+            history_items.append(
+                {
+                    "l2_id": c["l2_id"],
+                    "l2_name": c["l2_name"],
+                    "l1_id": c["l1_id"],
+                    "l1_name": c["l1_name"],
+                    "messages": c["messages"],
+                    "city_share": c["city_share"],
+                    "city_share_pct": _pct(c["city_share"]),
+                    "reference_share": ref,
+                    "reference_share_pct": _pct(ref),
+                    "delta_pp": round(delta, 2),
+                    "support": {
+                        "reference_messages": history["reference_messages"].get(c["l2_id"], 0),
+                        "reference_quarters": history["periods"],
+                        "low_support": False,
+                    },
+                    "comparability_status": "historical_self",
+                    "limitations": [],
+                    "statistic_id": "historical_self_reference",
+                }
+            )
+        history_items.sort(key=lambda x: -x["delta_pp"])
+        history_items = history_items[:max_featured]
+
+    observation_items = [
+        {
+            "l2_id": r["v3_topic_l2_id"],
+            "l2_name": store.taxonomy.l2_name(r["v3_topic_l2_id"]),
+            "l1_id": r["v3_topic_l1_id"],
+            "l1_name": store.taxonomy.l1_name(r["v3_topic_l1_id"]),
+            "messages": int(r["messages"]),
+            "city_share": round(int(r["messages"]) / topic_ok, 6),
+            "city_share_pct": _pct(int(r["messages"]) / topic_ok),
+            "reference_share": None,
+            "reference_share_pct": None,
+            "delta_pp": None,
+            "support": None,
+            "comparability_status": "observation_only",
+            "limitations": ["本期结构观察，不含跨城比较"],
+            "statistic_id": "current_structure_observation",
+        }
+        for r in sorted(city_l2, key=lambda x: (-int(x["messages"]), str(x["v3_topic_l2_id"])))[:5]
+    ]
+
+    levels = {
+        "A_fixed_five": {
+            "status": "AVAILABLE" if a_items else ("NO_POSITIVE_DELTA" if a_cohort_ok else "REFERENCE_UNAVAILABLE"),
+            "cohort_city_count": primary["cohort"]["reference_city_count"],
+            "includes_target": primary["cohort"]["include_target_city"],
+            "item_count": len(a_items),
+            "note": "甲方模板候选口径；未经甲方批准。",
+        },
+        "C_comparable": {
+            "status": ("AVAILABLE" if (c_ok and c_items) else ("NO_POSITIVE_DELTA" if c_ok else "REFERENCE_UNAVAILABLE")),
+            "cohort_city_count": c_cohort["reference_city_count"] if c_cohort else 0,
+            "includes_target": c_cohort["include_target_city"] if c_cohort else None,
+            "item_count": len(c_items),
+            "note": "同期可比城市等权，含本市；不得冒充固定五城口径。",
+        },
+        "historical_self": {
+            "status": "AVAILABLE" if history_items else history["status"],
+            "periods": history.get("periods", []),
+            "item_count": len(history_items),
+            "note": "同一城市历史季度合并结构，非跨城比较。",
+        },
+        "structure_observation": {
+            "status": "AVAILABLE" if observation_items else "UNAVAILABLE",
+            "item_count": len(observation_items),
+            "note": "本期集中议题观察，不作跨城特色判断。",
+        },
+    }
+
+    if a_items:
+        display = {
+            "level": "A_fixed_five",
+            "label": "固定五城等权参考（甲方模板候选，尚未批准）",
+            "reference_label": primary["cohort"]["label"],
+            "items": a_items,
+            "official_feature_met": True,
+        }
+    elif c_ok and c_items:
+        display = {
+            "level": "C_comparable",
+            "label": f"同期可比城市等权参考（{c_cohort['reference_city_count']} 城，含本市；非五城口径）",
+            "reference_label": c_cohort["label"],
+            "items": c_items,
+            "official_feature_met": False,
+        }
+    elif history_items:
+        display = {
+            "level": "historical_self",
+            "label": f"本市历史结构参考（{'、'.join(history['periods'])} 合并）",
+            "reference_label": "本市历史结构",
+            "items": history_items,
+            "official_feature_met": False,
+        }
+    else:
+        display = {
+            "level": "structure_observation",
+            "label": "本期结构观察（不做跨城比较）",
+            "reference_label": None,
+            "items": observation_items,
+            "official_feature_met": False,
         }
 
+    legacy_status = (
+        "AVAILABLE" if a_items
+        else ("NO_SUPPORTED_FEATURE" if a_cohort_ok else "REFERENCE_UNAVAILABLE")
+    )
+
     return {
-        "status": "AVAILABLE",
+        "status": legacy_status,
+        "reason": None if a_items else (
+            "固定五城参考未满足条件；已按候选层级提供替代分析" if not a_cohort_ok
+            else "固定五城参考可用，但没有显著高于参考的本市议题"
+        ),
         "policy": policy_payload,
         "primary_statistic_id": primary_id,
         "reference_cohorts": cohorts,
-        "items": selected,
+        "items": a_items,
         "candidate_count": len(candidates),
+        "reference_levels": levels,
+        "display": display,
         "chart": {
             "type": "horizontal_bar_with_reference_marker",
             "bars": [
@@ -405,34 +613,38 @@ def compute_features(
                     "l2_id": c["l2_id"],
                     "label": c["l2_name"],
                     "city_share": c["city_share"],
-                    "reference_share": c["statistics"][primary_id]["reference_share"],
-                    "delta_pp": c["statistics"][primary_id]["delta_pp"],
+                    "reference_share": c.get("reference_share"),
+                    "delta_pp": c.get("delta_pp"),
                 }
-                for c in selected
+                for c in display["items"]
             ],
-            "reference_marker": "per_issue",
-            "primary_statistic_id": primary_id,
-            "reference_note": (
-                "甲方 PDF 的虚线为「全国（现为五城）均值」。每个议题的参考均值不同，"
-                "因此按议题分别给出虚线位置；A/B/C 三个统计分别返回，不得混用。"
-            ),
+            "reference_marker": "per_issue" if display["level"] != "structure_observation" else None,
+            "primary_statistic_id": display["level"],
+            "reference_note": display["label"],
         },
     }
 
 
-
 def compute_changes(
-    store: ProductStore,
+    store: "ProductStore",
     city_id: str,
     quarter: str,
     city_l2: list[dict],
     topic_ok: int,
 ) -> dict:
+    """Quarter-over-quarter share changes over the UNION of both labels.
+
+    True zero transitions participate: a label with records in only one of the
+    two valid quarters is compared against a real 0%. Missing quarters or
+    below-threshold samples yield NO_COMPARABLE_QUARTER; thin observation
+    windows yield EXPLORATORY_SAMPLE_DIFF instead of a strong trend.
+    """
     report_cfg = store.cfg.section("report")
     policy = store.cfg.section("policy")
     max_cards = int(report_cfg["max_change_cards"])
     min_cards = int(report_cfg["min_change_cards"])
     min_messages = int(policy["min_messages_descriptive"])
+    min_ratio = float(policy.get("min_observed_days_ratio", 0.6))
 
     prev = previous_quarter(quarter)
     prev_row = store.quarter_row(city_id, prev)
@@ -455,32 +667,37 @@ def compute_changes(
             "items": [],
         }
 
-    prev_shares = {
-        r["v3_topic_l2_id"]: int(r["messages"]) / prev_ok for r in store.l2_rows(city_id, prev)
-    }
-    curr_shares = {r["v3_topic_l2_id"]: int(r["messages"]) / topic_ok for r in city_l2}
+    curr_row = store.quarter_row(city_id, quarter)
+    curr_ratio = (
+        round(int(curr_row["observed_days"]) / max(1, _quarter_days(quarter)), 4)
+        if curr_row is not None else None
+    )
+    prev_ratio = round(int(prev_row["observed_days"]) / max(1, _quarter_days(prev)), 4)
+
+    curr_counts = {r["v3_topic_l2_id"]: int(r["messages"]) for r in city_l2}
+    prev_counts = {r["v3_topic_l2_id"]: int(r["messages"]) for r in store.l2_rows(city_id, prev)}
+    issue_union = sorted(set(curr_counts) | set(prev_counts))
 
     items: list[dict] = []
-    for l2_id, curr in curr_shares.items():
-        prev_share = prev_shares.get(l2_id)
-        if prev_share is None:
-            continue
-        support = store.national_l2_support(l2_id)
-        if support and bool(support.get("low_support")):
-            continue
-        diff = (curr - prev_share) * 100
+    for l2_id in issue_union:
+        cc = curr_counts.get(l2_id, 0)
+        pc = prev_counts.get(l2_id, 0)
+        support = store.national_l2_support(l2_id) or {}
+        diff = (cc / topic_ok - pc / prev_ok) * 100
         items.append(
             {
                 "l2_id": l2_id,
                 "l2_name": store.taxonomy.l2_name(l2_id),
                 "l1_id": store.taxonomy.l2_parent(l2_id),
                 "l1_name": store.taxonomy.l1_name(store.taxonomy.l2_parent(l2_id)),
-                "previous_share_pct": round(prev_share * 100, 2),
-                "current_share_pct": round(curr * 100, 2),
+                "previous_share_pct": round(pc / prev_ok * 100, 2),
+                "current_share_pct": round(cc / topic_ok * 100, 2),
                 "diff_pp": round(diff, 2),
                 "direction": "up" if diff > 0 else ("down" if diff < 0 else "flat"),
-                "previous_messages": int(round(prev_share * prev_ok)),
-                "current_messages": int(round(curr * topic_ok)),
+                "previous_messages": pc,
+                "current_messages": cc,
+                "zero_transition": bool(cc == 0 or pc == 0),
+                "national_low_support": bool(support.get("low_support")),
             }
         )
 
@@ -490,29 +707,23 @@ def compute_changes(
         return {
             "status": "NO_COMPARABLE_QUARTER",
             "reason": (
-                f"可比较且有充分支持的议题变化仅 {len(selected)} 项，少于下限 {min_cards}，不生成变化卡片"
+                f"可比较议题仅 {len(selected)} 项，少于下限 {min_cards}，不生成变化卡片"
             ),
             "previous_quarter": prev,
             "items": [],
         }
 
-    curr_row = store.quarter_row(city_id, quarter)
-    min_ratio = float(policy.get("min_observed_days_ratio", 0.6))
-    curr_ratio = (
-        round(int(curr_row["observed_days"]) / _quarter_days(quarter), 4) if curr_row is not None else None
-    )
-    prev_ratio = round(int(prev_row["observed_days"]) / _quarter_days(prev), 4)
-    curr_complete = bool(curr_ratio is not None and curr_ratio >= min_ratio)
-    prev_complete = bool(prev_ratio >= min_ratio)
+    weak = curr_ratio is not None and (curr_ratio < min_ratio or prev_ratio < min_ratio)
     coverage_warning = None
-    if not curr_complete or not prev_complete:
+    if weak:
         coverage_warning = (
             f"本期观测天数比例 {curr_ratio:.1%}、上期 {prev_ratio:.1%}"
-            f"（最低要求 {min_ratio:.0%}）；季度覆盖不足时，占比变化可能受采集进度影响。"
+            f"（最低要求 {min_ratio:.0%}）；任一季度覆盖不足时，占比变化仅作探索性样本差异，"
+            "不构成完整季度趋势。"
         )
 
     return {
-        "status": "AVAILABLE",
+        "status": "EXPLORATORY_SAMPLE_DIFF" if weak else "AVAILABLE",
         "previous_quarter": prev,
         "previous_quarter_label": quarter_label(prev),
         "comparability": {
@@ -522,9 +733,11 @@ def compute_changes(
             "previous_topic_ok_rows": prev_ok,
             "current_observed_days_ratio": curr_ratio,
             "previous_observed_days_ratio": prev_ratio,
-            "current_quarter_complete": curr_complete,
-            "previous_quarter_complete": prev_complete,
+            "current_quarter_complete": bool(curr_ratio is not None and curr_ratio >= min_ratio),
+            "previous_quarter_complete": bool(prev_ratio >= min_ratio),
             "coverage_warning": coverage_warning,
+            "item_scope": "union_of_both_quarters",
+            "zero_semantics": "仅出现在一期的议题按另一期为真实 0% 参与变化计算",
             "note": "两个季度使用同一 V3 模型与同一统计政策；变化幅度为占比百分点差异，不代表治理成效。",
         },
         "items": selected,
@@ -619,38 +832,69 @@ def build_aggregate_issue_descriptions(
 ) -> list[dict]:
     """Level-3 content for section four: aggregate issue descriptions.
 
-    These are derived from real statistics and are explicitly *not* resident
-    quotes, so they can be shown without an individual case review. They never
-    contain case text, names, addresses or exact dates.
+    Each card uses the TRUE joint L2 x ctype product for that issue, never the
+    city-wide ctype mix. These are aggregate statistics, not resident quotes.
     """
     descriptions: list[dict] = []
-    top_ctype = ctype_items[0] if ctype_items else None
     stable_rank = topic_ok >= min_descriptive
     for rank, item in enumerate(top_items[:2], start=1):
         if not item.get("conclusive", True):
             continue
-        rank_part = f"，位列第 {rank}" if stable_rank else ""
-        text = (
-            f"本期该市「{item['l2_name']}」相关诉求 {int(item['messages']):,} 条，"
-            f"占已成功分类诉求的 {float(item['share_pct']):.2f}%{rank_part}。"
-        )
-        if top_ctype is not None:
-            text += (
-                f"该市本期诉求性质以「{top_ctype['predicted_type']}」为主，"
-                f"占已分类诉求的 {float(top_ctype['share_pct']):.2f}%。"
+        l2_id = item["l2_id"]
+        share_txt = f"{float(item['share_pct']):.2f}%"
+        if rank == 1:
+            lead = (
+                f"本期「{item['l2_name']}」相关诉求 {int(item['messages']):,} 条，"
+                f"占已成功分类诉求的 {share_txt}"
             )
+        else:
+            lead = (
+                f"另一集中议题为「{item['l2_name']}」（{int(item['messages']):,} 条，{share_txt}）"
+            )
+        if stable_rank:
+            lead += f"，位列第 {rank}"
+        lead += "。"
+
+        joint = store.l2_ctype_rows(city_id, quarter, l2_id)
+        joint_denom = sum(int(r["messages"]) for r in joint)
+        ctype_clause = ""
+        if joint and joint_denom > 0:
+            ordered = sorted(
+                joint,
+                key=lambda r: (-int(r["messages"]), str(r["v3_predicted_type"])),
+            )
+            top_type = ordered[0]
+            top_share = int(top_type["messages"]) / joint_denom
+            second_clause = ""
+            if len(ordered) >= 2:
+                second = ordered[1]
+                second_share = int(second["messages"]) / joint_denom
+                if second_share >= 0.15:
+                    second_clause = (
+                        f"，{second['v3_predicted_type']}类占 {second_share:.1%}"
+                        f"（{int(second['messages']):,} 条）"
+                    )
+            opener = "在本议题内" if rank == 1 else "该议题内"
+            ctype_clause = (
+                f"{opener}，{top_type['v3_predicted_type']}类占 {top_share:.1%}"
+                f"（{int(top_type['messages']):,} 条）{second_clause}。"
+            )
+
+        text = lead + ctype_clause
         if not stable_rank:
-            text += "（本季主题成功分类量低于稳定排名的样本下限，不标注具体位次。）"
+            text += "本季主题成功分类量低于稳定排名下限，不标注具体位次，也不作结构结论。"
+
         descriptions.append(
             {
                 "display_type": "AGGREGATE_ISSUE_DESCRIPTION",
-                "topic_id": item["l2_id"],
+                "topic_id": l2_id,
                 "topic_name": item["l2_name"],
                 "text": text,
                 "is_resident_quote": False,
                 "display_status": "AVAILABLE",
                 "review_status": "AGGREGATE_STAT_ONLY",
-                "source_description": "基于本期真实统计与合规案例归纳，不是具体居民案例，也不是居民原话。",
+                "source_description": "基于本期真实统计的议题级摘要，不含任何具体居民信息，也不是居民原话。",
+                "joint_basis": "city_quarter_l2_ctype",
                 "limitations": [
                     "议题级聚合描述，不含任何具体居民信息",
                     "不得作为居民引语引用",
@@ -659,6 +903,222 @@ def build_aggregate_issue_descriptions(
         )
     return descriptions
 
+
+
+def _fmt_n(n: int | float | None) -> str:
+    if n is None:
+        return "—"
+    return f"{int(round(n)):,}"
+
+
+def _fmt_pctv(v: float | None, digits: int = 2) -> str:
+    if v is None:
+        return "—"
+    return f"{v:.{digits}f}%"
+
+
+def _fmt_ppv(v: float | None) -> str:
+    if v is None:
+        return "—"
+    sign = "+" if v > 0 else ""
+    return f"{sign}{v:.2f}"
+
+
+def build_content_model(pack: dict) -> dict:
+    """Single deterministic prose model shared by web, HTML, Markdown and PDF."""
+    city = pack.get("city") or {}
+    period = pack.get("period") or {}
+    city_name = city.get("city_name") or ""
+    province = city.get("province") or ""
+    region = city.get("region") or ""
+    level = pack.get("level") or ""
+    level_text = {
+        "COMPLETE": "结构完整",
+        "DESCRIPTIVE_ONLY": "描述性报告（不做结论性推断）",
+        "INSUFFICIENT_SAMPLE": "样本不足",
+        "NO_COMPARABLE_QUARTER": "无可比季度",
+        "GEOGRAPHY_UNVERIFIED": "地域未验证",
+        "NO_DATA": "无可用数据",
+    }.get(level, level)
+
+    sections: dict[str, dict] = {}
+
+    profile = pack.get("part1_profile") or {}
+    cards = profile.get("cards") or []
+    card_rows = []
+    for c in cards:
+        value = c.get("value")
+        value_text = _fmt_n(value) if isinstance(value, (int, float)) else (value or "不可用")
+        unit = c.get("unit") or ""
+        sub = ""
+        if c.get("key") == "total_messages":
+            sub = "该城市该季度的当前身份记录数"
+        elif c.get("key") == "period":
+            sub = f"观测 {c.get('observed') or ''}".strip()
+        elif c.get("key") == "main_department" and value:
+            sub = f"{c.get('category_label') or ''}"
+            if c.get("messages") is not None:
+                sub += f" · {_fmt_n(c.get('messages'))} 条（{_fmt_pctv(c.get('share_pct'))}）"
+        card_rows.append({"label": c.get("label") or "", "value_text": f"{value_text}{unit}", "sub_text": sub})
+    sections["profile"] = {
+        "heading": "01 城市画像",
+        "cards": card_rows,
+        "note": "画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。",
+    }
+
+    p2 = pack.get("part2_top_issues") or {}
+    items = p2.get("items") or []
+    lead = ""
+    if len(items) >= 3:
+        lead = "本季最集中：" + "、".join(i["l2_name"] for i in items[:3])
+    summary = p2.get("summary_sentence") or ""
+    if items and p2.get("denominator"):
+        denom = int(p2["denominator"])
+        head = items[:3]
+        parts_txt = "、".join(f"{i['l2_name']}（{i['messages'] / denom * 100:.2f}%）" for i in head)
+        total_pct = sum(int(i["messages"]) for i in head) / denom * 100
+        summary = f"本期诉求最集中于{parts_txt}，前三项合计占已成功分类诉求的{total_pct:.2f}%。"
+    available_count = len(items)
+    sections["top10"] = {
+        "heading": "02 最关注的十大问题",
+        "lead": lead,
+        "summary": summary,
+        "note": (
+            f"占比分母为本季度主题成功分类记录（{_fmt_n(p2.get('denominator'))} 条）；"
+            "横轴为占比，自 0 起始，十项共用同一尺度。" if p2.get("denominator") else
+            "该季度议题数据不可用或样本不足，未生成十大问题排名。"
+        ),
+        "warning": p2.get("warning"),
+    }
+
+    p3 = pack.get("part3_features") or {}
+    display = p3.get("display") or {}
+    level_id = display.get("level") or "structure_observation"
+    f_items = display.get("items") or []
+    feature_lines = []
+    low_support_names = []
+    for it in f_items:
+        if it.get("reference_share_pct") is None:
+            feature_lines.append(
+                f"「{it['l2_name']}」本期 {_fmt_n(it.get('messages'))} 条，占 {_fmt_pctv(it.get('city_share_pct'))}。"
+            )
+        else:
+            feature_lines.append(
+                f"「{it['l2_name']}」本市 {_fmt_pctv(it.get('city_share_pct'))}，"
+                f"参考 {_fmt_pctv(it.get('reference_share_pct'))}，"
+                f"差异 {_fmt_ppv(it.get('delta_pp'))} 个百分点"
+            )
+        support = it.get("support") or {}
+        if support.get("low_support"):
+            low_support_names.append(it["l2_name"])
+    if level_id == "A_fixed_five":
+        f_lead = "柱长为该市议题占比，虚线为固定五城等权参考均值（含本市；甲方模板候选，尚未批准）；柱越过虚线即高于参考平均。"
+    elif level_id == "C_comparable":
+        f_lead = "固定五城参考本期不可用或未达门槛；以下改为同期可比城市等权参考（非甲方五城口径）。"
+    elif level_id == "historical_self":
+        f_lead = "本期无可靠跨城参考；以下为本市历史结构参考（非跨城比较）。"
+    else:
+        f_lead = "本期不具备可靠的跨城参考，以下为本期集中议题的结构观察，不作城市特色判断。"
+    sections["features"] = {
+        "heading": "03 本市特色",
+        "level": level_id,
+        "level_label": display.get("label") or "",
+        "official_feature_met": bool(display.get("official_feature_met")),
+        "lead": f_lead,
+        "items": feature_lines,
+        "level_note": p3.get("reference_levels", {}).get(
+            {"A_fixed_five": "A_fixed_five", "C_comparable": "C_comparable",
+             "historical_self": "historical_self", "structure_observation": "structure_observation"}.get(level_id, ""),
+            {}
+        ).get("note", ""),
+        "low_support_note": (
+            f"参考支持受限：{'、'.join(low_support_names)} 在参考集合中的合计条数低于支持阈值，相关虚线仅作方向性参考。"
+            if low_support_names else ""
+        ),
+    }
+
+    p4 = pack.get("part4_cases") or {}
+    voice_cards = []
+    for d in (p4.get("aggregate_descriptions") or []):
+        voice_cards.append(
+            {
+                "topic": d.get("topic_name") or "",
+                "text": d.get("text") or "",
+                "note": d.get("source_description") or "议题级聚合描述，不含任何具体居民信息。",
+                "is_resident_quote": bool(d.get("is_resident_quote")),
+            }
+        )
+    sections["voices"] = {
+        "heading": "04 典型市民声音",
+        "lead": (
+            "以下为已授权的脱敏居民原声摘录。"
+            if p4.get("cases") else
+            "本期未获展示授权的居民原声，以下为基于真实统计的议题摘要（非居民原话）。"
+        ),
+        "cards": voice_cards,
+        "footer": (
+            f"受控案例候选 {_fmt_n(p4.get('candidate_count') or 0)} 条，"
+            f"获准展示 {len(p4.get('cases') or [])} 条；"
+            "直接引用居民原话需逐条复核与展示授权。"
+        ),
+        "reason": "" if p4.get("cases") or voice_cards else (p4.get("reason") or ""),
+    }
+
+    p5 = pack.get("part5_changes") or {}
+    status5 = p5.get("status") or "NO_COMPARABLE_QUARTER"
+    comp = p5.get("comparability") or {}
+    change_cards = []
+    for it in p5.get("items") or []:
+        change_cards.append(
+            {
+                "name": it.get("l2_name") or "",
+                "l1": it.get("l1_name") or "",
+                "shares": f"{_fmt_pctv(it.get('previous_share_pct'))} → {_fmt_pctv(it.get('current_share_pct'))}",
+                "delta_text": f"{'↗' if (it.get('diff_pp') or 0) > 0 else '↘' if (it.get('diff_pp') or 0) < 0 else '·'} {abs(it.get('diff_pp') or 0):.1f}",
+                "delta_pp": it.get("diff_pp"),
+                "direction": it.get("direction"),
+                "zero_transition": bool(it.get("zero_transition")),
+                "exploratory": status5 == "EXPLORATORY_SAMPLE_DIFF",
+            }
+        )
+    if status5 == "AVAILABLE":
+        c_lead = f"较上季（{p5.get('previous_quarter_label') or p5.get('previous_quarter')}）议题占比变动（百分点）。"
+        c_note = "占比变化仅代表议题结构变化，不代表治理成效或问题严重程度。"
+    elif status5 == "EXPLORATORY_SAMPLE_DIFF":
+        c_lead = "上期或本期观测覆盖不足，以下差异仅作探索性样本结构观察，不构成季度趋势。"
+        c_note = "探索性差异不得作为正式季度变化结论。"
+    else:
+        c_lead = ""
+        c_note = p5.get("reason") or "无上一可比季度（首季或上季不可比），本部分留空。"
+    sections["changes"] = {
+        "heading": "05 本季变化",
+        "mode": "trend" if status5 == "AVAILABLE" else ("exploratory" if status5 == "EXPLORATORY_SAMPLE_DIFF" else "none"),
+        "lead": c_lead,
+        "note": c_note,
+        "warning": comp.get("coverage_warning") or "",
+        "cards": change_cards,
+    }
+
+    binding = pack.get("binding") or {}
+    footer = {
+        "binding": (
+            f"数据绑定：{binding.get('release_id') or '—'} · {binding.get('statistics_version') or '—'} · "
+            f"{binding.get('taxonomy_version') or '—'} · 模板 {binding.get('template_version') or '—'} · "
+            f"事实哈希 {(pack.get('facts_hash_stable') or pack.get('facts_hash') or '')[:12]}…"
+        ),
+        "disclaimer": "本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。",
+    }
+
+    return {
+        "schema": "rads-content-v1",
+        "title": f"{city_name}居民政策诉求季度简报",
+        "kicker": f"{province} · {region}".strip(" ·"),
+        "period_label": period.get("label") or "",
+        "level_text": level_text,
+        "sections": sections,
+        "limitations": pack.get("limitations") or [],
+        "footer": footer,
+    }
 
 def assemble_fact_pack(
     store: ProductStore,
@@ -735,9 +1195,10 @@ def assemble_fact_pack(
             "limitations": ["该城市季度没有任何记录；不生成统计与结论。"],
         }
         payload["facts_hash"] = facts_hash(payload)
-        stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id")}
+        stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model")}
         payload["facts_hash_stable"] = facts_hash(stable)
         payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
+        payload["content_model"] = build_content_model(payload)
         return payload
 
     messages = int(row["messages"])
@@ -1109,9 +1570,10 @@ def assemble_fact_pack(
     }
 
     payload["facts_hash"] = facts_hash(payload)
-    stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id")}
+    stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model")}
     payload["facts_hash_stable"] = facts_hash(stable)
     payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
+    payload["content_model"] = build_content_model(payload)
     return payload
 
 
