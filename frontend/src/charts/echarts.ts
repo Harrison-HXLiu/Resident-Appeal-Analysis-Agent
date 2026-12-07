@@ -54,19 +54,40 @@ export const tooltipBase = {
 
 let mapRegistered: Record<string, boolean> = {}
 
+/** National map: Albers equal-area projection (aspectScale must be 1).
+ *  The file also carries a conventional 南海诸岛 inset built in projected space,
+ *  which suppresses ECharts' built-in lon/lat inset fix. */
 export async function ensureChinaMap(): Promise<void> {
-  if (mapRegistered.china) return
+  if (mapRegistered.china_ea) return
+  const resp = await fetch('/map/china_provinces_ea.json')
+  const geo = await resp.json()
+  echarts.registerMap('china', geo)
+  mapRegistered.china_ea = true
+}
+
+/** Standalone South China Sea inset (projected, own local bounding box). */
+export async function ensureScsMap(): Promise<void> {
+  if (mapRegistered.scs) return
+  const resp = await fetch('/map/south_china_sea.json')
+  const geo = await resp.json()
+  echarts.registerMap('scs', geo)
+  mapRegistered.scs = true
+}
+
+/** Dev-only comparison scheme B: legacy lon/lat file with layoutCenter/LayoutSize. */
+export async function ensureChinaMapLegacy(): Promise<void> {
+  if (mapRegistered.china_legacy) return
   const resp = await fetch('/map/china_provinces.json')
   const geo = await resp.json()
   echarts.registerMap('china', geo)
-  mapRegistered.china = true
+  mapRegistered.china_legacy = true
 }
 
 export async function ensureProvinceMap(provinceAdcode: string): Promise<void> {
   const key = `prov-${provinceAdcode}`
   if (mapRegistered[key]) return
   // One shared city-level file; subset per province at registration time.
-  const resp = await fetch('/map/china_cities.geojson')
+  const resp = await fetch('/map/china_cities_ea.geojson')
   const geo = await resp.json()
   const features = (geo.features as { properties: { parent?: string } }[]).filter(
     (f) => String(f.properties?.parent ?? '').slice(0, 2) === provinceAdcode.slice(0, 2)

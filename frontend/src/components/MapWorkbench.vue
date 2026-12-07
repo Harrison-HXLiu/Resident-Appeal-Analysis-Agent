@@ -6,7 +6,7 @@ import AsyncBlock from './AsyncBlock.vue'
 import BarList from './BarList.vue'
 import KpiStrip from './KpiStrip.vue'
 import { AbortedError } from '../api/http'
-import { disposeOnUnmount, echarts, ensureChinaMap, ensureProvinceMap, tooltipBase } from '../charts/echarts'
+import { disposeOnUnmount, echarts, ensureChinaMap, ensureChinaMapLegacy, ensureProvinceMap, ensureScsMap, tooltipBase } from '../charts/echarts'
 import { ensureMeta, fmtInt, fmtShare, l2Name, meta, quarterLabel } from '../state/meta'
 import type { CityTopicRow, MapRow, NationalPayload } from '../types'
 
@@ -14,6 +14,10 @@ const router = useRouter()
 const route = useRoute()
 
 const MUNICIPALITIES = new Set(['110000', '120000', '310000', '500000'])
+
+// Dev-only comparison harness for H2.2: scheme=B renders the legacy lon/lat
+// file with layoutCenter/layoutSize; default is the Albers-projected map.
+const mapScheme = String(route.query.scheme ?? '') === 'B' ? 'B' : 'C'
 
 function initQuarter(): string {
   const q = String(route.query.q ?? '')
@@ -39,8 +43,12 @@ const loading = ref(false)
 const error = ref('')
 const scopeDenom = ref<number | null>(null)
 
+const kmBBox = ref<{ width: number } | null>(null)
+const scalePx = ref(0)
 const mapEl = ref<HTMLDivElement | null>(null)
+const scsEl = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+let scsChart: echarts.ECharts | null = null
 let currentAc: AbortController | null = null
 let ro: ResizeObserver | null = null
 
@@ -106,7 +114,7 @@ const drilledProvinceName = computed(() =>
 const scopeTotal = computed(() => cityRows.value.reduce((s, r) => s + (r.messages || 0), 0))
 
 const rankingRows = computed(() =>
-  [...cityRows.value].sort((a, b) => b.messages - a.messages).slice(0, 12)
+  [...cityRows.value].sort((a, b) => b.messages - a.messages).slice(0, 10)
 )
 
 /* ---- tooltip hover data (city TOP3 topics, bound to scope) ---- */
@@ -116,21 +124,24 @@ const pendingTopics = new Set<string>()
 let lastHoverCity = ''
 
 function topicKey(cityId: string): string {
-  return state.quarter !== 'ALL' ? `${cityId}|${state.quarter}` : state.year ? `${cityId}|Y${state.year}` : `${cityId}|ALL`
+  const scope = state.quarter !== 'ALL' ? state.quarter : state.year ? `Y${state.year}` : 'ALL'
+  const rid = meta.versions?.release_id ?? ''
+  return `${rid}|${cityId}|${scope}|${state.l1}|${state.ctype}`
 }
 
 async function fetchTopics(cityId: string): Promise<CityTopicRow[]> {
-  if (state.quarter !== 'ALL') return (await api.cityTopics(cityId, state.quarter)).data ?? []
+  const filters = { l1: state.l1 || undefined, ctype: state.ctype || undefined }
+  if (state.quarter !== 'ALL') return (await api.cityTopics(cityId, state.quarter, filters)).data ?? []
   if (state.year) {
     const qs = meta.quarters.filter((q) => q.startsWith(state.year + '-'))
-    const parts = await Promise.all(qs.map((q) => api.cityTopics(cityId, q).catch(() => null)))
+    const parts = await Promise.all(qs.map((q) => api.cityTopics(cityId, q, filters).catch(() => null)))
     const sum = new Map<string, number>()
     for (const part of parts) {
       for (const row of part?.data ?? []) sum.set(row.v3_topic_l2_id, (sum.get(row.v3_topic_l2_id) ?? 0) + (row.messages || 0))
     }
     return [...sum.entries()].map(([id, messages]) => ({ v3_topic_l2_id: id, messages }) as CityTopicRow)
   }
-  return (await api.cityTopics(cityId, null)).data ?? []
+  return (await api.cityTopics(cityId, null, filters)).data ?? []
 }
 
 async function loadTopicTip(cityId: string) {
@@ -211,6 +222,46 @@ function applyCanvasHeight() {
   chart?.resize()
 }
 
+
+/* ---- aspect-true layout ----
+ * ECharts stretches the GeoJSON bounding box to the geo rect when
+ * left/right/top/bottom are used (even with aspectScale=1). layoutCenter +
+ * layoutSize with an explicit aspect keeps x/y pixel scales identical. */
+function mapBBoxRatio(name: string): number {
+  const geo = echarts.getMap(name)?.geoJSON as
+    | { features?: { geometry?: { type?: string; coordinates?: unknown } }[] }
+    | undefined
+  if (!geo?.features) return 1.2
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  const walk = (coords: unknown) => {
+    if (!Array.isArray(coords)) return
+    if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+      const [x, y] = coords as number[]
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+      return
+    }
+    for (const c of coords) walk(c)
+  }
+  for (const f of geo.features) walk(f.geometry?.coordinates)
+  if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY) return 1.2
+  return (maxX - minX) / (maxY - minY)
+}
+
+function mapFitLayout(name: string, aspectScale: number, target?: HTMLElement | null) {
+  const el = target ?? mapEl.value
+  const W = el?.clientWidth ?? 900
+  const Hpx = el?.clientHeight ?? 520
+  const m = 22
+  const ratio = mapBBoxRatio(name) * aspectScale
+  const maxW = Math.max(40, W - 2 * m)
+  const maxH = Math.max(40, Hpx - 2 * m)
+  const size = ratio >= 1 ? Math.min(maxW, maxH * ratio) : Math.min(maxH, maxW / ratio)
+  return { layoutCenter: ['50%', '50%'] as [string, string], layoutSize: Math.round(size), aspectScale, ratio }
+}
+
 /* ---- zoom controls ---- */
 
 function currentZoom(): number {
@@ -233,6 +284,11 @@ function buildOption() {
   if (!chart) return
   const isDrill = !!state.provAdcode
   const regionName = isDrill ? `prov-${state.provAdcode}` : 'china'
+  const fit = mapFitLayout(regionName, mapScheme === 'B' ? 0.75 : 1)
+  if (!isDrill && kmBBox.value) {
+    const drawnWidth = fit.ratio >= 1 ? fit.layoutSize : fit.layoutSize * fit.ratio
+    scalePx.value = Math.max(30, Math.round((500 / kmBBox.value.width) * drawnWidth))
+  }
 
   const featureVals = new Map<string, number>()
   if (!isDrill) {
@@ -268,6 +324,7 @@ function buildOption() {
   const segs = quantileSegments(valuesList.map(([, v]) => v))
   legendSegs.value = segs
   const mapData = valuesList.map(([name, value]) => ({ name, value }))
+  const hiddenLabels = new Set(['天津市', '上海市', '香港特别行政区', '澳门特别行政区'])
   const geoRegions = valuesList.map(([name, value]) => {
     const special = name === '海南省' || name === '台湾省'
     return {
@@ -276,19 +333,10 @@ function buildOption() {
         areaColor: colorFor(value, segs),
         ...(special ? { borderColor: '#3f5568', borderWidth: 1.2 } : {}),
       },
+      ...(hiddenLabels.has(name) ? { label: { show: false } } : {}),
       emphasis: { itemStyle: { areaColor: value ? '#8fb0c8' : '#efece5' } },
     }
   })
-  if (!isDrill) {
-    // ECharts injects the 南海诸岛 inset for maps registered as china; make the
-    // frame and label clearly legible instead of thin white-on-white lines.
-    geoRegions.push({
-      name: '南海诸岛',
-      itemStyle: { areaColor: '#f7f6f2', borderColor: '#3f5568', borderWidth: 1.2 },
-      label: { show: true, color: '#22313d', fontSize: 10, fontWeight: 600 },
-      emphasis: { itemStyle: { areaColor: '#f7f6f2' } },
-    } as never)
-  }
   const aggById = new Map(cityRows.value.map((r) => [r.city_id, r.messages]))
   const missing: string[] = []
   const scatterRows = isDrill
@@ -372,7 +420,8 @@ function buildOption() {
             )
           }
           const tips = topicCache.get(topicKey(city.city_id))
-          const tipLabel = state.quarter !== 'ALL' ? '本季热点 TOP3' : state.year ? '本年热点 TOP3' : '累计热点 TOP3'
+          const filterTag = state.l1 || state.ctype ? '（当前筛选）' : ''
+          const tipLabel = state.quarter !== 'ALL' ? `本季热点 TOP3${filterTag}` : state.year ? `本年热点 TOP3${filterTag}` : `累计热点 TOP3${filterTag}`
           lines.push(`<div class="tt-sub">${tipLabel}</div>`)
           lines.push(
             tips && tips.length
@@ -388,10 +437,7 @@ function buildOption() {
         roam: true,
         scaleLimit: { min: 0.9, max: 10 },
         zoom: 1,
-        top: 12,
-        bottom: 12,
-        left: 14,
-        right: 14,
+        ...fit,
         label: isDrill
           ? { show: false }
           : {
@@ -533,10 +579,12 @@ function onMapClick(params: any) {
 /* ---- lifecycle ---- */
 
 onMounted(async () => {
-  const [pm, ct] = await Promise.all([
+  const [pm, ct, ctrl] = await Promise.all([
     fetch('/map/provinces_meta.json').then((r) => r.json()),
-    fetch('/map/city_centroids.json').then((r) => r.json()),
+    fetch('/map/city_centroids_ea.json').then((r) => r.json()),
+    fetch('/map/MAP_CONTROL_POINTS.json').then((r) => r.json()).catch(() => null),
   ])
+  if (ctrl?.projection_bbox_km) kmBBox.value = ctrl.projection_bbox_km
   provincesMeta.value = pm
   centroids.value = ct
   try {
@@ -559,7 +607,32 @@ onMounted(async () => {
     baseCities.value = []
   }
   await ensureMeta()
-  await ensureChinaMap()
+  if (mapScheme === 'B') await ensureChinaMapLegacy()
+  else await ensureChinaMap()
+  if (mapScheme !== 'B') {
+    await ensureScsMap()
+    if (scsEl.value) {
+      scsChart = echarts.init(scsEl.value, undefined, { renderer: 'canvas' })
+      scsChart.setOption({
+        animation: false,
+        geo: {
+          map: 'scs',
+          silent: true,
+          ...mapFitLayout('scs', 1, scsEl.value),
+          label: { show: false },
+          itemStyle: { areaColor: '#f7f6f2', borderColor: '#3f5568', borderWidth: 1.05 },
+          regions: [
+            {
+              name: '南海诸岛',
+              itemStyle: { areaColor: '#f7f6f2', borderColor: '#3f5568', borderWidth: 1.05 },
+              label: { show: true, color: '#22313d', fontSize: 10 },
+            },
+          ],
+          emphasis: { disabled: true },
+        },
+      } as never)
+    }
+  }
   if (mapEl.value) {
     chart = echarts.init(mapEl.value, undefined, { renderer: 'canvas' })
     ;(window as unknown as { __radsChart?: unknown }).__radsChart = chart
@@ -575,6 +648,10 @@ onMounted(async () => {
   }
   ro = new ResizeObserver(() => {
     applyCanvasHeight()
+    if (scsChart && scsEl.value) {
+      scsChart.resize()
+      scsChart.setOption({ geo: mapFitLayout('scs', 1, scsEl.value) } as never)
+    }
   })
   if (mapEl.value) ro.observe(mapEl.value)
 })
@@ -597,6 +674,7 @@ onBeforeUnmount(() => {
   currentAc?.abort()
   ro?.disconnect()
   disposeOnUnmount(chart)
+  disposeOnUnmount(scsChart)
 })
 
 /* ---- KPI & reconciliation ---- */
@@ -623,7 +701,7 @@ const kpiItems = computed(() => [
   {
     label: '可报告城市（全国）',
     value: fmtInt(ov.value?.distinct_reporting_city_ids),
-    sub: '仅含已验证地域编码；省级视域城市数见右侧排名',
+    sub: `覆盖 ${meta.provinces.length || '—'} 个省级单位；仅含已验证地域编码`,
   },
   {
     label: '全国观测范围',
@@ -664,7 +742,20 @@ const showRecon = computed(
   () => !state.provAdcode && !state.l1 && !state.ctype && state.quarter === 'ALL' && !state.year && !!recon.value
 )
 
-const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP12'))
+function l2L1Name(id: string): string {
+  return meta.topics?.l1.find((x) => x.id === id)?.name ?? id
+}
+
+const nationalHot = computed(() => {
+  const rows = national.value?.l1 ?? []
+  const denom = ov.value?.topic_ok_rows ?? 0
+  return [...rows]
+    .map((r) => ({ id: String(r.v3_topic_l1_id), name: l2L1Name(String(r.v3_topic_l1_id)), value: Number(r.messages) || 0, sharePct: denom ? (Number(r.messages) / denom) * 100 : null }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 5)
+})
+
+const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP10'))
 
 const drillUnmapped = ref<string[]>([])
 
@@ -772,19 +863,44 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
               <p class="small muted">可切换季度或清除主题/性质筛选后重试；未知地域记录不并入任何城市。</p>
             </div>
           </div>
+          <div v-if="mapScheme !== 'B' && !state.provAdcode" class="scs-panel" aria-label="南海诸岛附图">
+            <div ref="scsEl" class="scs-canvas"></div>
+          </div>
         </div>
         <div class="map-legend">
-          <span v-for="s in legendSegs" :key="s.label" class="lg-item">
-            <i class="lg-swatch" :style="{ background: s.color }"></i>{{ s.label }}
-          </span>
-          <span class="lg-item"><i class="lg-swatch" style="background: #e9e6df"></i>无可用数据</span>
-          <span class="lg-item"><i class="lg-dot"></i>城市点位（大小∝诉求量，点击进入简报）</span>
+          <div class="lg-title">图例与读图说明</div>
+          <div class="lg-row">
+            <span v-for="s in legendSegs" :key="s.label" class="lg-item">
+              <i class="lg-swatch" :style="{ background: s.color }"></i>{{ s.label }}
+            </span>
+            <span class="lg-item"><i class="lg-swatch" style="background: #e9e6df"></i>无可用数据</span>
+          </div>
+          <div class="lg-row">
+            <span class="lg-item"><i class="lg-dot"></i>城市点位（大小∝诉求量）</span>
+            <span v-if="scalePx" class="lg-item scale"><i class="lg-bar" :style="{ width: scalePx + 'px' }"></i>500 km</span>
+          </div>
+          <p class="lg-note">点击省份下钻；点击点位或右侧列表进入城市简报。颜色为诉求量分位分档，不代表满意度或治理水平。</p>
         </div>
         <p class="map-foot tiny muted">
           地图颜色为诉求量分位分档，不代表满意度或治理水平；省级色块与城市点位分别表示省、市两级统计。滚轮缩放，拖动平移。
         </p>
       </div>
 
+      <div class="side-col">
+      <aside class="side-panel panel hot-panel">
+        <div class="panel-head">
+          <span class="panel-title">全国热点一级议题 TOP5</span>
+          <span class="panel-sub">全部季度累计</span>
+        </div>
+        <div class="panel-body side-body">
+          <BarList
+            :items="nationalHot"
+            :max="nationalHot[0]?.value ?? 1"
+            @select="(id) => { state.l1 = id; syncQuery() }"
+          />
+          <div class="side-note tiny muted">按诉求量降序，点击可筛选一级主题。</div>
+        </div>
+      </aside>
       <aside class="side-panel panel">
         <div class="panel-head">
           <span class="panel-title">{{ rankingTitle }}</span>
@@ -825,11 +941,12 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
           </div>
         </div>
       </aside>
+      </div>
     </div>
 
     <p class="scope-note tiny muted">
       口径：{{ state.quarter === 'ALL' ? (state.year ? state.year + '年累计' : '全部季度累计') : quarterLabel(state.quarter) + ' 单季' }}；
-      未知地域记录单列，不并入任何城市。数据版本 {{ meta.versions?.release_id ?? '—' }} ·
+      未知地域记录单列，不并入任何城市。采集更新时间：未记录（不以系统时间替代）。数据版本 {{ meta.versions?.release_id ?? '—' }} ·
       <router-link to="/notes">数据说明</router-link>
     </p>
   </section>
@@ -862,11 +979,12 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 12px;
   margin-top: 12px;
   align-items: start;
 }
+.side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .map-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .map-toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -881,20 +999,35 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 .icon-btn:hover { background: var(--c-surface-soft); }
 .icon-btn.wide { font-size: 12px; }
 .map-stage { position: relative; }
-.map-canvas { width: 100%; height: clamp(420px, 40vw, 560px); }
+.map-canvas { width: 100%; height: clamp(480px, 44vw, 560px); }
 .map-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   gap: 10px; text-align: center; background: rgba(255,255,255,.82);
 }
 .map-overlay .empty-text p { margin: 3px 0; }
-.map-legend {
-  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  padding: 6px 14px 0; font-size: var(--text-2xs); color: var(--c-muted);
+.scs-panel {
+  position: absolute; right: 14px; bottom: 14px; z-index: 2;
+  width: 168px; height: 206px; padding: 4px;
+  background: rgba(255,255,255,.94);
+  border: 1px solid var(--c-line); border-radius: var(--r-md);
+  pointer-events: none;
 }
+.scs-canvas { width: 100%; height: 100%; }
+.map-legend {
+  position: absolute; left: 14px; bottom: 14px; z-index: 2;
+  max-width: 46%;
+  padding: 8px 12px; font-size: var(--text-2xs); color: var(--c-muted);
+  background: rgba(255,255,255,.94);
+  border: 1px solid var(--c-line); border-radius: var(--r-md);
+}
+.lg-title { font-size: var(--text-xs); color: var(--c-ink); font-weight: 600; margin-bottom: 4px; }
+.lg-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.lg-note { margin: 4px 0 0; line-height: 1.6; }
+.lg-bar { display: inline-block; height: 5px; border: 1px solid var(--c-muted); border-top: 0; vertical-align: middle; }
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
 .lg-swatch { width: 13px; height: 10px; border-radius: 2px; display: inline-block; }
 .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(29,59,82,.78); display: inline-block; }
-.map-foot { padding: 4px 14px 10px; line-height: 1.7; }
+.map-foot { padding: 6px 14px 10px; line-height: 1.7; }
 .side-body { display: flex; flex-direction: column; gap: 12px; }
 .side-note { border-top: 1px dashed var(--c-line); padding-top: 10px; line-height: 1.7; }
 .scope-note { margin-top: 10px; }
@@ -911,6 +1044,8 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 
 @media (max-width: 1180px) {
   .workbench-grid { grid-template-columns: 1fr; }
-  .map-canvas { height: 420px; }
+  .map-canvas { height: 440px; }
+  .scs-panel { position: static; margin: 8px auto 0; }
+  .map-legend { position: static; max-width: none; margin: 8px 14px 0; }
 }
 </style>

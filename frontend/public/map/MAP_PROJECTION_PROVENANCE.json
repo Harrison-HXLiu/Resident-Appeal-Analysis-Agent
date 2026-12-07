@@ -1,0 +1,18 @@
+{
+ "generated_at_utc": "2026-12-07T02:42:17Z",
+ "method": "Albers equal-area conic, spherical radius 6371.0088 km",
+ "parameters_degrees": {
+  "standard_parallel_1": 25.0,
+  "standard_parallel_2": 47.0,
+  "central_meridian": 105.0,
+  "latitude_of_origin": 0.0
+ },
+ "unit": "km (x east, y north); ECharts geo aspectScale must be 1",
+ "sources": {
+  "china_provinces.json": "fdefb0ccf4c040bf78fa60e5d86599f6566405920c6e4d0d0dc04b7413889b0e",
+  "china_cities.geojson": "727c54e8db77e13e251bb195701d7be25595af7364eab86ae9a0f963ad55dffd",
+  "city_centroids.json": "274d1c3932ecdbed839fa6ea70cd9a527e28799c2f27bb455071d23c14b40d5e"
+ },
+ "inset": "Hainan offshore polygons and a conventional nine-dash frame are placed in a bottom-right inset box; a region named 南海诸岛 suppresses the built-in ECharts lon/lat fix.",
+ "license_status": "PENDING_OWNER_CONFIRMATION (source boundaries: Alibaba DataV GeoAtlas; no approval number)"
+}

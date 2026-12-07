@@ -23,9 +23,21 @@ export const api = {
   cities: (limit = 500, o?: RequestOptions) => getJSON<CityRow[]>(`/api/v1/statistics/cities${qs({ limit })}`, o),
   cityQuarters: (cityId: string, o?: RequestOptions) =>
     getJSON<CityQuarterRow[]>(`/api/v1/statistics/city/${encodeURIComponent(cityId)}/quarters`, o),
-  cityTopics: (cityId: string, quarter: string | null, o?: RequestOptions) =>
+  cityTopics: (
+    cityId: string,
+    quarter: string | null,
+    filters: { year?: string; l1?: string; ctype?: string } = {},
+    o?: RequestOptions
+  ) =>
     getJSON<CityTopicRow[]>(
-      `/api/v1/statistics/city/${encodeURIComponent(cityId)}/topics${qs({ quarter: quarter ?? undefined, level: 'l2', limit: 10 })}`,
+      `/api/v1/statistics/city/${encodeURIComponent(cityId)}/topics${qs({
+        quarter: quarter ?? undefined,
+        year: filters.year,
+        l1: filters.l1,
+        ctype: filters.ctype,
+        level: 'l2',
+        limit: 10,
+      })}`,
       o
     ),
   mapAggregate: (

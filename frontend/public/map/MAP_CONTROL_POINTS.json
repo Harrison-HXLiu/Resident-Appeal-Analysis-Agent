@@ -1,0 +1,75 @@
+{
+ "projection_bbox_km": {
+  "minx": -2618.96,
+  "miny": 1884.248,
+  "maxx": 2201.158,
+  "maxy": 5938.713,
+  "width": 4820.119,
+  "height": 4054.465,
+  "ratio_w_h": 1.18884
+ },
+ "control_projected_km": {
+  "beijing": [
+   954.548,
+   4360.791
+  ],
+  "urumqi": [
+   -1373.343,
+   4868.638
+  ],
+  "guangzhou": [
+   849.144,
+   2454.169
+  ],
+  "harbin": [
+   1649.01,
+   5149.24
+  ],
+  "sanya": [
+   488.224,
+   1895.72
+  ],
+  "shanghai": [
+   1537.261,
+   3452.287
+  ],
+  "lhasa": [
+   -1319.846,
+   3238.236
+  ],
+  "xian": [
+   355.297,
+   3683.104
+  ]
+ },
+ "pairwise_km": {
+  "beijing-urumqi": 2382.643,
+  "beijing-guangzhou": 1909.533,
+  "beijing-harbin": 1050.68,
+  "beijing-sanya": 2508.791,
+  "beijing-shanghai": 1079.321,
+  "beijing-lhasa": 2536.336,
+  "beijing-xian": 904.634,
+  "urumqi-guangzhou": 3281.632,
+  "urumqi-harbin": 3035.351,
+  "urumqi-sanya": 3507.659,
+  "urumqi-shanghai": 3236.923,
+  "urumqi-lhasa": 1631.28,
+  "urumqi-xian": 2096.112,
+  "guangzhou-harbin": 2811.262,
+  "guangzhou-sanya": 664.927,
+  "guangzhou-shanghai": 1212.331,
+  "guangzhou-lhasa": 2306.356,
+  "guangzhou-xian": 1324.449,
+  "harbin-sanya": 3454.391,
+  "harbin-shanghai": 1700.628,
+  "harbin-lhasa": 3530.728,
+  "harbin-xian": 1955.313,
+  "sanya-shanghai": 1877.067,
+  "sanya-lhasa": 2251.991,
+  "sanya-xian": 1792.32,
+  "shanghai-lhasa": 2865.115,
+  "shanghai-xian": 1204.291,
+  "lhasa-xian": 1733.208
+ }
+}
