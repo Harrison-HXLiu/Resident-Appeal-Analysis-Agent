@@ -305,6 +305,73 @@ export interface ChangeItem {
   direction: 'up' | 'down' | string
   previous_messages?: number
   current_messages?: number
+  zero_transition?: boolean
+  national_low_support?: boolean
+}
+
+export interface ReferenceDisplayItem {
+  l2_id: string
+  l2_name: string
+  l1_id: string
+  l1_name: string
+  messages: number
+  city_share: number
+  city_share_pct: number | null
+  reference_share: number | null
+  reference_share_pct: number | null
+  delta_pp: number | null
+  support?: { low_support?: boolean; reference_messages?: number; reference_quarters?: string[] } | null
+  comparability_status?: string
+  limitations?: string[]
+  statistic_id?: string
+}
+
+export interface ContentModel {
+  schema: string
+  title: string
+  kicker: string
+  period_label: string
+  level_text: string
+  sections: {
+    profile: { heading: string; cards: { label: string; value_text: string; sub_text: string }[]; note?: string }
+    top10: { heading: string; lead?: string; summary?: string; note?: string; warning?: string | null }
+    features: {
+      heading: string
+      level: string
+      level_label: string
+      official_feature_met: boolean
+      lead?: string
+      items: string[]
+      level_note?: string
+      low_support_note?: string
+    }
+    voices: {
+      heading: string
+      lead?: string
+      cards: { topic: string; text: string; note?: string; is_resident_quote?: boolean }[]
+      footer?: string
+      reason?: string
+    }
+    changes: {
+      heading: string
+      mode: 'trend' | 'exploratory' | 'none'
+      lead?: string
+      note?: string
+      warning?: string
+      cards: {
+        name: string
+        l1: string
+        shares: string
+        delta_text: string
+        delta_pp: number | null
+        direction?: string
+        zero_transition?: boolean
+        exploratory?: boolean
+      }[]
+    }
+  }
+  limitations: string[]
+  footer: { binding?: string; disclaimer?: string }
 }
 
 export interface ChangePart {
@@ -371,7 +438,16 @@ export interface FactPack {
     available_issue_count?: number
     topic_coverage?: number | null
   } | null
-  part3_features: FeaturePart | null
+  part3_features: (FeaturePart & {
+    display?: {
+      level: string
+      label: string
+      reference_label?: string | null
+      items: ReferenceDisplayItem[]
+      official_feature_met: boolean
+    }
+    reference_levels?: Record<string, { status: string; item_count?: number; note?: string; periods?: string[] }>
+  }) | null
   part4_cases: CasesPart | null
   part5_changes: ChangePart | null
   ctype?: { denominator: number; items: { predicted_type: string; messages: number; share_pct: number }[] }
@@ -380,6 +456,7 @@ export interface FactPack {
   data_status?: string
   facts_hash?: string
   facts_hash_stable?: string
+  content_model?: ContentModel
   report_id?: string
 }
 

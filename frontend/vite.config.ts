@@ -5,10 +5,11 @@ import vue from '@vitejs/plugin-vue'
 // Dev server proxies to the SSH-tunneled staging entry (127.0.0.1:8082 ->
 // server nginx -> business backend -> data service). Production build is
 // served by the same-origin nginx, so no proxy is involved there.
+const apiTarget = process.env.RADS_API_TARGET || 'http://127.0.0.1:8082'
 const proxy = {
-  '/api': { target: 'http://127.0.0.1:8082', changeOrigin: true },
-  '/health': { target: 'http://127.0.0.1:8082', changeOrigin: true },
-  '/ready': { target: 'http://127.0.0.1:8082', changeOrigin: true },
+  '/api': { target: apiTarget, changeOrigin: true },
+  '/health': { target: apiTarget, changeOrigin: true },
+  '/ready': { target: apiTarget, changeOrigin: true },
 }
 
 export default defineConfig({

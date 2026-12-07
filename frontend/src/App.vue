@@ -21,14 +21,10 @@ onBeforeUnmount(() => off?.())
     <header class="app-header">
       <div class="header-inner">
         <router-link to="/" class="brand" aria-label="返回全国地图">
-          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--c-primary)" />
-            <path d="M8 21.5V10.5h7.2c2.6 0 4.3 1.5 4.3 3.9 0 1.8-.9 3-2.6 3.6l3.1 3.5h-3.2l-2.7-3.2h-3v3.2H8zm3.1-5.7h3.8c1.3 0 2-.7 2-1.6 0-1-.7-1.6-2-1.6h-3.8v3.2z" fill="#fff" />
-            <rect x="21" y="22" width="4" height="2" fill="#fff" opacity=".75" />
-          </svg>
+          <img src="/brand/logo.png" alt="中国社会科学院数量经济与技术经济研究所" class="brand-logo" />
           <span class="brand-text">
-            <strong>全国居民诉求研究平台</strong>
-            <small>居民政策诉求分析 · 研究候选系统</small>
+            <strong>居民政策诉求监测分析平台</strong>
+            <small>全国居民诉求研究 · 研究候选系统</small>
           </span>
         </router-link>
         <nav class="main-nav" aria-label="主导航">
@@ -82,7 +78,7 @@ onBeforeUnmount(() => off?.())
 }
 .brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; text-decoration: none; }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 28px; height: 28px; flex: 0 0 auto; }
+.brand-logo { height: 38px; width: auto; flex: 0 0 auto; }
 .brand-text strong { display: block; font-size: 15px; color: var(--c-ink); letter-spacing: .01em; white-space: nowrap; }
 .brand-text small { display: block; font-size: 10px; color: var(--c-faint); letter-spacing: .04em; white-space: nowrap; }
 .main-nav { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
