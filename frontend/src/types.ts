@@ -342,6 +342,7 @@ export interface ContentModel {
       official_feature_met: boolean
       lead?: string
       items: string[]
+      cohort_note?: string
       level_note?: string
       low_support_note?: string
     }
