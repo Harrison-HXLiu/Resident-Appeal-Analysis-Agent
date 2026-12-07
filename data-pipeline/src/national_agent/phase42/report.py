@@ -108,6 +108,9 @@ def render_markdown(pack: dict) -> str:
     if feat.get("low_support_note"):
         lines.append("")
         lines.append(feat["low_support_note"])
+    if feat.get("cohort_note"):
+        lines.append("")
+        lines.append(feat["cohort_note"])
     if feat.get("level_note"):
         lines.append("")
         lines.append(feat["level_note"])
@@ -251,6 +254,8 @@ def render_html(pack: dict) -> str:
         parts.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in feat["items"]) + "</ul>")
     if feat.get("low_support_note"):
         parts.append(f"<p class='note'>{esc(feat['low_support_note'])}</p>")
+    if feat.get("cohort_note"):
+        parts.append(f"<p class='note'>{esc(feat['cohort_note'])}</p>")
     if feat.get("level_note"):
         parts.append(f"<p class='note'>{esc(feat['level_note'])}</p>")
 

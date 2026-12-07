@@ -1019,6 +1019,40 @@ def build_content_model(pack: dict) -> dict:
         f_lead = "本期无可靠跨城参考；以下为本市历史结构参考（非跨城比较）。"
     else:
         f_lead = "本期不具备可靠的跨城参考，以下为本期集中议题的结构观察，不作城市特色判断。"
+    cohorts = p3.get("reference_cohorts") or {}
+    primary_id = p3.get("primary_statistic_id") or "A_fixed_five_equal_weight"
+    primary_cohort = cohorts.get(primary_id) or {}
+    c_cohort_info = cohorts.get("C_comparable_cities_equal_weight") or {}
+    if level_id == "A_fixed_five":
+        planned = primary_cohort.get("planned_city_count") or 0
+        actual = primary_cohort.get("actual_city_count") or primary_cohort.get("reference_city_count") or 0
+        names = primary_cohort.get("used") or []
+        name_txt = "、".join(x.get("city_name") or "" for x in names if x.get("city_name"))
+        partial = primary_cohort.get("reference_quality_status") == "PARTIAL_COHORT"
+        includes = bool(primary_cohort.get("include_target_city")) and any(
+            str(x.get("city_id")) == str((pack.get("city") or {}).get("city_id")) for x in names
+        )
+        cohort_note = (
+            f"参考集合：计划 {planned} 城，实际 {actual} 城等权"
+            f"{'（部分队列）' if partial else ''}{'，含本市' if includes else '，不含本市'}。"
+            f"参考城市：{name_txt or '见事实包'}。政策为甲方模板候选，未经甲方批准；"
+            "单个议题的参考城数可能少于队列城数（该议题在部分参考城市无记录）。"
+        )
+    elif level_id == "C_comparable":
+        actual = c_cohort_info.get("actual_city_count") or 0
+        includes = bool(c_cohort_info.get("include_target_city"))
+        cohort_note = (
+            f"参考集合：同期可比城市 {actual} 城等权{'，含本市' if includes else '，不含本市'}；"
+            "非甲方固定五城口径，未经甲方批准，不得作为正式城市特色结论。"
+        )
+    elif level_id == "historical_self":
+        periods = (p3.get("reference_levels", {}).get("historical_self", {}) or {}).get("periods") or []
+        cohort_note = (
+            f"参考集合：本市历史结构（{'、'.join(periods)} 合并）；非跨城比较，"
+            "不得作为城市间特色结论。"
+        )
+    else:
+        cohort_note = "本期结构观察：不含跨城比较，不计为甲方特色章节通过。"
     sections["features"] = {
         "heading": "03 本市特色",
         "level": level_id,
@@ -1026,6 +1060,7 @@ def build_content_model(pack: dict) -> dict:
         "official_feature_met": bool(display.get("official_feature_met")),
         "lead": f_lead,
         "items": feature_lines,
+        "cohort_note": cohort_note,
         "level_note": p3.get("reference_levels", {}).get(
             {"A_fixed_five": "A_fixed_five", "C_comparable": "C_comparable",
              "historical_self": "historical_self", "structure_observation": "structure_observation"}.get(level_id, ""),
