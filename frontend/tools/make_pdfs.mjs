@@ -13,18 +13,26 @@ const outRoot = process.argv[3] || 'reports_out'
 const commit = process.argv[4] || 'unknown'
 
 const combos = [
-  { city: '320500', quarter: '2025-Q1', role: 'flagship' },
-  { city: '370200', quarter: '2025-Q1', role: 'large_sample' },
-  { city: '330100', quarter: '2025-Q1', role: 'large_sample' },
+  { city: '320500', quarter: '2025-Q1', role: 'flagship_A_level' },
+  { city: '370200', quarter: '2026-Q2', role: 'large_city_truncated' },
+  { city: '330100', quarter: '2025-Q1', role: 'high_sample' },
+  { city: '460200', quarter: '2026-Q2', role: 'truncated_reference_missing' },
   { city: '420600', quarter: '2025-Q1', role: 'mid_sample' },
-  { city: '460200', quarter: '2026-Q1', role: 'first_quarter_no_history' },
-  { city: '460200', quarter: '2026-Q2', role: 'large_sample_truncated_missing_reference' },
   { city: '341100', quarter: '2025-Q1', role: 'feature_unavailable' },
   { city: '623000', quarter: '2020-Q1', role: 'insufficient_sample' },
-  { city: '370200', quarter: '2005-Q3', role: 'first_quarter_truncated_insufficient' },
-  { city: '330100', quarter: '2017-Q3', role: 'first_quarter_no_reference' },
-  { city: '210100', quarter: '2025-Q1', role: 'descriptive_only_truncated' },
-  { city: '510100', quarter: '2025-Q1', role: 'southwest_truncated_no_feature' },
+  { city: '330100', quarter: '2017-Q3', role: 'no_five_city_reference' },
+  { city: '370200', quarter: '2025-Q1', role: 'sufficient_reference' },
+  { city: '460200', quarter: '2026-Q1', role: 'first_quarter_no_history' },
+  { city: '210100', quarter: '2025-Q1', role: 'zero_transition_exploratory' },
+  { city: '510100', quarter: '2025-Q1', role: 'southwest_truncated' },
+  { city: '320500', quarter: '2024-Q4', role: 'previous_quarter_comparison' },
+  { city: '370200', quarter: '2005-Q3', role: 'first_truncated' },
+  { city: '110000', quarter: '2025-Q1', role: 'municipality' },
+  { city: '440100', quarter: '2025-Q1', role: 'south_china_large' },
+  { city: '420100', quarter: '2025-Q2', role: 'central_china' },
+  { city: '320600', quarter: '2025-Q1', role: 'east_china_mid' },
+  { city: '532300', quarter: '2025-Q3', role: 'southwest_small' },
+  { city: '510700', quarter: '2025-Q3', role: 'stratified_complete' },
 ]
 
 const pdfDir = path.join(outRoot, 'pdf')
