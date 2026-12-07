@@ -1,0 +1,158 @@
+# Reference cohort policy for the "本市特色" comparison.
+#
+# The client PDF requires the dashed reference line to be "全国（现为五城）均值"
+# but does not define the calculation. This file is the single configurable
+# source for that definition. Changing the reference cities or the weighting
+# only requires editing this file and refreshing the data release; the API
+# structure does not change.
+
+reference_policy_id: "reference-cohort-v1"
+version: "1.1.0"
+approved_by_client: false
+approval_status: "NOT_APPROVED_BY_CLIENT"
+approval_note: >
+  甲方 PDF 未明确「全国（现为五城）均值」的计算方式。本文件是本方候选政策，
+  不得表述为甲方已批准口径。甲方确认后只需修改本文件并刷新数据版本。
+
+# Confirmed from the frozen Gate 9 pilot selection
+# (02_ACTIVE/phase41_semantic_quality/gate9/city_reports/pilot_selection.json,
+# status CANDIDATE, quarter 2026-Q2) and from the Gate 9 builder constant.
+reference_city_ids:
+  - "320500"
+  - "370200"
+  - "420600"
+  - "341100"
+  - "460200"
+reference_city_names:
+  - "苏州市"
+  - "青岛市"
+  - "襄阳市"
+  - "滁州市"
+  - "三亚市"
+reference_cohort_origin: "gate9_pilot_selection_2026Q2"
+
+weighting: "equal_city_weight"
+weighting_note: >
+  每个参考城市先计算其自身议题占比，再对城市等权平均。
+  不得用全国合并留言比例代替五城均值；全国合并比例只能作为另一个独立指标保留。
+
+quarter_alignment: "same_quarter"
+quarter_alignment_note: "参考城市必须与目标城市处于同一季度。"
+
+minimum_sample_size: 30
+minimum_sample_size_note: "参考城市该季度主题成功分类量低于此值时排除，并记录原因。"
+
+minimum_topic_coverage: 0.5
+minimum_topic_coverage_note: "参考城市该季度主题分类覆盖率低于此值时排除，并记录原因。"
+
+minimum_issue_support: 10
+minimum_issue_support_note: >
+  某议题在全部参考城市中的合计条数低于此值时，该议题的参考均值标记为低支持，
+  差异幅度必须提示噪声较大，不得作为强结论。
+  修订（1.1.0）：支持度改为参考集合合计口径；此前按单城最小条数判断，
+  与"真实零值参与等权平均"的口径不兼容。
+
+observation_window_policy: "require_minimum_observed_days_ratio"
+observation_window_note: >
+  必须区分四件事：observed_days_ratio（实际出现留言的天数比例）、observed_date_span（最早与最晚
+  有效发帖日期）、acquisition_coverage（真实采集覆盖，当前 UNKNOWN）、quarter_completeness
+  （季度完整度，当前 UNKNOWN）。仅凭最后一条留言日期不能证明此前每一天均有完整采集，
+  因此本政策只在 observed_days_ratio 达标时允许输出特色强结论，并且不据此宣称采集完整。
+minimum_observed_days_ratio: 0.6
+minimum_observed_days_ratio_note: >
+  实际出现留言的天数占季度天数比例，低于此值时参考可比性降级，不得输出确定性的季度变化与
+  城市特色强结论。该比例只是候选质量控制条件，不等于真实采集覆盖率。
+
+coverage_field_definitions:
+  observed_days_ratio: "实际出现有效发帖日期的天数 / 季度天数。只是样本中出现留言的天数比例。"
+  observed_date_span: "样本中最早与最晚有效发帖日期。跨度本身不能证明中间日期采集完整。"
+  acquisition_coverage: "真实爬虫采集覆盖率。当前无采集日志证据，固定为 UNKNOWN。"
+  quarter_completeness: "是否完整覆盖自然季度。当前无采集覆盖证据，固定为 UNKNOWN。"
+acquisition_coverage_policy: "NO_EVIDENCE_KEEP_UNKNOWN"
+acquisition_coverage_note: >
+  不得仅凭实际留言出现天数推断采集完整性。字段 observed_days_ratio 只作为候选质量控制条件，
+  不得改称采集覆盖率，也不得据此宣称季度完整。
+
+missing_city_policy: "exclude_and_record"
+missing_city_note: "缺失或不达标的参考城市排除并记录原因；不得虚构替代城市，不得静默删除。"
+
+statistics:
+  - statistic_id: "A_fixed_five_equal_weight"
+    label: "固定五城等权均值"
+    role: "CLIENT_TEMPLATE_CANDIDATE"
+    include_target_city: true
+    cohort: "reference_city_ids"
+    description: >
+      五个固定参考城市在同一季度的议题占比等权平均，目标城市包含在参考集合内，
+      对应甲方 PDF 的单条固定参考虚线。
+  - statistic_id: "B_fixed_five_leave_one_out"
+    label: "固定五城留一法均值"
+    role: "SENSITIVITY"
+    include_target_city: false
+    cohort: "reference_city_ids"
+    description: >
+      与 A 相同的五个城市，但剔除目标城市后等权平均，用于检验目标城市自身
+      是否拉高或拉低了参考线。
+  - statistic_id: "C_comparable_cities_equal_weight"
+    label: "同期可比城市等权均值"
+    role: "FUTURE_NATIONAL_EXPANSION"
+    include_target_city: true
+    cohort: "all_comparable_cities"
+    description: >
+      同一季度内所有满足 minimum_sample_size 与 minimum_topic_coverage 的可报告城市
+      等权平均，作为未来全国扩展能力；不得与 A、B 混用，也不得冒充甲方模板口径。
+
+mixing_prohibited: true
+mixing_note: "A、B、C 三个统计必须分别返回并分别标注，不得相互替代或混合。"
+
+national_pooled_ratio:
+  enabled: true
+  label: "全国合并留言比例"
+  note: "作为独立指标保留，不得冒充五城均值。"
+
+output_fields:
+  - policy_id
+  - reference_label
+  - reference_city_count
+  - reference_city_ids
+  - city_share
+  - reference_share
+  - delta_pp
+  - sample_support
+  - comparability_status
+  - sensitivity
+  - limitations
+
+output_conventions:
+  share_range: "0..1"
+  delta_unit: "percentage_points"
+  unknown_representation: "null"
+  frontend_recomputation_allowed: false
+
+# ---- revision 1.1.0 (Phase 5.5, 2026-12-07) ----
+zero_semantics: >
+  参考城市若在该季度有有效主题分母而某议题无任何记录，按真实 0 参与等权平均；
+  若参考城市该季度无有效数据（缺失），整城不参与本季度全部议题，
+  缺失与零值严格区分。议题统计产品缺失或不可用同样按缺失处理，不得当作 0。
+zero_semantics_note: >
+  例：[10%, 5%, 0%, 0%, 0%] 的等权均值应为 3%，而不是只对出现的城市求均值得到 7.5%。
+  修订记录见 contracts/STATISTICS_POLICY_V3.md。
+
+multi_level_reference:
+  enabled: true
+  levels:
+    A_fixed_five_equal_weight: >
+      甲方模板候选口径：固定五城等权（含目标城市）；仅在参考城市均满足门槛时作为正式"本市特色"。
+    C_comparable_cities_equal_weight: >
+      同期可比城市参考：同一季度内满足门槛的全部可报告城市等权（含目标城市），
+      必须标注为"同期可比城市参考"，不得冒充固定五城。
+    historical_self_reference: >
+      本市历史结构参考：目标城市最近最多 4 个满足门槛的历史季度合并计算，
+      必须标注参考季度及计算方式，不得冒充跨城特色比较。
+    current_structure_observation: >
+      本期结构观察：仅呈现本市本期集中议题、条数与占比，不使用跨城比较措辞；
+      不得计为甲方"本市特色"章节通过。
+  selection_rule: "A -> C -> historical -> observation；层级必须在报告中明确标注。"
+  exploratory_changes: >
+    任一季度 observed_days_ratio 低于门槛时，季度变化降级为探索性样本差异，
+    不输出强结论箭头卡片。

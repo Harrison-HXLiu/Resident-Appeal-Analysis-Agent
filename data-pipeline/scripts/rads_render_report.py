@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     pack = assemble_fact_pack(store, args.city_id, args.quarter, cases=cases)
     markdown = render_markdown(pack)
     html_text = render_html(pack)
-    validation = validate_report(pack, markdown)
+    validation = validate_report(pack, markdown, html_text)
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

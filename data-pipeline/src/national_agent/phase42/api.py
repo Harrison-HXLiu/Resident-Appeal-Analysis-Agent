@@ -465,13 +465,14 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             return PlainTextResponse(markdown, media_type="text/markdown; charset=utf-8")
         if format == "html":
             return HTMLResponse(render_html(pack))
-        validation = validate_report(pack, markdown)
+        validation = validate_report(pack, markdown, render_html(pack))
         return envelope(
             svc,
             {
                 "report_id": pack["report_id"],
                 "level": pack["level"],
                 "degradations": pack["degradations"],
+                "report_status": pack.get("report_status"),
                 "markdown": markdown,
                 "fact_pack_url": f"/api/v1/reports/city/{city_id}/{quarter}/fact-pack",
             },
