@@ -257,6 +257,64 @@ def compute_history_reference(
     }
 
 
+def _reference_status(
+    *,
+    policy,
+    display_level: str,
+    primary_cohort: dict,
+    target_cmp: dict,
+    completeness: dict,
+    reliable_item_count: int,
+) -> dict:
+    """The seven reference-status dimensions the report must keep separate.
+
+    ``official_feature_met`` used to stand for all of them at once, which let a
+    partial cohort under an unapproved policy be described as meeting the
+    official distinctive-issue caliber.
+    """
+    planned = int(primary_cohort.get("planned_city_count") or 0)
+    actual = int(primary_cohort.get("actual_city_count") or 0)
+    fixed_complete = bool(planned > 0 and actual >= planned)
+    fixed_partial = bool(planned > 0 and 0 < actual < planned)
+    # Whether the target is inside the reference is decided by the cities that
+    # were actually used, never by the configured include_target_city flag.
+    target_id = primary_cohort.get("target_city_id")
+    used_ids = [str(x.get("city_id")) for x in (primary_cohort.get("used") or [])]
+    includes_target = bool(target_id is not None and str(target_id) in used_ids)
+    statistically_valid = bool(
+        completeness.get("complete")
+        and target_cmp.get("comparable")
+        and reliable_item_count > 0
+    )
+    policy_approved = bool(policy.approved_by_client)
+    return {
+        "schema": "rads-reference-status-v1",
+        "comparison_method": display_level,
+        "template_form_matches_client": display_level == "A_fixed_five",
+        "fixed_cohort_planned_cities": planned,
+        "fixed_cohort_actual_cities": actual,
+        "fixed_cohort_complete": fixed_complete,
+        "fixed_cohort_partial": fixed_partial,
+        "fixed_cohort_includes_target": includes_target,
+        "statistically_valid": statistically_valid,
+        "target_city_comparable": bool(target_cmp.get("comparable")),
+        "target_city_comparability_reason": target_cmp.get("reason"),
+        "aggregation_complete": bool(completeness.get("complete")),
+        "aggregation_reason": completeness.get("reason"),
+        "reliable_item_count": reliable_item_count,
+        "policy_approved_by_client": policy_approved,
+        "formal_conclusion_allowed": bool(statistically_valid and policy_approved),
+        "official_feature_met": bool(
+            display_level == "A_fixed_five" and fixed_complete and statistically_valid
+        ),
+        "official_feature_met_note": (
+            "该字段仅表示固定五城口径在技术上成立（参考集合完整、聚合完整、"
+            "目标城市可比、存在可靠议题），不代表甲方已批准，也不代表可作正式研究结论；"
+            "正式结论以 formal_conclusion_allowed 为准。"
+        ),
+    }
+
+
 def compute_features(
     store: ProductStore,
     city_id: str,
@@ -272,11 +330,13 @@ def compute_features(
     """
     from .reference import (
         ReferencePolicy,
+        aggregation_completeness,
         cohort_city_ids,
         cohort_quality_status,
         comparability_status,
         national_pooled_share,
         per_issue_reference,
+        target_comparability,
     )
 
     report_cfg = store.cfg.section("report")
@@ -298,8 +358,13 @@ def compute_features(
         "minimum_topic_coverage": policy.min_topic_coverage,
         "minimum_issue_support": policy.min_issue_support,
         "minimum_observed_days_ratio": policy.min_observed_days_ratio,
+        "minimum_delta_pp": policy.min_delta_pp,
+        "require_target_city_comparable": policy.require_target_city_comparable,
         "mixing_prohibited": True,
     }
+
+    target_cmp = target_comparability(store, policy, city_id, quarter)
+    completeness = aggregation_completeness(store, city_id, quarter)
 
     if topic_ok <= 0:
         return {
@@ -308,6 +373,16 @@ def compute_features(
             "policy": policy_payload,
             "items": [],
             "chart": None,
+            "target_comparability": target_cmp,
+            "aggregation_completeness": completeness,
+            "reference_status": _reference_status(
+                policy=policy,
+                display_level="structure_observation",
+                primary_cohort={},
+                target_cmp=target_cmp,
+                completeness=completeness,
+                reliable_item_count=0,
+            ),
         }
 
     candidate_issues = [
@@ -335,6 +410,7 @@ def compute_features(
             "label": stat.label,
             "role": stat.role,
             "include_target_city": stat.include_target_city,
+            "target_city_id": city_id,
             "cohort": stat.cohort,
             "planned_city_count": planned_count,
             "planned_city_ids": (
@@ -437,6 +513,13 @@ def compute_features(
         )
 
     def pick_items(stat_id: str) -> list[dict]:
+        """Distinctive issues that survive every reliability gate.
+
+        Gates (policy 1.2.0): a real reference value exists, the difference is
+        positive and at least ``minimum_delta_pp``, and the issue is not
+        low-support in the cohort. Low-support issues stay in the fact pack but
+        must never be presented as a reliable distinctive issue.
+        """
         picked = []
         for c in candidates:
             st = c["statistics"].get(stat_id) or {}
@@ -444,6 +527,10 @@ def compute_features(
             if delta is None or delta <= 0:
                 continue
             support = st.get("sample_support") or {}
+            if support.get("low_support"):
+                continue
+            if policy.min_delta_pp and delta < policy.min_delta_pp:
+                continue
             picked.append(
                 {
                     "l2_id": c["l2_id"],
@@ -462,25 +549,37 @@ def compute_features(
                     "statistic_id": stat_id,
                 }
             )
-        picked.sort(key=lambda x: (1 if (x["support"] or {}).get("low_support") else 0, -x["delta_pp"]))
+        picked.sort(key=lambda x: -x["delta_pp"])
         return picked[:max_featured]
 
-    a_items = pick_items(primary_id) if a_cohort_ok else []
+    # A cross-city comparison is only allowed when the target city itself is
+    # comparable and the issue aggregation is complete (policy 1.2.0).
+    gates_ok = bool(completeness.get("complete")) and (
+        bool(target_cmp.get("comparable")) or not policy.require_target_city_comparable
+    )
+
+    a_items = pick_items(primary_id) if (a_cohort_ok and gates_ok) else []
     c_stat_id = "C_comparable_cities_equal_weight"
     c_result = statistic_results.get(c_stat_id) or {}
     c_cohort = c_result.get("cohort")
-    c_items = pick_items(c_stat_id) if c_cohort else []
+    c_items = pick_items(c_stat_id) if (c_cohort and gates_ok) else []
     c_ok = bool(c_cohort and c_cohort["reference_city_count"] >= min_ref)
 
     history = compute_history_reference(store, city_id, quarter, candidate_issues)
     history_items: list[dict] = []
-    if history["status"] == "AVAILABLE":
+    if history["status"] == "AVAILABLE" and gates_ok:
         for c in candidates:
             ref = history["reference_shares"].get(c["l2_id"])
             if ref is None:
                 continue
             delta = (c["city_share"] - ref) * 100
             if delta <= 0:
+                continue
+            if policy.min_delta_pp and delta < policy.min_delta_pp:
+                continue
+            ref_messages = int(history["reference_messages"].get(c["l2_id"], 0))
+            low_history_support = ref_messages < policy.min_history_reference_support
+            if low_history_support:
                 continue
             history_items.append(
                 {
@@ -495,37 +594,51 @@ def compute_features(
                     "reference_share_pct": _pct(ref),
                     "delta_pp": round(delta, 2),
                     "support": {
-                        "reference_messages": history["reference_messages"].get(c["l2_id"], 0),
+                        "reference_messages": ref_messages,
                         "reference_quarters": history["periods"],
                         "low_support": False,
                     },
                     "comparability_status": "historical_self",
-                    "limitations": [],
+                    "limitations": (
+                        ["本市历史参考季度可能跨不同季节，不构成严格同期比较"]
+                        if policy.history_seasonal_disclosure_required
+                        else []
+                    ),
                     "statistic_id": "historical_self_reference",
                 }
             )
         history_items.sort(key=lambda x: -x["delta_pp"])
         history_items = history_items[:max_featured]
 
-    observation_items = [
-        {
-            "l2_id": r["v3_topic_l2_id"],
-            "l2_name": store.taxonomy.l2_name(r["v3_topic_l2_id"]),
-            "l1_id": r["v3_topic_l1_id"],
-            "l1_name": store.taxonomy.l1_name(r["v3_topic_l1_id"]),
-            "messages": int(r["messages"]),
-            "city_share": round(int(r["messages"]) / topic_ok, 6),
-            "city_share_pct": _pct(int(r["messages"]) / topic_ok),
-            "reference_share": None,
-            "reference_share_pct": None,
-            "delta_pp": None,
-            "support": None,
-            "comparability_status": "observation_only",
-            "limitations": ["本期结构观察，不含跨城比较"],
-            "statistic_id": "current_structure_observation",
-        }
-        for r in sorted(city_l2, key=lambda x: (-int(x["messages"]), str(x["v3_topic_l2_id"])))[:5]
-    ]
+    # A structure observation is still a percentage claim. Below the minimum
+    # sample it must not be produced at all — a 4-record city previously drew a
+    # "25%" bar here while section 02 correctly refused to rank anything.
+    observation_allowed = topic_ok >= policy.min_sample_size
+    observation_items = (
+        [
+            {
+                "l2_id": r["v3_topic_l2_id"],
+                "l2_name": store.taxonomy.l2_name(r["v3_topic_l2_id"]),
+                "l1_id": r["v3_topic_l1_id"],
+                "l1_name": store.taxonomy.l1_name(r["v3_topic_l1_id"]),
+                "messages": int(r["messages"]),
+                "city_share": round(int(r["messages"]) / topic_ok, 6),
+                "city_share_pct": _pct(int(r["messages"]) / topic_ok),
+                "reference_share": None,
+                "reference_share_pct": None,
+                "delta_pp": None,
+                "support": None,
+                "comparability_status": "observation_only",
+                "limitations": ["本期结构观察，不含跨城比较"],
+                "statistic_id": "current_structure_observation",
+            }
+            for r in sorted(
+                city_l2, key=lambda x: (-int(x["messages"]), str(x["v3_topic_l2_id"]))
+            )[:5]
+        ]
+        if observation_allowed
+        else []
+    )
 
     levels = {
         "A_fixed_five": {
@@ -556,37 +669,47 @@ def compute_features(
     }
 
     if a_items:
+        display_level = "A_fixed_five"
         display = {
-            "level": "A_fixed_five",
+            "level": display_level,
             "label": "固定五城等权参考（甲方模板候选，尚未批准）",
             "reference_label": primary["cohort"]["label"],
             "items": a_items,
-            "official_feature_met": True,
         }
     elif c_ok and c_items:
+        display_level = "C_comparable"
         display = {
-            "level": "C_comparable",
+            "level": display_level,
             "label": f"同期可比城市等权参考（{c_cohort['reference_city_count']} 城，含本市；非五城口径）",
             "reference_label": c_cohort["label"],
             "items": c_items,
-            "official_feature_met": False,
         }
     elif history_items:
+        display_level = "historical_self"
         display = {
-            "level": "historical_self",
+            "level": display_level,
             "label": f"本市历史结构参考（{'、'.join(history['periods'])} 合并）",
             "reference_label": "本市历史结构",
             "items": history_items,
-            "official_feature_met": False,
         }
     else:
+        display_level = "structure_observation"
         display = {
-            "level": "structure_observation",
+            "level": display_level,
             "label": "本期结构观察（不做跨城比较）",
             "reference_label": None,
             "items": observation_items,
-            "official_feature_met": False,
         }
+
+    ref_status = _reference_status(
+        policy=policy,
+        display_level=display_level,
+        primary_cohort=primary["cohort"],
+        target_cmp=target_cmp,
+        completeness=completeness,
+        reliable_item_count=len(display["items"]),
+    )
+    display["official_feature_met"] = ref_status["official_feature_met"]
 
     legacy_status = (
         "AVAILABLE" if a_items
@@ -606,6 +729,9 @@ def compute_features(
         "candidate_count": len(candidates),
         "reference_levels": levels,
         "display": display,
+        "target_comparability": target_cmp,
+        "aggregation_completeness": completeness,
+        "reference_status": ref_status,
         "chart": {
             "type": "horizontal_bar_with_reference_marker",
             "bars": [
@@ -722,13 +848,35 @@ def compute_changes(
             "不构成完整季度趋势。"
         )
 
+    # Both periods must aggregate completely, otherwise the shares are computed
+    # against a denominator the issue product does not add up to.
+    curr_sum = sum(curr_counts.values())
+    prev_sum = sum(prev_counts.values())
+    aggregation_ok = curr_sum == topic_ok and prev_sum == prev_ok
+    aggregation_reason = None if aggregation_ok else (
+        f"议题聚合不完整：本期二级议题合计 {curr_sum} / 分母 {topic_ok}，"
+        f"上期 {prev_sum} / {prev_ok}；不得输出占比变化结论"
+    )
+
+    # Percentages from a thin exploratory sample read as precise numbers they are
+    # not (Shenyang 2025-Q1 drew "26.67% -> 0.00%" from 32 records).
+    min_complete = int(policy.get("min_messages_complete", 200))
+    percentages_suppressed = bool(weak and min(topic_ok, prev_ok) < min_complete)
+
     return {
         "status": "EXPLORATORY_SAMPLE_DIFF" if weak else "AVAILABLE",
         "previous_quarter": prev,
         "previous_quarter_label": quarter_label(prev),
+        "percentages_suppressed": percentages_suppressed,
         "comparability": {
             "same_model": True,
             "same_statistics_policy": True,
+            "same_model_verification": (
+                "两个季度的议题统计均来自同一发布目录的同一张城市季度二级议题表与同一主题分母列；"
+                "模型版本与统计政策由发布绑定统一给出，未跨版本混用。"
+            ),
+            "aggregation_complete": aggregation_ok,
+            "aggregation_reason": aggregation_reason,
             "current_topic_ok_rows": topic_ok,
             "previous_topic_ok_rows": prev_ok,
             "current_observed_days_ratio": curr_ratio,
@@ -841,48 +989,53 @@ def build_aggregate_issue_descriptions(
         if not item.get("conclusive", True):
             continue
         l2_id = item["l2_id"]
+        messages = int(item["messages"])
         share_txt = f"{float(item['share_pct']):.2f}%"
-        if rank == 1:
-            lead = (
-                f"本期「{item['l2_name']}」相关诉求 {int(item['messages']):,} 条，"
-                f"占已成功分类诉求的 {share_txt}"
-            )
-        else:
-            lead = (
-                f"另一集中议题为「{item['l2_name']}」（{int(item['messages']):,} 条，{share_txt}）"
-            )
-        if stable_rank:
-            lead += f"，位列第 {rank}"
-        lead += "。"
 
-        joint = store.l2_ctype_rows(city_id, quarter, l2_id)
-        joint_denom = sum(int(r["messages"]) for r in joint)
-        ctype_clause = ""
-        if joint and joint_denom > 0:
-            ordered = sorted(
-                joint,
-                key=lambda r: (-int(r["messages"]), str(r["v3_predicted_type"])),
-            )
-            top_type = ordered[0]
-            top_share = int(top_type["messages"]) / joint_denom
-            second_clause = ""
-            if len(ordered) >= 2:
-                second = ordered[1]
-                second_share = int(second["messages"]) / joint_denom
-                if second_share >= 0.15:
-                    second_clause = (
-                        f"，{second['v3_predicted_type']}类占 {second_share:.1%}"
-                        f"（{int(second['messages']):,} 条）"
-                    )
-            opener = "在本议题内" if rank == 1 else "该议题内"
-            ctype_clause = (
-                f"{opener}，{top_type['v3_predicted_type']}类占 {top_share:.1%}"
-                f"（{int(top_type['messages']):,} 条）{second_clause}。"
-            )
+        if not stable_rank:
+            # Below the descriptive floor a percentage is misleading: 1 of 4
+            # records reads as "25%" and a single-class issue as "100%".
+            # Only the order-of-magnitude fact is reported.
+            lead = f"本期「{item['l2_name']}」相关诉求 {messages:,} 条。"
+            ctype_clause = ""
+            joint_denom = 0
+        else:
+            if rank == 1:
+                lead = f"「{item['l2_name']}」相关诉求 {messages:,} 条，占已成功分类诉求的 {share_txt}。"
+            else:
+                lead = f"另一集中议题为「{item['l2_name']}」（{messages:,} 条，{share_txt}）。"
+
+            joint = store.l2_ctype_rows(city_id, quarter, l2_id)
+            joint_denom = sum(int(r["messages"]) for r in joint)
+            ctype_clause = ""
+            if joint and joint_denom > 0:
+                ordered = sorted(
+                    joint,
+                    key=lambda r: (-int(r["messages"]), str(r["v3_predicted_type"])),
+                )
+                top_type = ordered[0]
+                top_share = int(top_type["messages"]) / joint_denom
+                second_clause = ""
+                if len(ordered) >= 2:
+                    second = ordered[1]
+                    second_share = int(second["messages"]) / joint_denom
+                    if second_share >= 0.15:
+                        second_clause = (
+                            f"，{second['v3_predicted_type']}类占 {second_share:.1%}"
+                            f"（{int(second['messages']):,} 条）"
+                        )
+                opener = "在本议题内" if rank == 1 else "该议题内"
+                ctype_clause = (
+                    f"{opener}，{top_type['v3_predicted_type']}类占 {top_share:.1%}"
+                    f"（{int(top_type['messages']):,} 条）{second_clause}。"
+                )
 
         text = lead + ctype_clause
         if not stable_rank:
-            text += "本季主题成功分类量低于稳定排名下限，不标注具体位次，也不作结构结论。"
+            text += (
+                f"本期主题成功分类量 {topic_ok:,} 条，低于描述性统计下限 {min_descriptive}，"
+                "不展示占比、位次与结构结论。"
+            )
 
         descriptions.append(
             {
@@ -893,8 +1046,9 @@ def build_aggregate_issue_descriptions(
                 "is_resident_quote": False,
                 "display_status": "AVAILABLE",
                 "review_status": "AGGREGATE_STAT_ONLY",
-                "source_description": "基于本期真实统计的议题级摘要，不含任何具体居民信息，也不是居民原话。",
                 "joint_basis": "city_quarter_l2_ctype",
+                "joint_denominator": joint_denom,
+                "percentages_suppressed": not stable_rank,
                 "limitations": [
                     "议题级聚合描述，不含任何具体居民信息",
                     "不得作为居民引语引用",
@@ -922,6 +1076,187 @@ def _fmt_ppv(v: float | None) -> str:
         return "—"
     sign = "+" if v > 0 else ""
     return f"{sign}{v:.2f}"
+
+
+REPORT_MODES = {
+    "A_STANDARD": "标准研究简报",
+    "B_ALTERNATIVE": "替代对照研究简报",
+    "C_DESCRIPTIVE": "描述性简报",
+    "D_DATA_NOTE": "数据情况说明",
+}
+
+SECTION_HEADINGS = {
+    "profile": "01 城市画像",
+    "top10": "02 最关注的十大问题",
+    "features": "03 本市特色",
+    "voices": "04 典型市民声音",
+    "changes": "05 本季变化",
+    "data_note": "02 数据情况说明",
+}
+
+
+def build_report_status(pack: dict) -> dict:
+    """The single authoritative description of what this report is and shows.
+
+    Every renderer (web, HTML, Markdown, PDF, fact pack, report index) must read
+    this instead of inferring status on its own — the header/body/footer
+    contradictions came from each renderer re-deriving availability.
+    """
+    level = pack.get("level") or "NO_DATA"
+    p2 = pack.get("part2_top_issues") or {}
+    p3 = pack.get("part3_features") or {}
+    p4 = pack.get("part4_cases") or {}
+    p5 = pack.get("part5_changes") or {}
+    ref_status = p3.get("reference_status") or {}
+    denominators = pack.get("denominators") or {}
+    period = pack.get("period") or {}
+
+    comparison_method = (p3.get("display") or {}).get("level") or "none"
+    ref_items = (p3.get("display") or {}).get("items") or []
+
+    if level in ("NO_DATA", "INSUFFICIENT_SAMPLE"):
+        mode = "D_DATA_NOTE"
+    elif (
+        comparison_method == "A_fixed_five"
+        and ref_status.get("official_feature_met")
+        and ref_items
+    ):
+        mode = "A_STANDARD"
+    elif comparison_method in ("A_fixed_five", "C_comparable", "historical_self") and ref_items:
+        # A partial fixed cohort, a same-quarter alternative or a historical
+        # reference are all real comparisons, just not the complete official
+        # caliber — that is exactly the B mode.
+        mode = "B_ALTERNATIVE"
+    else:
+        mode = "C_DESCRIPTIVE"
+
+    change_status = p5.get("status") or "NO_COMPARABLE_QUARTER"
+    change_mode = (
+        "trend"
+        if change_status == "AVAILABLE"
+        else "exploratory"
+        if change_status == "EXPLORATORY_SAMPLE_DIFF"
+        else "none"
+    )
+
+    def _entry(section_id: str, status: str, reason: str) -> dict:
+        return {
+            "id": section_id,
+            "heading": SECTION_HEADINGS[section_id],
+            "status": status,
+            "reason": reason,
+        }
+
+    profile = pack.get("part1_profile") or {}
+    dept_status = (profile.get("department") or {}).get("status")
+    profile_status = (
+        "unavailable"
+        if not profile
+        else "degraded"
+        if dept_status not in (None, "AVAILABLE")
+        else "available"
+    )
+
+    sections: list[dict] = [
+        _entry("profile", profile_status, "")
+    ]
+
+    if mode == "D_DATA_NOTE":
+        reasons = []
+        if level == "NO_DATA":
+            reasons.append("该城市该季度没有可用记录")
+        else:
+            reasons.append(
+                f"该城市该季度仅 {int(denominators.get('messages') or 0)} 条记录，"
+                "低于描述性统计下限，不生成占比、排名或结构结论"
+            )
+        if not period.get("observed_start"):
+            reasons.append("该季度样本没有有效发帖日期")
+        sections.append(_entry("data_note", "available", "；".join(reasons)))
+    else:
+        p2_status = p2.get("status") or "NO_TOPIC_DATA"
+        sections.append(
+            _entry(
+                "top10",
+                {"AVAILABLE": "available", "INSUFFICIENT_SAMPLE": "degraded"}.get(
+                    p2_status, "unavailable"
+                ),
+                p2.get("warning") or "",
+            )
+        )
+        if not ref_items:
+            sections.append(
+                _entry(
+                    "features",
+                    "unavailable",
+                    (p3.get("target_comparability") or {}).get("reason")
+                    or (p3.get("aggregation_completeness") or {}).get("reason")
+                    or "本期不具备可用的参考或样本条件",
+                )
+            )
+        else:
+            sections.append(
+                _entry(
+                    "features",
+                    "available" if mode in ("A_STANDARD", "B_ALTERNATIVE") else "degraded",
+                    "",
+                )
+            )
+        case_status = p4.get("status") or "CASE_UNAVAILABLE"
+        sections.append(
+            _entry(
+                "voices",
+                "available" if case_status == "AVAILABLE" else (
+                    "degraded" if case_status == "AGGREGATE_ONLY" else "unavailable"
+                ),
+                p4.get("reason_for_no_quotes") or p4.get("reason") or "",
+            )
+        )
+        sections.append(
+            _entry(
+                "changes",
+                "available" if change_mode == "trend" else (
+                    "degraded" if change_mode == "exploratory" else "unavailable"
+                ),
+                p5.get("reason") or "",
+            )
+        )
+
+    reading_mode = {
+        "A_STANDARD": "full",
+        "B_ALTERNATIVE": "full",
+        "C_DESCRIPTIVE": "reduced",
+        "D_DATA_NOTE": "note",
+    }[mode]
+
+    return {
+        "schema": "rads-report-status-v1",
+        "mode": mode,
+        "mode_label": REPORT_MODES[mode],
+        "data_readiness": level,
+        "profile_status": profile_status,
+        "hotspot_status": p2.get("status") or "NO_TOPIC_DATA",
+        "comparison_method": comparison_method,
+        "reference_availability": (
+            "NONE"
+            if comparison_method in ("structure_observation", "none")
+            else "FULL"
+            if ref_status.get("fixed_cohort_complete")
+            else "PARTIAL"
+        ),
+        "reference_includes_target": bool(ref_status.get("fixed_cohort_includes_target")),
+        "target_city_comparable": bool(ref_status.get("target_city_comparable")),
+        "case_display_status": p4.get("status") or "CASE_UNAVAILABLE",
+        "quarter_change_mode": change_mode,
+        "reading_mode": reading_mode,
+        "approval": {
+            "policy_approved_by_client": bool(ref_status.get("policy_approved_by_client")),
+            "formal_conclusion_allowed": bool(ref_status.get("formal_conclusion_allowed")),
+            "manual_validation": (pack.get("data_status") or {}).get("manual_validation"),
+            "data_status": (pack.get("data_status") or {}).get("approval_status"),
+        },
+        "sections": sections,
+    }
 
 
 def build_content_model(pack: dict) -> dict:
@@ -968,9 +1303,8 @@ def build_content_model(pack: dict) -> dict:
 
     p2 = pack.get("part2_top_issues") or {}
     items = p2.get("items") or []
-    lead = ""
-    if len(items) >= 3:
-        lead = "本季最集中：" + "、".join(i["l2_name"] for i in items[:3])
+    # One sentence summarising the top three. The previous "lead" repeated the
+    # same three names immediately before this sentence.
     summary = p2.get("summary_sentence") or ""
     if items and p2.get("denominator"):
         denom = int(p2["denominator"])
@@ -981,18 +1315,21 @@ def build_content_model(pack: dict) -> dict:
     available_count = len(items)
     sections["top10"] = {
         "heading": "02 最关注的十大问题",
-        "lead": lead,
+        "lead": "",
         "summary": summary,
         "note": (
             f"占比分母为本季度主题成功分类记录（{_fmt_n(p2.get('denominator'))} 条）；"
-            "横轴为占比，自 0 起始，十项共用同一尺度。" if p2.get("denominator") else
+            f"横轴为占比，自 0 起始，{'十项' if available_count >= 10 else f'实际 {available_count} 项'}共用同一尺度。"
+            if p2.get("denominator") else
             "该季度议题数据不可用或样本不足，未生成十大问题排名。"
         ),
         "warning": p2.get("warning"),
+        "status": p2.get("status"),
     }
 
     p3 = pack.get("part3_features") or {}
     display = p3.get("display") or {}
+    ref_status = p3.get("reference_status") or {}
     level_id = display.get("level") or "structure_observation"
     f_items = display.get("items") or []
     feature_lines = []
@@ -1016,31 +1353,34 @@ def build_content_model(pack: dict) -> dict:
     elif level_id == "C_comparable":
         f_lead = "固定五城参考本期不可用或未达门槛；以下改为同期可比城市等权参考（非甲方五城口径）。"
     elif level_id == "historical_self":
-        f_lead = "本期无可靠跨城参考；以下为本市历史结构参考（非跨城比较）。"
+        f_lead = "本期无可靠跨城参考；以下为本市历史结构参考（非跨城比较，且参考季度可能跨不同季节）。"
     else:
         f_lead = "本期不具备可靠的跨城参考，以下为本期集中议题的结构观察，不作城市特色判断。"
     cohorts = p3.get("reference_cohorts") or {}
     primary_id = p3.get("primary_statistic_id") or "A_fixed_five_equal_weight"
     primary_cohort = cohorts.get(primary_id) or {}
     c_cohort_info = cohorts.get("C_comparable_cities_equal_weight") or {}
+    target_city_id = str((pack.get("city") or {}).get("city_id") or "")
     if level_id == "A_fixed_five":
         planned = primary_cohort.get("planned_city_count") or 0
         actual = primary_cohort.get("actual_city_count") or primary_cohort.get("reference_city_count") or 0
         names = primary_cohort.get("used") or []
         name_txt = "、".join(x.get("city_name") or "" for x in names if x.get("city_name"))
-        partial = primary_cohort.get("reference_quality_status") == "PARTIAL_COHORT"
-        includes = bool(primary_cohort.get("include_target_city")) and any(
-            str(x.get("city_id")) == str((pack.get("city") or {}).get("city_id")) for x in names
-        )
+        partial = actual < planned
+        # Membership is decided by the cities actually used, never by the
+        # configured include_target_city flag.
+        includes = any(str(x.get("city_id")) == target_city_id for x in names)
         cohort_note = (
-            f"参考集合：计划 {planned} 城，实际 {actual} 城等权"
-            f"{'（部分队列）' if partial else ''}{'，含本市' if includes else '，不含本市'}。"
-            f"参考城市：{name_txt or '见事实包'}。政策为甲方模板候选，未经甲方批准；"
-            "单个议题的参考城数可能少于队列城数（该议题在部分参考城市无记录）。"
+            f"固定参考组：{actual}/{planned} 城，等权计算"
+            f"{'（部分参考）' if partial else ''}{'，含本市' if includes else '，不含本市'}。"
+            f"参考城市：{name_txt or '见事实包'}。"
+            "有有效主题分母而该议题无记录的参考城市，按真实 0 参与等权平均，不被排除。"
+            "政策为甲方模板候选，未经甲方批准。"
         )
     elif level_id == "C_comparable":
         actual = c_cohort_info.get("actual_city_count") or 0
-        includes = bool(c_cohort_info.get("include_target_city"))
+        names = c_cohort_info.get("used") or []
+        includes = any(str(x.get("city_id")) == target_city_id for x in names)
         cohort_note = (
             f"参考集合：同期可比城市 {actual} 城等权{'，含本市' if includes else '，不含本市'}；"
             "非甲方固定五城口径，未经甲方批准，不得作为正式城市特色结论。"
@@ -1049,26 +1389,39 @@ def build_content_model(pack: dict) -> dict:
         periods = (p3.get("reference_levels", {}).get("historical_self", {}) or {}).get("periods") or []
         cohort_note = (
             f"参考集合：本市历史结构（{'、'.join(periods)} 合并）；非跨城比较，"
-            "不得作为城市间特色结论。"
+            "参考季度可能跨不同季节，不构成严格同期比较，不得作为城市间特色结论。"
         )
     else:
         cohort_note = "本期结构观察：不含跨城比较，不计为甲方特色章节通过。"
+    if not f_items:
+        cohort_note = "本期样本或参考条件不足，未生成特色议题分析。"
     sections["features"] = {
         "heading": "03 本市特色",
         "level": level_id,
         "level_label": display.get("label") or "",
-        "official_feature_met": bool(display.get("official_feature_met")),
+        "official_feature_met": bool(ref_status.get("official_feature_met")),
+        "formal_conclusion_allowed": bool(ref_status.get("formal_conclusion_allowed")),
+        "policy_approved_by_client": bool(ref_status.get("policy_approved_by_client")),
+        "fixed_cohort": (
+            f"{ref_status.get('fixed_cohort_actual_cities')}/{ref_status.get('fixed_cohort_planned_cities')} 城"
+            if ref_status.get("fixed_cohort_planned_cities")
+            else ""
+        ),
         "lead": f_lead,
         "items": feature_lines,
         "cohort_note": cohort_note,
-        "level_note": p3.get("reference_levels", {}).get(
-            {"A_fixed_five": "A_fixed_five", "C_comparable": "C_comparable",
-             "historical_self": "historical_self", "structure_observation": "structure_observation"}.get(level_id, ""),
-            {}
-        ).get("note", ""),
         "low_support_note": (
             f"参考支持受限：{'、'.join(low_support_names)} 在参考集合中的合计条数低于支持阈值，相关虚线仅作方向性参考。"
             if low_support_names else ""
+        ),
+        "unavailable_reason": (
+            ""
+            if f_items
+            else (
+                (p3.get("target_comparability") or {}).get("reason")
+                or (p3.get("aggregation_completeness") or {}).get("reason")
+                or "本期不具备可用的参考或样本条件"
+            )
         ),
     }
 
@@ -1079,55 +1432,79 @@ def build_content_model(pack: dict) -> dict:
             {
                 "topic": d.get("topic_name") or "",
                 "text": d.get("text") or "",
-                "note": d.get("source_description") or "议题级聚合描述，不含任何具体居民信息。",
                 "is_resident_quote": bool(d.get("is_resident_quote")),
+                "percentages_suppressed": bool(d.get("percentages_suppressed")),
             }
         )
+    approved_quotes = len(p4.get("cases") or [])
     sections["voices"] = {
         "heading": "04 典型市民声音",
         "lead": (
-            "以下为已授权的脱敏居民原声摘录。"
-            if p4.get("cases") else
-            "本期未获展示授权的居民原声，以下为基于真实统计的议题摘要（非居民原话）。"
+            "以下为已获展示授权的脱敏居民原声摘录。"
+            if approved_quotes
+            else "本期没有获准展示的居民原声。以下为基于真实统计的议题级摘要，不是居民原话。"
         ),
         "cards": voice_cards,
-        "footer": (
-            f"受控案例候选 {_fmt_n(p4.get('candidate_count') or 0)} 条，"
-            f"获准展示 {len(p4.get('cases') or [])} 条；"
-            "直接引用居民原话需逐条复核与展示授权。"
+        "note": (
+            "议题级摘要基于本期真实统计，不含任何具体居民信息；"
+            "各议题内的性质占比使用该议题自身的性质分类分母，不代表全市性质结构。"
         ),
-        "reason": "" if p4.get("cases") or voice_cards else (p4.get("reason") or ""),
+        "footer": (
+            f"获准展示的居民原声 {approved_quotes} 条；直接引用居民原话需逐条复核与展示授权。"
+        ),
+        "reason": "" if approved_quotes or voice_cards else (p4.get("reason") or ""),
     }
 
     p5 = pack.get("part5_changes") or {}
     status5 = p5.get("status") or "NO_COMPARABLE_QUARTER"
     comp = p5.get("comparability") or {}
+    exploratory = status5 == "EXPLORATORY_SAMPLE_DIFF"
+    suppress_pct = bool(p5.get("percentages_suppressed"))
     change_cards = []
     for it in p5.get("items") or []:
+        if suppress_pct:
+            shares = f"{_fmt_n(it.get('previous_messages'))} 条 → {_fmt_n(it.get('current_messages'))} 条"
+            delta_text = ""
+            delta_pp = None
+        else:
+            shares = f"{_fmt_pctv(it.get('previous_share_pct'))} → {_fmt_pctv(it.get('current_share_pct'))}"
+            delta_text = (
+                ""
+                if exploratory
+                else f"{'↗' if (it.get('diff_pp') or 0) > 0 else '↘' if (it.get('diff_pp') or 0) < 0 else '·'} {abs(it.get('diff_pp') or 0):.1f}"
+            )
+            delta_pp = it.get("diff_pp")
         change_cards.append(
             {
                 "name": it.get("l2_name") or "",
                 "l1": it.get("l1_name") or "",
-                "shares": f"{_fmt_pctv(it.get('previous_share_pct'))} → {_fmt_pctv(it.get('current_share_pct'))}",
-                "delta_text": f"{'↗' if (it.get('diff_pp') or 0) > 0 else '↘' if (it.get('diff_pp') or 0) < 0 else '·'} {abs(it.get('diff_pp') or 0):.1f}",
-                "delta_pp": it.get("diff_pp"),
+                "shares": shares,
+                "delta_text": delta_text,
+                "delta_pp": delta_pp,
                 "direction": it.get("direction"),
                 "zero_transition": bool(it.get("zero_transition")),
-                "exploratory": status5 == "EXPLORATORY_SAMPLE_DIFF",
+                "exploratory": exploratory,
+                "percentages_suppressed": suppress_pct,
             }
         )
     if status5 == "AVAILABLE":
         c_lead = f"较上季（{p5.get('previous_quarter_label') or p5.get('previous_quarter')}）议题占比变动（百分点）。"
         c_note = "占比变化仅代表议题结构变化，不代表治理成效或问题严重程度。"
-    elif status5 == "EXPLORATORY_SAMPLE_DIFF":
+    elif exploratory:
         c_lead = "上期或本期观测覆盖不足，以下差异仅作探索性样本结构观察，不构成季度趋势。"
-        c_note = "探索性差异不得作为正式季度变化结论。"
+        c_note = (
+            "本期与上期样本量较小，只列条数变化，不展示占比；探索性差异不得作为正式季度变化结论。"
+            if suppress_pct
+            else "探索性差异不得作为正式季度变化结论。"
+        )
     else:
         c_lead = ""
         c_note = p5.get("reason") or "无上一可比季度（首季或上季不可比），本部分留空。"
     sections["changes"] = {
         "heading": "05 本季变化",
-        "mode": "trend" if status5 == "AVAILABLE" else ("exploratory" if status5 == "EXPLORATORY_SAMPLE_DIFF" else "none"),
+        "mode": "trend" if status5 == "AVAILABLE" else ("exploratory" if exploratory else "none"),
+        "status": status5,
+        "percentages_suppressed": suppress_pct,
         "lead": c_lead,
         "note": c_note,
         "warning": comp.get("coverage_warning") or "",
@@ -1144,12 +1521,33 @@ def build_content_model(pack: dict) -> dict:
         "disclaimer": "本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。",
     }
 
+    status = pack.get("report_status") or {}
+    if status.get("mode") == "D_DATA_NOTE":
+        denominators = pack.get("denominators") or {}
+        note_lines = []
+        for entry in status.get("sections") or []:
+            if entry["id"] == "data_note" and entry.get("reason"):
+                note_lines.append(entry["reason"])
+        sections["data_note"] = {
+            "heading": SECTION_HEADINGS["data_note"],
+            "lines": note_lines,
+            "counts": {
+                "messages": denominators.get("messages"),
+                "topic_ok_rows": denominators.get("topic_ok_rows"),
+            },
+            "note": "本期数据条件不足以生成占比、排名或结构结论；本报告只说明数据情况。",
+        }
+
     return {
-        "schema": "rads-content-v1",
+        "schema": "rads-content-v2",
         "title": f"{city_name}居民政策诉求季度简报",
         "kicker": f"{province} · {region}".strip(" ·"),
         "period_label": period.get("label") or "",
         "level_text": level_text,
+        "mode": status.get("mode"),
+        "mode_label": status.get("mode_label"),
+        "section_order": [e["id"] for e in (status.get("sections") or [])],
+        "section_status": {e["id"]: {"status": e["status"], "reason": e["reason"]} for e in (status.get("sections") or [])},
         "sections": sections,
         "limitations": pack.get("limitations") or [],
         "footer": footer,
@@ -1230,9 +1628,10 @@ def assemble_fact_pack(
             "limitations": ["该城市季度没有任何记录；不生成统计与结论。"],
         }
         payload["facts_hash"] = facts_hash(payload)
-        stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model")}
+        stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model", "report_status")}
         payload["facts_hash_stable"] = facts_hash(stable)
         payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
+        payload["report_status"] = build_report_status(payload)
         payload["content_model"] = build_content_model(payload)
         return payload
 
@@ -1340,12 +1739,25 @@ def assemble_fact_pack(
         )
 
     features = compute_features(store, city_id, quarter, city_l2, topic_ok)
-    if features["status"] != "AVAILABLE":
+    feature_display = features.get("display") or {}
+    feature_items = feature_display.get("items") or []
+    feature_ref_status = features.get("reference_status") or {}
+    if not feature_items:
         degradations.append("FEATURE_UNAVAILABLE")
+    elif feature_display.get("level") != "A_fixed_five":
+        degradations.append("FEATURE_ALTERNATIVE_REFERENCE")
+    elif feature_ref_status.get("fixed_cohort_partial"):
+        degradations.append("FEATURE_FIXED_COHORT_PARTIAL")
+    if not (features.get("target_comparability") or {}).get("comparable"):
+        degradations.append("TARGET_CITY_NOT_COMPARABLE")
+    if not (features.get("aggregation_completeness") or {}).get("complete"):
+        degradations.append("AGGREGATION_INCOMPLETE")
 
     changes = compute_changes(store, city_id, quarter, city_l2, topic_ok)
-    if changes["status"] != "AVAILABLE":
+    if changes["status"] == "NO_COMPARABLE_QUARTER":
         degradations.append("NO_COMPARABLE_QUARTER")
+    elif changes["status"] == "EXPLORATORY_SAMPLE_DIFF":
+        degradations.append("EXPLORATORY_SAMPLE_DIFF")
 
     ctype_rows = store.ctype_rows(city_id, quarter)
     ctype_items_pre = [
@@ -1422,62 +1834,57 @@ def assemble_fact_pack(
         )
     elif part4.get("status") != "AVAILABLE":
         limitations.append(f"典型市民声音不可用：{part4.get('reason', '')}")
-    if changes["status"] != "AVAILABLE":
-        limitations.append(f"本季变化不可用：{changes.get('reason', '')}")
+    if changes["status"] == "NO_COMPARABLE_QUARTER":
+        limitations.append(
+            f"本季变化不可用：{changes.get('reason') or '无上一可比季度'}"
+        )
+    elif changes["status"] == "EXPLORATORY_SAMPLE_DIFF":
+        limitations.append(
+            "本季变化为探索性样本差异：上期或本期观测覆盖不足，"
+            "差异不构成季度趋势，也不得作为正式季度变化结论。"
+        )
+    if not (features.get("target_comparability") or {}).get("comparable"):
+        limitations.append(
+            "目标城市本期未通过可比性门槛："
+            f"{(features.get('target_comparability') or {}).get('reason') or '样本或观测条件不足'}；"
+            "不得输出跨城强比较结论。"
+        )
+    if not (features.get("aggregation_completeness") or {}).get("complete"):
+        limitations.append(
+            "议题聚合不完整："
+            f"{(features.get('aggregation_completeness') or {}).get('reason') or '计数与分母不一致'}。"
+        )
     if not coverage_complete:
         limitations.append(coverage["note"])
     if part2_warning:
         limitations.append(part2_warning)
-    for item in features.get("items") or []:
-        if item.get("reference_low_support"):
-            limitations.append(
-                f"特色议题 {item['l2_name']} 的参考均值中，存在参考城市该议题条数仅 "
-                f"{item['min_reference_city_messages']} 条，参考均值噪声较大，差异幅度需谨慎解读。"
-            )
+    excluded_candidates = int(features.get("candidate_count") or 0) - len(
+        (features.get("display") or {}).get("items") or []
+    )
+    if excluded_candidates > 0:
+        limitations.append(
+            f"本期有 {excluded_candidates} 个候选议题未进入特色展示："
+            "参考支持不足、差异未达展示门槛或参考不可用；相关数值仍保留在事实包中。"
+        )
 
-    def _section_status_profile() -> str:
-        if not dept or dept.get("status") != "AVAILABLE":
-            return "degraded"
-        return "available"
-
-    def _section_status_issues() -> str:
-        status = part2_status
-        if status == "AVAILABLE":
-            return "available"
-        if status == "INSUFFICIENT_SAMPLE":
-            return "degraded"
-        return "unavailable"
-
-    def _section_status_features() -> str:
-        if features.get("status") != "AVAILABLE":
-            return "unavailable"
-        if not features.get("policy", {}).get("approved_by_client"):
-            return "degraded"
-        cohorts = features.get("reference_cohorts") or {}
-        if any(not c.get("is_full_cohort") for c in cohorts.values()):
-            return "degraded"
-        return "available"
-
-    def _section_status_cases() -> str:
-        status = part4.get("status")
-        if status == "AVAILABLE":
-            return "available"
-        if status == "AGGREGATE_ONLY":
-            return "degraded"
-        if status == "PENDING_APPROVAL":
-            return "pending_approval"
-        return "unavailable"
-
-    def _section_status_changes() -> str:
-        return "available" if changes.get("status") == "AVAILABLE" else "unavailable"
-
-    sections_status = {
-        "profile": _section_status_profile(),
-        "top_issues": _section_status_issues(),
-        "features": _section_status_features(),
-        "cases": _section_status_cases(),
-        "changes": _section_status_changes(),
+    # sections_status is the legacy API field; it is now derived from the single
+    # authoritative status model so no renderer can disagree with another.
+    _pre_payload = {
+        "level": level,
+        "part2_top_issues": {"status": part2_status, "warning": part2_warning},
+        "part3_features": features,
+        "part4_cases": part4,
+        "part5_changes": changes,
+        "denominators": {"messages": messages, "topic_ok_rows": topic_ok},
+        "period": {"observed_start": None if observed_start is None else str(observed_start)},
     }
+    _status = build_report_status(_pre_payload)
+    sections_status = {
+        e["id"]: e["status"] for e in _status["sections"] if e["id"] != "data_note"
+    }
+    for legacy_key in ("profile", "top_issues", "features", "cases", "changes"):
+        sections_status.setdefault(legacy_key, "unavailable")
+    sections_status["top_issues"] = sections_status.pop("top10", "unavailable")
     full_report_available = all(v == "available" for v in sections_status.values())
 
     overview = store.overview
@@ -1605,9 +2012,10 @@ def assemble_fact_pack(
     }
 
     payload["facts_hash"] = facts_hash(payload)
-    stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model")}
+    stable = {k: v for k, v in payload.items() if k not in ("generated_at_utc", "facts_hash", "report_id", "content_model", "report_status")}
     payload["facts_hash_stable"] = facts_hash(stable)
     payload["report_id"] = f"{city_id}-{quarter}-{cfg.release_id}-{payload['facts_hash_stable'][:12]}"
+    payload["report_status"] = build_report_status(payload)
     payload["content_model"] = build_content_model(payload)
     return payload
 

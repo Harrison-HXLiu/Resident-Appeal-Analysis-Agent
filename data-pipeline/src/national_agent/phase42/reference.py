@@ -59,6 +59,11 @@ class ReferencePolicy:
     missing_city_policy: str
     statistics: list[ReferenceStatistic] = field(default_factory=list)
     national_pooled_enabled: bool = True
+    min_delta_pp: float = 0.0
+    require_target_city_comparable: bool = True
+    min_history_reference_support: int = 0
+    history_seasonal_disclosure_required: bool = True
+    aggregation_completeness_required: bool = True
 
     @classmethod
     def load(cls, path: Path) -> "ReferencePolicy":
@@ -89,6 +94,15 @@ class ReferencePolicy:
                 for s in raw["statistics"]
             ],
             national_pooled_enabled=bool(raw["national_pooled_ratio"]["enabled"]),
+            min_delta_pp=float(raw.get("minimum_delta_pp", 0.0)),
+            require_target_city_comparable=bool(raw.get("require_target_city_comparable", True)),
+            min_history_reference_support=int(raw.get("minimum_history_reference_support", 0)),
+            history_seasonal_disclosure_required=bool(
+                raw.get("history_seasonal_disclosure_required", True)
+            ),
+            aggregation_completeness_required=bool(
+                raw.get("aggregation_completeness_required", True)
+            ),
         )
 
     def statistic(self, statistic_id: str) -> ReferenceStatistic:
@@ -139,6 +153,63 @@ def city_qualifies(row: dict | None, policy: ReferencePolicy, quarter: str) -> t
             f"{policy.min_observed_days_ratio}，无法确认时间可比性"
         )
     return True, ""
+
+
+def target_comparability(
+    store: ProductStore,
+    policy: ReferencePolicy,
+    city_id: str,
+    quarter: str,
+) -> dict:
+    """Whether the target city itself meets the comparability thresholds.
+
+    Before policy 1.2.0 the target's own share was always used, so a city that
+    would have been excluded from any reference cohort could still produce a
+    strong cross-city comparison.
+    """
+    row = store.quarter_row(city_id, quarter)
+    ok, reason = city_qualifies(row, policy, quarter)
+    return {
+        "comparable": bool(ok),
+        "reason": reason or None,
+        "required": policy.require_target_city_comparable,
+    }
+
+
+def aggregation_completeness(
+    store: ProductStore,
+    city_id: str,
+    quarter: str,
+) -> dict:
+    """The L2 counts must sum to the topic-success denominator.
+
+    A mismatch means the issue product is truncated, partitioned differently, or
+    the denominator is from another caliber. Percentages must not be published
+    in that case, and a missing partition must never be read as zero.
+    """
+    row = store.quarter_row(city_id, quarter)
+    if row is None:
+        return {
+            "available": False,
+            "complete": False,
+            "reason": "该城市该季度无数据行",
+            "l2_sum": None,
+            "topic_ok_rows": None,
+            "delta": None,
+        }
+    topic_ok = int(row["topic_ok_rows"])
+    l2_sum = int(sum(int(r["messages"]) for r in store.l2_rows(city_id, quarter)))
+    return {
+        "available": True,
+        "complete": l2_sum == topic_ok,
+        "reason": None if l2_sum == topic_ok else (
+            f"二级议题计数合计 {l2_sum} 与主题成功分类分母 {topic_ok} 不一致，"
+            "聚合不完整或分母口径不同；不得输出占比类结论"
+        ),
+        "l2_sum": l2_sum,
+        "topic_ok_rows": topic_ok,
+        "delta": l2_sum - topic_ok,
+    }
 
 
 def cohort_city_ids(

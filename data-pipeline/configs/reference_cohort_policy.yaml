@@ -7,7 +7,7 @@
 # structure does not change.
 
 reference_policy_id: "reference-cohort-v1"
-version: "1.1.0"
+version: "1.2.0"
 approved_by_client: false
 approval_status: "NOT_APPROVED_BY_CLIENT"
 approval_note: >
@@ -51,6 +51,8 @@ minimum_issue_support_note: >
   差异幅度必须提示噪声较大，不得作为强结论。
   修订（1.1.0）：支持度改为参考集合合计口径；此前按单城最小条数判断，
   与"真实零值参与等权平均"的口径不兼容。
+  修订（1.2.0）：低支持议题不再进入"本市特色"展示列表，只保留在事实包中，
+  避免低支持议题被当作可靠特色。
 
 observation_window_policy: "require_minimum_observed_days_ratio"
 observation_window_note: >
@@ -75,6 +77,32 @@ acquisition_coverage_note: >
 
 missing_city_policy: "exclude_and_record"
 missing_city_note: "缺失或不达标的参考城市排除并记录原因；不得虚构替代城市，不得静默删除。"
+
+# ---- revision 1.2.0 additions (Phase 6.0, 2026-12-07) ----
+minimum_delta_pp: 2.0
+minimum_delta_pp_note: >
+  本市占比与参考均值的差异必须达到该百分点数，才允许作为"本市特色"议题展示。
+  极小的正差异（例如下列情形）在样本噪声范围内，不得表述为显著差异。
+  该阈值只收紧展示条件，不改变任何参考均值的计算。
+
+require_target_city_comparable: true
+require_target_city_comparable_note: >
+  目标城市自身也必须通过 city_qualifies（样本量、主题覆盖率、观测天数比例）。
+  目标城市不满足可比条件时，不得输出强比较结论，只能降级为描述性说明。
+
+minimum_history_reference_support: 30
+minimum_history_reference_support_note: >
+  本市历史参考中，某议题在参考季度的合计条数低于该值时，该议题不得作为历史参考特色展示。
+  修订前历史参考的支持度恒为 False（未检查），属缺陷。
+
+history_seasonal_disclosure_required: true
+history_seasonal_disclosure_note: >
+  本市历史参考可能跨越不同季节的季度，不得表述为严格同期比较，必须在报告中说明。
+
+aggregation_completeness_required: true
+aggregation_completeness_note: >
+  城市季度二级议题计数之和必须等于该季度主题成功分类分母；不相等说明聚合不完整或
+  分母口径不一致，此时不得输出占比类结论，也不得把缺失当作零。
 
 statistics:
   - statistic_id: "A_fixed_five_equal_weight"
@@ -137,6 +165,23 @@ zero_semantics: >
 zero_semantics_note: >
   例：[10%, 5%, 0%, 0%, 0%] 的等权均值应为 3%，而不是只对出现的城市求均值得到 7.5%。
   修订记录见 contracts/STATISTICS_POLICY_V3.md。
+  修订（1.2.0）：报告文案中"该议题在部分参考城市无记录"的说法与本口径矛盾，
+  因为有有效分母而议题无记录的城市按真实 0 参与，不是被排除；该文案已删除。
+
+# ---- revision 1.2.0 change log (Phase 6.0, 2026-12-07) ----
+revision_1_2_0_changes:
+  - "新增 minimum_delta_pp=2.0：差异低于 2 个百分点的议题不再作为本市特色展示。"
+  - "新增 require_target_city_comparable：目标城市自身必须通过可比性门槛。"
+  - "低支持议题不再进入展示列表（此前只是排序靠后，仍会被当作特色）。"
+  - "新增 minimum_history_reference_support：本市历史参考开始检查支持度（此前恒为未检查）。"
+  - "新增 history_seasonal_disclosure_required：历史参考必须说明不是严格同期比较。"
+  - "新增 aggregation_completeness_required：二级议题合计必须等于主题成功分类分母。"
+  - "删除与真实零值口径矛盾的旧文案「该议题在部分参考城市无记录」。"
+  - "参考均值的计算方式、参考城市集合与等权口径均未改变。"
+revision_1_2_0_impact_note: >
+  本修订只收紧展示与结论条件，不改变任何参考均值的数值。收紧后"本市特色"章节的
+  覆盖率会下降；不得为提升覆盖率回调阈值。6,888 组合的前后对比见
+  02_ACTIVE/phase60_final_closure/tests/I3_POLICY_IMPACT.json。
 
 multi_level_reference:
   enabled: true

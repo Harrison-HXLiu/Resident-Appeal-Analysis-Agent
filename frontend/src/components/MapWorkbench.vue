@@ -43,8 +43,10 @@ const loading = ref(false)
 const error = ref('')
 const scopeDenom = ref<number | null>(null)
 
-const kmBBox = ref<{ width: number } | null>(null)
+const kmBBox = ref<{ minx: number; miny: number; maxx: number; maxy: number; width: number; height: number } | null>(null)
 const scalePx = ref(0)
+const scaleLat = ref(0)
+const offMapCities = ref<string[]>([])
 const mapEl = ref<HTMLDivElement | null>(null)
 const scsEl = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
@@ -216,12 +218,7 @@ function colorFor(value: number, segs: LegendSeg[]): string {
   return mapPalette[4]
 }
 
-/* ---- canvas sizing (fixed, aspect-safe; ECharts centers the map) ---- */
-
-function applyCanvasHeight() {
-  chart?.resize()
-}
-
+const NATIONAL_MAP = 'china_ea'
 
 /* ---- aspect-true layout ----
  * ECharts stretches the GeoJSON bounding box to the geo rect when
@@ -262,6 +259,49 @@ function mapFitLayout(name: string, aspectScale: number, target?: HTMLElement | 
   return { layoutCenter: ['50%', '50%'] as [string, string], layoutSize: Math.round(size), aspectScale, ratio }
 }
 
+/* ---- scale bar ----
+ * Albers is equal-area, so its linear scale is not constant: it is exactly 1
+ * on the two standard parallels and drifts by a few percent towards the edges.
+ * The bar is therefore measured at one stated latitude (the vertical centre of
+ * the map) and labelled with it, rather than pretending a single linear scale
+ * holds everywhere. */
+const ALBERS = { R: 6371.0088, phi1: 25, phi2: 47 }
+const D2R = Math.PI / 180
+const ALBERS_N = (Math.sin(ALBERS.phi1 * D2R) + Math.sin(ALBERS.phi2 * D2R)) / 2
+const ALBERS_C = Math.cos(ALBERS.phi1 * D2R) ** 2 + 2 * ALBERS_N * Math.sin(ALBERS.phi1 * D2R)
+
+/** Scale factor along a parallel: projected km per ground km. */
+function albersScaleAtLatitude(phiDeg: number): number {
+  const rho = (ALBERS.R * Math.sqrt(ALBERS_C - 2 * ALBERS_N * Math.sin(phiDeg * D2R))) / ALBERS_N
+  return (rho * ALBERS_N) / (ALBERS.R * Math.cos(phiDeg * D2R))
+}
+
+/** Inverse of the projection on the central meridian: northing (km) -> latitude. */
+function latitudeAtNorthing(yKm: number): number {
+  const rho0 = (ALBERS.R * Math.sqrt(ALBERS_C)) / ALBERS_N
+  const rho = rho0 - yKm
+  const s = (ALBERS_C - ((rho * ALBERS_N) / ALBERS.R) ** 2) / (2 * ALBERS_N)
+  return Math.asin(Math.max(-1, Math.min(1, s))) / D2R
+}
+
+const SCALE_KM = 500
+
+function updateScaleBar() {
+  const b = kmBBox.value
+  if (!chart || state.provAdcode || !b) {
+    scalePx.value = 0
+    return
+  }
+  const cx = (b.minx + b.maxx) / 2
+  const cy = (b.miny + b.maxy) / 2
+  const p0 = chart.convertToPixel({ geoIndex: 0 }, [cx, cy])
+  const p1 = chart.convertToPixel({ geoIndex: 0 }, [cx + 100, cy])
+  const pxPerProjectedKm = Math.abs(p1[0] - p0[0]) / 100
+  const phi = latitudeAtNorthing(cy)
+  scaleLat.value = phi
+  scalePx.value = Math.round(SCALE_KM * albersScaleAtLatitude(phi) * pxPerProjectedKm)
+}
+
 /* ---- zoom controls ---- */
 
 function currentZoom(): number {
@@ -273,22 +313,24 @@ function zoomBy(factor: number) {
   if (!chart) return
   const z = Math.min(8, Math.max(0.9, currentZoom() * factor))
   chart.setOption({ geo: { zoom: z } })
+  updateScaleBar()
 }
 
 function resetZoom() {
   if (!chart) return
   chart.setOption({ geo: { zoom: 1, center: null } })
+  updateScaleBar()
+}
+
+function currentRegionName(): string {
+  return state.provAdcode ? `prov-${state.provAdcode}` : mapScheme === 'B' ? 'china' : NATIONAL_MAP
 }
 
 function buildOption() {
   if (!chart) return
   const isDrill = !!state.provAdcode
-  const regionName = isDrill ? `prov-${state.provAdcode}` : 'china'
+  const regionName = currentRegionName()
   const fit = mapFitLayout(regionName, mapScheme === 'B' ? 0.75 : 1)
-  if (!isDrill && kmBBox.value) {
-    const drawnWidth = fit.ratio >= 1 ? fit.layoutSize : fit.layoutSize * fit.ratio
-    scalePx.value = Math.max(30, Math.round((500 / kmBBox.value.width) * drawnWidth))
-  }
 
   const featureVals = new Map<string, number>()
   if (!isDrill) {
@@ -347,10 +389,20 @@ function buildOption() {
         return { base: b, agg: aggVal, all: b.messages }
       })
   missingInMap.value = state.quarter === 'ALL' && !state.year && !isDrill ? missing : []
+  // A city whose centroid falls outside the main map's legal extent (the South
+  // China Sea islands, drawn in the separate 南海诸岛 inset) must not be plotted
+  // here: it would render in empty space below the map. It stays in the ranking
+  // list and is disclosed in the legend instead of being silently dropped.
+  const offMap: string[] = []
+  const extent = kmBBox.value
   const scatterData = scatterRows
     .map((x) => {
       const c = centroids.value[x.base.city_id]
       if (!c || (c[0] === 0 && c[1] === 0)) return null
+      if (!isDrill && extent && (c[0] < extent.minx || c[0] > extent.maxx || c[1] < extent.miny || c[1] > extent.maxy)) {
+        offMap.push(x.base.city_name)
+        return null
+      }
       let value: number | null = null
       let mode: 'map' | 'all' | 'nomap' = 'nomap'
       if (x.agg !== undefined) {
@@ -371,6 +423,7 @@ function buildOption() {
       }
     })
     .filter(Boolean)
+  offMapCities.value = isDrill ? [] : offMap
   const maxBubble = Math.max(1, ...scatterRows.map((x) => x.agg ?? x.all ?? 0))
   const bubbleSize = (v: number) => 6 + 16 * Math.sqrt(v / maxBubble)
 
@@ -477,6 +530,16 @@ function buildOption() {
     } as never,
     { notMerge: true }
   )
+  updateScaleBar()
+}
+
+/** Re-apply the aspect-true fit after a container resize; ECharts keeps the
+ *  previous layoutSize otherwise, so the map would stay at the old size. */
+function refit() {
+  if (!chart) return
+  chart.resize()
+  chart.setOption({ geo: { ...mapFitLayout(currentRegionName(), mapScheme === 'B' ? 0.75 : 1) } } as never)
+  updateScaleBar()
 }
 
 /* ---- data loading ---- */
@@ -644,10 +707,11 @@ onMounted(async () => {
       }
     })
     chart.on('mouseout', () => { lastHoverCity = '' })
+    chart.on('georoam', () => updateScaleBar())
     await load()
   }
   ro = new ResizeObserver(() => {
-    applyCanvasHeight()
+    refit()
     if (scsChart && scsEl.value) {
       scsChart.resize()
       scsChart.setOption({ geo: mapFitLayout('scs', 1, scsEl.value) } as never)
@@ -877,13 +941,15 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
           </div>
           <div class="lg-row">
             <span class="lg-item"><i class="lg-dot"></i>城市点位（大小∝诉求量）</span>
-            <span v-if="scalePx" class="lg-item scale"><i class="lg-bar" :style="{ width: scalePx + 'px' }"></i>500 km</span>
+            <span v-if="scalePx" class="lg-item scale">
+              <i class="lg-bar" :style="{ width: scalePx + 'px' }"></i>{{ SCALE_KM }} km（北纬 {{ scaleLat.toFixed(0) }}° 处量测）
+            </span>
           </div>
-          <p class="lg-note">点击省份下钻；点击点位或右侧列表进入城市简报。颜色为诉求量分位分档，不代表满意度或治理水平。</p>
+          <p class="lg-note">点击省份下钻；点击点位或右侧列表进入城市简报。滚轮缩放，拖动平移。颜色为诉求量分位分档，不代表满意度或治理水平；省级色块与城市点位分别表示省、市两级统计。</p>
+          <p v-if="offMapCities.length" class="lg-note">
+            {{ offMapCities.join('、') }} 位于南海诸岛附图范围，主图不标注点位；其诉求量仍计入右侧排名与城市简报。
+          </p>
         </div>
-        <p class="map-foot tiny muted">
-          地图颜色为诉求量分位分档，不代表满意度或治理水平；省级色块与城市点位分别表示省、市两级统计。滚轮缩放，拖动平移。
-        </p>
       </div>
 
       <div class="side-col">
@@ -979,12 +1045,12 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 
 .workbench-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: auto minmax(340px, 1fr);
   gap: 12px;
   margin-top: 12px;
   align-items: start;
 }
-.side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; min-width: 0; align-items: start; }
 .map-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; }
 .map-toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -998,27 +1064,34 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 }
 .icon-btn:hover { background: var(--c-surface-soft); }
 .icon-btn.wide { font-size: 12px; }
+/* The canvas is aspect-locked to the national map's projected bounding box
+ * (4820.1 x 4054.5 km), so the panel hugs the map instead of leaving wide
+ * empty margins on both sides. Height drives the size; width follows. */
 .map-stage { position: relative; }
-.map-canvas { width: 100%; height: clamp(480px, 44vw, 560px); }
+.map-canvas {
+  height: clamp(460px, calc(100vh - 560px), 760px);
+  aspect-ratio: 1.18884;
+  width: auto;
+}
 .map-overlay {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   gap: 10px; text-align: center; background: rgba(255,255,255,.82);
 }
 .map-overlay .empty-text p { margin: 3px 0; }
 .scs-panel {
-  position: absolute; right: 14px; bottom: 14px; z-index: 2;
-  width: 168px; height: 206px; padding: 4px;
+  position: absolute; right: 10px; bottom: 10px; z-index: 2;
+  width: 22%; max-width: 176px; aspect-ratio: 0.8156; padding: 4px;
   background: rgba(255,255,255,.94);
   border: 1px solid var(--c-line); border-radius: var(--r-md);
   pointer-events: none;
 }
 .scs-canvas { width: 100%; height: 100%; }
 .map-legend {
-  position: absolute; left: 14px; bottom: 14px; z-index: 2;
-  max-width: 46%;
-  padding: 8px 12px; font-size: var(--text-2xs); color: var(--c-muted);
-  background: rgba(255,255,255,.94);
-  border: 1px solid var(--c-line); border-radius: var(--r-md);
+  /* width:0 + min-width:100% keeps the legend's long prose from widening the
+   * panel beyond the map; the panel width must follow the aspect-locked canvas. */
+  width: 0; min-width: 100%;
+  padding: 8px 14px 10px; font-size: var(--text-2xs); color: var(--c-muted);
+  border-top: 1px solid var(--c-line);
 }
 .lg-title { font-size: var(--text-xs); color: var(--c-ink); font-weight: 600; margin-bottom: 4px; }
 .lg-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
@@ -1027,7 +1100,6 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 .lg-item { display: inline-flex; align-items: center; gap: 5px; }
 .lg-swatch { width: 13px; height: 10px; border-radius: 2px; display: inline-block; }
 .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(29,59,82,.78); display: inline-block; }
-.map-foot { padding: 6px 14px 10px; line-height: 1.7; }
 .side-body { display: flex; flex-direction: column; gap: 12px; }
 .side-note { border-top: 1px dashed var(--c-line); padding-top: 10px; line-height: 1.7; }
 .scope-note { margin-top: 10px; }
@@ -1044,8 +1116,7 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 
 @media (max-width: 1180px) {
   .workbench-grid { grid-template-columns: 1fr; }
-  .map-canvas { height: 440px; }
-  .scs-panel { position: static; margin: 8px auto 0; }
-  .map-legend { position: static; max-width: none; margin: 8px 14px 0; }
+  .map-canvas { width: min(100%, calc(70vh * 1.18884)); height: auto; margin: 0 auto; }
+  .scs-panel { position: absolute; }
 }
 </style>

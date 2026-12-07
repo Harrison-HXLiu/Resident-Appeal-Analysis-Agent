@@ -26,7 +26,7 @@ import polars as pl  # noqa: E402
 from national_agent.phase42.cases import public_case_section  # noqa: E402
 from national_agent.phase42.config import get_config, reset_config_cache  # noqa: E402
 from national_agent.phase42.factpack import ProductStore, assemble_fact_pack  # noqa: E402
-from national_agent.phase42.report import render_markdown, validate_report  # noqa: E402
+from national_agent.phase42.report import render_html, render_markdown, validate_report  # noqa: E402
 from national_agent.phase42.taxonomy import Taxonomy  # noqa: E402
 
 PILOT = ["320500", "370200", "420600", "341100", "460200"]
@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     ]:
         pack = assemble_fact_pack(store, cid, quarter, cases=public_case_section([]))
         md = render_markdown(pack)
-        validation = validate_report(pack, md)
+        validation = validate_report(pack, md, render_html(pack))
         rendered.append(
             {
                 "city_id": cid,

@@ -34,7 +34,7 @@ export function ensureMeta(): Promise<void> {
         meta.topics = v && v.l1 && v.l2 ? v : (r.data as unknown as TopicDictionaries)
       })
     )
-    tasks.push(api.cities(500).then((r) => { meta.cities = r.data }))
+    tasks.push(api.cities(1000).then((r) => { meta.cities = r.data }))
     tasks.push(api.dictionaries('quarters').then((r) => { meta.quarters = (r.data.values as string[]) ?? [] }))
     tasks.push(api.dictionaries('years').then((r) => { meta.years = (r.data.values as string[]) ?? [] }))
     tasks.push(api.dictionaries('regions').then((r) => { meta.regions = (r.data.values as string[]) ?? [] }))

@@ -10,6 +10,7 @@ import type {
   MapAggregate,
   MapRow,
   NationalPayload,
+  ReportIndexRow,
   SearchCoverage,
   SearchPayload,
   SearchQueryBody,
@@ -23,6 +24,8 @@ export const api = {
   cities: (limit = 500, o?: RequestOptions) => getJSON<CityRow[]>(`/api/v1/statistics/cities${qs({ limit })}`, o),
   cityQuarters: (cityId: string, o?: RequestOptions) =>
     getJSON<CityQuarterRow[]>(`/api/v1/statistics/city/${encodeURIComponent(cityId)}/quarters`, o),
+  reportIndex: (limit = 1000, offset = 0, o?: RequestOptions) =>
+    getJSON<ReportIndexRow[]>(`/api/v1/reports/index${qs({ limit, offset })}`, o),
   cityTopics: (
     cityId: string,
     quarter: string | null,

@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             markdown = render_markdown(pack)
             html_text = render_html(pack)
-            validation = validate_report(pack, markdown)
+            validation = validate_report(pack, markdown, html_text)
             stem = f"{city_id}-{quarter}"
             (out_dir / f"{stem}.factpack.json").write_text(
                 json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8"

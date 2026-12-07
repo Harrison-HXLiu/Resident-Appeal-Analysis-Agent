@@ -8,7 +8,7 @@ import ChangeCards from '../components/ChangeCards.vue'
 import FeatureDiff, { type FeatureRow } from '../components/FeatureDiff.vue'
 import IssueBarChart from '../components/IssueBarChart.vue'
 import {
-  cityOf, ensureMeta, fmtInt, fmtPct, fmtPct2, fmtPP, levelLabel, meta, quarterLabel,
+  cityOf, ensureMeta, fmtInt, fmtPct, levelLabel, meta, quarterLabel,
 } from '../state/meta'
 import type { CityQuarterRow, FactPack } from '../types'
 
@@ -39,7 +39,9 @@ const sortedQuarters = computed(() => {
   rows.sort((a, b) => String(b.quarter).localeCompare(String(a.quarter)))
   return rows
 })
-const usableQuarters = computed(() => sortedQuarters.value.filter((r) => String(r.level ?? '') !== 'NO_DATA'))
+// Every historical quarter stays reachable; low-quality ones are labelled
+// rather than hidden.
+const usableQuarters = computed(() => sortedQuarters.value)
 const yearOptions = computed(() => {
   const ys = new Set<string>()
   for (const q of usableQuarters.value) ys.add(String(q.quarter).slice(0, 4))
@@ -49,13 +51,18 @@ const currentYear = computed(() => (/^\d{4}-Q[1-4]$/.test(quarterParam.value) ? 
 const quarterOptions = computed(() =>
   usableQuarters.value
     .filter((r) => String(r.quarter).startsWith(currentYear.value + '-'))
-    .map((r) => ({ value: String(r.quarter), label: quarterLabel(String(r.quarter)) }))
+    .map((r) => ({
+      value: String(r.quarter),
+      label: `${quarterLabel(String(r.quarter))}${String(r.level ?? '') === 'NO_DATA' ? '（无可用数据）' : ''}`,
+    }))
     .sort((a, b) => b.value.localeCompare(a.value))
 )
 
 function pickQuarter(): string | null {
   const rows = usableQuarters.value
-  return rows.length ? String(rows[0].quarter) : null
+  const withData = rows.filter((r) => String(r.level ?? '') !== 'NO_DATA')
+  const pool = withData.length ? withData : rows
+  return pool.length ? String(pool[0].quarter) : null
 }
 
 async function resolveAndLoad() {
@@ -147,20 +154,17 @@ const topIssues = computed(() => {
   return p
 })
 const issueItems = computed(() => topIssues.value?.items ?? [])
-const topLead = computed(() => model.value?.sections.top10.lead ?? '')
-const topSummary = computed(() => {
-  const m = model.value?.sections.top10.summary
-  if (m) return m
-  const p = topIssues.value
-  if (!p) return ''
-  const items = p.items.slice(0, 3)
-  const denom = p.denominator ?? 0
-  if (!items.length || !denom) return ''
-  const sum = items.reduce((s, x) => s + x.messages, 0)
-  return `本期诉求最集中于${items.map((x) => `${x.l2_name}（${((x.messages / denom) * 100).toFixed(2)}%）`).join('、')}，前三项合计占已成功分类诉求的${((sum / denom) * 100).toFixed(2)}%。`
-})
+const topSummary = computed(() => model.value?.sections.top10.summary ?? '')
 const topNote = computed(() => model.value?.sections.top10.note ?? '')
 const topWarning = computed(() => model.value?.sections.top10.warning ?? topIssues.value?.warning ?? '')
+
+const reportStatus = computed(() => pack.value?.report_status ?? null)
+const sectionOrder = computed<string[]>(
+  () => model.value?.section_order ?? ['profile', 'top10', 'features', 'voices', 'changes']
+)
+const sectionBlock = computed(() => model.value?.sections ?? ({} as never))
+const dataNote = computed(() => sectionBlock.value.data_note ?? null)
+const modeLabel = computed(() => model.value?.mode_label ?? reportStatus.value?.mode_label ?? '')
 
 const featurePart = computed(() => pack.value?.part3_features ?? null)
 const featureDisplay = computed(() => featurePart.value?.display ?? null)
@@ -198,24 +202,25 @@ const featureRows = computed<FeatureRow[]>(() => {
 })
 const featureShowRef = computed(() => featureDisplay.value?.level !== 'structure_observation' && featureRows.value.some((r) => r.refPct !== null))
 const featureLegend = computed(() => featureDisplay.value?.label || '参考均值')
-const featureOfficial = computed(() => featureDisplay.value?.official_feature_met !== false && !!featureDisplay.value)
+const featureOfficial = computed(() => !!model.value?.sections.features.official_feature_met)
 const featureSection = computed(() => model.value?.sections.features ?? null)
 
 const casesPart = computed(() => pack.value?.part4_cases ?? null)
 const voiceCards = computed(() => {
   const m = model.value?.sections.voices.cards
-  if (m?.length) return m.map((c) => ({ topic: c.topic, text: c.text, note: c.note ?? '', quote: !!c.is_resident_quote }))
+  if (m?.length) return m.map((c) => ({ topic: c.topic, text: c.text, quote: !!c.is_resident_quote }))
   return (casesPart.value?.aggregate_descriptions ?? []).map((d) => ({
     topic: d.topic_name,
     text: d.text,
-    note: d.source_description ?? '议题级聚合描述，不含任何具体居民信息。',
     quote: false,
   }))
 })
 const voicesLead = computed(() => model.value?.sections.voices.lead ?? '')
 const voicesFooter = computed(() => model.value?.sections.voices.footer ?? '')
+const voicesNote = computed(() => model.value?.sections.voices.note ?? '')
 
 const changesPart = computed(() => pack.value?.part5_changes ?? null)
+const changesSection = computed(() => model.value?.sections.changes ?? null)
 const changesMode = computed<'trend' | 'exploratory' | 'none'>(() => {
   const m = model.value?.sections.changes.mode
   if (m) return m
@@ -224,6 +229,7 @@ const changesMode = computed<'trend' | 'exploratory' | 'none'>(() => {
   if (s === 'EXPLORATORY_SAMPLE_DIFF') return 'exploratory'
   return 'none'
 })
+const changesCards = computed(() => model.value?.sections.changes.cards ?? [])
 const changesLead = computed(() => model.value?.sections.changes.lead ?? '')
 const changesNote = computed(() => model.value?.sections.changes.note ?? '')
 const changesWarning = computed(() => model.value?.sections.changes.warning ?? String(changesPart.value?.comparability?.coverage_warning ?? ''))
@@ -307,9 +313,14 @@ const DEGRADATION_LABELS: Record<string, string> = {
   AGGREGATE_ONLY: '案例仅聚合呈现（无居民原话）',
   CASE_AGGREGATE_ONLY: '案例仅聚合呈现（无居民原话）',
   NO_COMPARABLE_QUARTER: '无上一可比季度',
-  FEATURE_UNAVAILABLE: '特色议题不可用（参考队列条件不足）',
+  EXPLORATORY_SAMPLE_DIFF: '本季变化为探索性样本差异，不构成季度趋势',
+  FEATURE_UNAVAILABLE: '特色议题不可用（参考或样本条件不足）',
+  FEATURE_ALTERNATIVE_REFERENCE: '特色分析采用替代参考口径（非固定五城）',
+  FEATURE_FIXED_COHORT_PARTIAL: '固定参考组未满五城，按实际城数等权',
+  TARGET_CITY_NOT_COMPARABLE: '目标城市本期未通过可比性门槛',
+  AGGREGATION_INCOMPLETE: '议题聚合不完整，占比类结论已抑制',
   DEPARTMENT_UNAVAILABLE: '主要回复部门不可用',
-  INSUFFICIENT_SAMPLE: '样本不足（仅描述性呈现）',
+  INSUFFICIENT_SAMPLE: '样本不足（仅数据情况说明）',
   DESCRIPTIVE_ONLY: '描述性报告（不做结论性推断）',
   NO_DATA: '该季度无可用数据',
 }
@@ -386,7 +397,7 @@ onBeforeUnmount(() => ac?.abort())
         </div>
       </article>
 
-      <article v-else-if="pack" class="brief">
+      <article v-else-if="pack" class="brief" :class="{ 'brief--note': reportStatus?.mode === 'D_DATA_NOTE' }">
         <header class="brief-head report-section">
           <div class="brief-head-row">
             <div>
@@ -395,10 +406,10 @@ onBeforeUnmount(() => ac?.abort())
               <p class="period-line">
                 <span class="period num">{{ model?.period_label || pack.period.label }}</span>
                 <span class="chip" :class="level.cls">{{ model?.level_text || level.text }}</span>
+                <span v-if="modeLabel" class="chip info">{{ modeLabel }}</span>
                 <span v-if="periodCoverageText" class="chip">{{ periodCoverageText }}</span>
                 <span v-if="!quarterComplete" class="chip warn">季度观测不完整</span>
                 <span v-if="autoPicked" class="chip info">自动选择最近有数据季度</span>
-                <span v-if="!pack.full_report_available && pack.level !== 'COMPLETE'" class="chip warn">非完整报告</span>
               </p>
             </div>
             <img src="/brand/logo.png" alt="中国社会科学院数量经济与技术经济研究所" class="brief-logo" />
@@ -409,92 +420,101 @@ onBeforeUnmount(() => ac?.abort())
           降级说明：{{ pack.degradations.map(degradationLabel).join('；') }}。本简报按实际数据就绪等级呈现，不生成虚构内容。
         </p>
 
-        <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">01</span>城市画像</h2>
-          <div class="portrait-cards">
-            <article v-for="(c, i) in profileCards" :key="i" class="p-card">
-              <p class="p-label">{{ c.label }}</p>
-              <p class="p-value" :class="{ text: !/\d$/.test(c.value_text), dept: c.label.includes('部门') }">{{ c.value_text }}</p>
-              <p v-if="c.sub_text" class="p-sub tiny muted">{{ c.sub_text }}</p>
-            </article>
-          </div>
-          <p class="tiny muted mt8">{{ model?.sections.profile.note || '画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。' }}</p>
-        </section>
-
-        <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">02</span>最关注的十大问题</h2>
-          <template v-if="topIssues && issueItems.length">
-            <p v-if="topLead" class="sec-lead">{{ topLead }}</p>
-            <IssueBarChart :items="issueItems" :denominator="topIssues.denominator ?? 0" />
-            <p v-if="topSummary" class="summary-line">{{ topSummary }}</p>
-            <p v-if="topWarning" class="note warn small">{{ topWarning }}</p>
-            <p class="tiny muted mt6">{{ topNote }}</p>
-          </template>
-          <p v-else class="note small">{{ topWarning || '该季度议题数据不可用或样本不足，未生成十大问题排名。' }}</p>
-        </section>
-
-        <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">03</span>本市特色</h2>
-          <template v-if="featureRows.length">
-            <div class="cohort-strip">
-              <span class="chip" :class="featureOfficial ? 'info' : 'warn'">{{ featureLegend }}</span>
-              <span v-if="!featureOfficial" class="chip warn">未达甲方特色口径（替代分析）</span>
-              <span v-else class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
-            </div>
-            <p class="sec-lead">{{ featureSection?.lead || '柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。' }}</p>
-            <FeatureDiff :rows="featureRows" :legend-label="featureLegend" :show-reference="featureShowRef" />
-            <ul class="feature-lines">
-              <li v-for="(line, i) in featureSection?.items ?? []" :key="i">{{ line }}</li>
-            </ul>
-            <p v-if="featureSection?.cohort_note" class="tiny muted mt6">{{ featureSection.cohort_note }}</p>
-            <p v-if="featureSection?.low_support_note" class="note warn small mt6">{{ featureSection.low_support_note }}</p>
-            <p v-if="featureSection?.level_note" class="tiny muted mt6">{{ featureSection.level_note }}</p>
-          </template>
-          <p v-else class="note small">本期没有可展示的本市特色或结构观察。</p>
-        </section>
-
-        <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">04</span>典型市民声音</h2>
-          <p v-if="voicesLead" class="sec-lead">{{ voicesLead }}</p>
-          <template v-if="voiceCards.length">
-            <article v-for="(card, i) in voiceCards" :key="i" class="aggregate-card">
-              <header class="row" style="justify-content: space-between">
-                <strong>{{ card.topic }}</strong>
-                <span class="chip tiny">{{ card.quote ? '已授权摘录' : '统计摘要' }}</span>
-              </header>
-              <p class="agg-text">{{ card.text }}</p>
-              <p class="tiny muted">{{ card.note }}</p>
-            </article>
-          </template>
-          <p v-else class="note small">{{ casesPart?.reason ?? '该季度未提供案例内容。' }}</p>
-          <p v-if="voicesFooter" class="tiny muted mt6">{{ voicesFooter }}</p>
-        </section>
-
-        <section class="report-section">
-          <h2 class="sec-title"><span class="sec-no">05</span>本季变化</h2>
-          <template v-if="changesMode === 'trend' && changesPart?.items?.length">
-            <p class="sec-lead">{{ changesLead }}</p>
-            <ChangeCards :items="changesPart.items" />
-            <p v-if="changesWarning" class="note warn small mt8">{{ changesWarning }}</p>
-            <p class="tiny muted mt8">{{ changesNote }}</p>
-          </template>
-          <template v-else-if="changesMode === 'exploratory' && changesPart?.items?.length">
-            <p class="sec-lead">{{ changesLead }}</p>
-            <div class="explore-grid">
-              <article v-for="it in changesPart.items" :key="it.l2_id" class="explore-card">
-                <header>
-                  <strong>{{ it.l2_name }}</strong>
-                  <span class="chip tiny warn">探索性</span>
-                </header>
-                <p class="num">{{ fmtPct2(it.previous_share_pct ?? 0) }}% → {{ fmtPct2(it.current_share_pct ?? 0) }}%</p>
-                <p class="tiny muted">差值 {{ fmtPP(it.diff_pp) }} 个百分点{{ it.zero_transition ? '（含零值变动）' : '' }}</p>
+        <template v-for="sid in sectionOrder" :key="sid">
+          <section v-if="sid === 'profile'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">01</span>城市画像</h2>
+            <div class="portrait-cards">
+              <article v-for="(c, i) in profileCards" :key="i" class="p-card">
+                <p class="p-label">{{ c.label }}</p>
+                <p class="p-value" :class="{ text: !/\d$/.test(c.value_text), dept: c.label.includes('部门') }">{{ c.value_text }}</p>
+                <p v-if="c.sub_text" class="p-sub tiny muted">{{ c.sub_text }}</p>
               </article>
             </div>
-            <p v-if="changesWarning" class="note warn small mt8">{{ changesWarning }}</p>
-            <p class="tiny muted mt8">{{ changesNote }}</p>
-          </template>
-          <p v-else class="note small">{{ changesNote || '无上一可比季度（首季或上季不可比），本部分留空。' }}</p>
-        </section>
+            <p class="tiny muted mt8">{{ sectionBlock.profile?.note || '画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。' }}</p>
+          </section>
+
+          <section v-else-if="sid === 'data_note'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">02</span>数据情况说明</h2>
+            <ul class="limits">
+              <li v-for="(line, i) in dataNote?.lines ?? []" :key="i">{{ line }}</li>
+            </ul>
+            <p class="tiny muted mt8">
+              本期记录 {{ fmtInt(dataNote?.counts?.messages ?? 0) }} 条，主题成功分类
+              {{ fmtInt(dataNote?.counts?.topic_ok_rows ?? 0) }} 条。
+            </p>
+            <p v-if="dataNote?.note" class="note small mt8">{{ dataNote.note }}</p>
+          </section>
+
+          <section v-else-if="sid === 'top10'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">02</span>最关注的十大问题</h2>
+            <template v-if="topIssues && issueItems.length">
+              <IssueBarChart :items="issueItems" :denominator="topIssues.denominator ?? 0" />
+              <p v-if="topSummary" class="summary-line">{{ topSummary }}</p>
+              <p v-if="topWarning" class="note warn small">{{ topWarning }}</p>
+              <p class="tiny muted mt6">{{ topNote }}</p>
+            </template>
+            <p v-else class="note small">{{ topWarning || '该季度议题数据不可用或样本不足，未生成十大问题排名。' }}</p>
+          </section>
+
+          <section v-else-if="sid === 'features'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">03</span>本市特色</h2>
+            <template v-if="featureRows.length">
+              <div class="cohort-strip">
+                <span class="chip" :class="featureOfficial ? 'info' : 'warn'">{{ featureLegend }}</span>
+                <span v-if="!featureOfficial" class="chip warn">未达甲方特色口径（替代分析）</span>
+                <span v-else class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
+              </div>
+              <p class="sec-lead">{{ featureSection?.lead || '柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。' }}</p>
+              <FeatureDiff :rows="featureRows" :legend-label="featureLegend" :show-reference="featureShowRef" />
+              <ul class="feature-lines">
+                <li v-for="(line, i) in featureSection?.items ?? []" :key="i">{{ line }}</li>
+              </ul>
+              <p v-if="featureSection?.cohort_note" class="tiny muted mt6">{{ featureSection.cohort_note }}</p>
+              <p v-if="featureSection?.low_support_note" class="note warn small mt6">{{ featureSection.low_support_note }}</p>
+            </template>
+            <p v-else class="note small">{{ featureSection?.unavailable_reason || '本期没有可展示的本市特色或结构观察。' }}</p>
+          </section>
+
+          <section v-else-if="sid === 'voices'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">04</span>典型市民声音</h2>
+            <p v-if="voicesLead" class="sec-lead">{{ voicesLead }}</p>
+            <template v-if="voiceCards.length">
+              <article v-for="(card, i) in voiceCards" :key="i" class="aggregate-card">
+                <header class="row" style="justify-content: space-between">
+                  <strong>{{ card.topic }}</strong>
+                  <span class="chip tiny">{{ card.quote ? '已授权摘录' : '统计摘要' }}</span>
+                </header>
+                <p class="agg-text">{{ card.text }}</p>
+              </article>
+              <p v-if="voicesNote" class="tiny muted mt6">{{ voicesNote }}</p>
+            </template>
+            <p v-else class="note small">{{ casesPart?.reason ?? '该季度未提供案例内容。' }}</p>
+            <p v-if="voicesFooter" class="tiny muted mt6">{{ voicesFooter }}</p>
+          </section>
+
+          <section v-else-if="sid === 'changes'" class="report-section">
+            <h2 class="sec-title"><span class="sec-no">05</span>本季变化</h2>
+            <template v-if="changesMode !== 'none' && changesCards.length">
+              <p class="sec-lead">{{ changesLead }}</p>
+              <div v-if="changesMode === 'exploratory'" class="explore-grid">
+                <article v-for="(card, i) in changesCards" :key="i" class="explore-card">
+                  <header>
+                    <strong>{{ card.name }}</strong>
+                    <span class="chip tiny warn">探索性</span>
+                  </header>
+                  <p class="num">{{ card.shares }}</p>
+                  <p v-if="card.delta_pp !== null && card.delta_pp !== undefined" class="tiny muted">
+                    差值 {{ card.delta_pp > 0 ? '+' : '' }}{{ card.delta_pp.toFixed(2) }} 个百分点{{ card.zero_transition ? '（含零值变动）' : '' }}
+                  </p>
+                </article>
+              </div>
+              <ChangeCards v-else :items="changesPart?.items ?? []" />
+              <p v-if="changesWarning" class="note warn small mt8">{{ changesWarning }}</p>
+              <p class="tiny muted mt8">{{ changesNote }}</p>
+            </template>
+            <p v-else class="note small">{{ changesNote || '无上一可比季度（首季或上季不可比），本部分留空。' }}</p>
+          </section>
+        </template>
 
         <footer class="brief-foot report-section">
           <h3 class="notes-title">研究说明与数据限制</h3>
@@ -503,7 +523,6 @@ onBeforeUnmount(() => ac?.abort())
           </ul>
           <p class="tiny muted">{{ footerBinding || '数据绑定：见事实包。' }}</p>
           <p class="tiny muted">{{ footerDisclaimer || '本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。' }}</p>
-          <p class="print-foot tiny muted">全国居民诉求研究平台 · 研究候选版本 · 数据版本 {{ pack.binding.release_id }}</p>
         </footer>
       </article>
     </AsyncBlock>
@@ -577,7 +596,6 @@ onBeforeUnmount(() => ac?.abort())
 .empty-brief { min-height: 320px; }
 .empty-title { font-size: 19px; font-weight: 600; margin: 18px 0 8px; }
 .empty-body { padding-top: 8px; }
-.print-foot { display: none; }
 
 @media (max-width: 980px) {
   .brief { padding: 18px 16px; }
@@ -597,8 +615,15 @@ onBeforeUnmount(() => ac?.abort())
   .portrait-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :deep(.change-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .p-card, .aggregate-card, .change-grid > *, .voice-quote, .explore-card { break-inside: avoid; }
-  .notes-title { color: #22313d; }
-  .print-foot { display: block; margin-top: 8pt; }
+  .portrait-cards, .explore-grid, :deep(.change-grid) { break-inside: avoid; }
+  .notes-title { color: #22313d; break-after: avoid; }
+  .brief-foot { break-inside: auto; }
+  /* A data-situation note has almost no analysis content; tighten the vertical
+   * rhythm so the disclaimer does not spill onto a page of its own. */
+  .brief--note .sec-title { margin-top: 10pt; }
+  .brief--note .degradation { padding: 6pt 10pt; margin: 8pt 0; }
+  .brief--note .limits li { margin: 1pt 0; line-height: 1.45; }
+  .brief--note .brief-head { padding-bottom: 6pt; }
   .summary-line { background: #f2f6fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .p-card, .aggregate-card { background: #f7f6f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

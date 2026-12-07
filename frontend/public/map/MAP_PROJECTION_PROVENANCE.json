@@ -13,6 +13,6 @@
   "china_cities.geojson": "727c54e8db77e13e251bb195701d7be25595af7364eab86ae9a0f963ad55dffd",
   "city_centroids.json": "274d1c3932ecdbed839fa6ea70cd9a527e28799c2f27bb455071d23c14b40d5e"
  },
- "inset": "Hainan offshore polygons and a conventional nine-dash frame are placed in a bottom-right inset box; a region named 南海诸岛 suppresses the built-in ECharts lon/lat fix.",
+ "inset": "Hainan offshore polygons and a conventional nine-dash frame are drawn by a separate projected `scs` map in its own chart. The national map is registered as `china_ea`, not `china`, because ECharts injects a synthetic lon/lat 南海诸岛 region into any map named `china` (coord/geo/fix/nanhai.js); on projected km coordinates that region falls far outside the real extent and inflates the bounding rect.",
  "license_status": "PENDING_OWNER_CONFIRMATION (source boundaries: Alibaba DataV GeoAtlas; no approval number)"
 }
