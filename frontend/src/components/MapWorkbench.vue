@@ -819,6 +819,16 @@ const nationalHot = computed(() => {
     .slice(0, 5)
 })
 
+// This panel is built from the unfiltered national payload. There is no
+// filtered national topic endpoint in the frozen API contract, so the panel
+// must say so rather than sit next to a filtered map looking like it follows.
+const hotPanelFiltered = computed(
+  () => !!state.l1 || !!state.ctype || state.quarter !== 'ALL' || !!state.year
+)
+const hotScopeLabel = computed(() =>
+  hotPanelFiltered.value ? '全国口径 · 不随筛选变化' : '全部季度累计'
+)
+
 const rankingTitle = computed(() => (state.provAdcode ? `${drilledProvinceName.value} · 城市排名` : '城市诉求量 TOP10'))
 
 const drillUnmapped = ref<string[]>([])
@@ -956,7 +966,7 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
       <aside class="side-panel panel hot-panel">
         <div class="panel-head">
           <span class="panel-title">全国热点一级议题 TOP5</span>
-          <span class="panel-sub">全部季度累计</span>
+          <span class="panel-sub">{{ hotScopeLabel }}</span>
         </div>
         <div class="panel-body side-body">
           <BarList
@@ -964,7 +974,13 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
             :max="nationalHot[0]?.value ?? 1"
             @select="(id) => { state.l1 = id; syncQuery() }"
           />
-          <div class="side-note tiny muted">按诉求量降序，点击可筛选一级主题。</div>
+          <div class="side-note tiny muted">
+            <template v-if="hotPanelFiltered">
+              本面板为全国全部季度的边际分布，<b>不随当前年份、季度、主题或性质筛选变化</b>；
+              地图与城市排名的口径见上方「图表口径」。点击任一议题可按该一级主题筛选地图。
+            </template>
+            <template v-else>按诉求量降序，点击可筛选一级主题。</template>
+          </div>
         </div>
       </aside>
       <aside class="side-panel panel">
