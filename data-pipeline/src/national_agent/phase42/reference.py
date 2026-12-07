@@ -181,6 +181,23 @@ def cohort_city_ids(
     return [u["city_id"] for u in used], used + [{"excluded": True, **e} for e in excluded]
 
 
+def equal_weight_share(issue_counts: dict[str, int], denominators: dict[str, int]) -> float | None:
+    """Equal-weight mean of each city's own issue share, TRUE ZEROS INCLUDED.
+
+    A city with a valid quarter denominator and no records for the issue
+    contributes 0%. A city without a valid denominator must already have been
+    excluded by the cohort filter (missing != zero).
+    """
+    shares = []
+    for cid, denom in denominators.items():
+        if denom <= 0:
+            continue
+        shares.append(issue_counts.get(cid, 0) / denom)
+    if not shares:
+        return None
+    return sum(shares) / len(shares)
+
+
 def per_issue_reference(
     store: ProductStore,
     policy: ReferencePolicy,
@@ -188,41 +205,51 @@ def per_issue_reference(
     quarter: str,
     issue_ids: list[str],
 ) -> dict[str, dict]:
-    """Equal-weight mean of each reference city's own issue share."""
-    shares: dict[str, dict[str, float]] = {}
+    """Equal-weight mean of each reference city's own issue share.
+
+    Zero semantics (policy 1.1.0):
+      * a used city with a valid topic denominator and no records for the issue
+        contributes 0% (true zero);
+      * a city without a valid quarter row is excluded upstream (missing), so
+        the two states are never confused;
+      * support is the TOTAL number of matching records across the cohort.
+    """
     counts: dict[str, dict[str, int]] = {}
+    denominators: dict[str, int] = {}
     for cid in used_ids:
         row = store.quarter_row(cid, quarter)
-        denom = int(row["topic_ok_rows"])
+        denominators[cid] = int(row["topic_ok_rows"]) if row is not None else 0
         rows = store.l2_rows(cid, quarter)
         counts[cid] = {r["v3_topic_l2_id"]: int(r["messages"]) for r in rows}
-        shares[cid] = {
-            r["v3_topic_l2_id"]: (int(r["messages"]) / denom if denom else 0.0) for r in rows
-        }
 
     result: dict[str, dict] = {}
     for issue in issue_ids:
-        present = {cid: shares[cid][issue] for cid in used_ids if issue in shares[cid]}
         issue_counts = {cid: counts[cid].get(issue, 0) for cid in used_ids}
-        min_support = min(issue_counts.values()) if issue_counts else 0
-        if not present:
+        mean = equal_weight_share(issue_counts, denominators)
+        total_support = int(sum(issue_counts.values()))
+        if mean is None:
             result[issue] = {
                 "reference_share": None,
                 "reference_city_count": 0,
                 "reference_city_shares": {},
                 "reference_city_messages": issue_counts,
-                "min_reference_city_messages": min_support,
+                "min_reference_city_messages": 0,
+                "total_reference_messages": 0,
                 "low_support": True,
             }
             continue
-        mean = sum(present.values()) / len(present)
+        city_shares: dict[str, float] = {}
+        for cid in used_ids:
+            denom = denominators.get(cid, 0)
+            city_shares[cid] = round(issue_counts[cid] / denom, 6) if denom else 0.0
         result[issue] = {
             "reference_share": round(mean, 6),
-            "reference_city_count": len(present),
-            "reference_city_shares": {cid: round(v, 6) for cid, v in sorted(present.items())},
-            "reference_city_messages": {cid: int(n) for cid, n in sorted(issue_counts.items())},
-            "min_reference_city_messages": int(min_support),
-            "low_support": bool(min_support < policy.min_issue_support),
+            "reference_city_count": sum(1 for d in denominators.values() if d > 0),
+            "reference_city_shares": dict(sorted(city_shares.items())),
+            "reference_city_messages": dict(sorted(issue_counts.items())),
+            "min_reference_city_messages": min(issue_counts.values()) if issue_counts else 0,
+            "total_reference_messages": total_support,
+            "low_support": bool(total_support < policy.min_issue_support),
         }
     return result
 

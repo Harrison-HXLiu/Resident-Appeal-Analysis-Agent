@@ -16,6 +16,7 @@ Design constraints
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 import uuid
@@ -322,6 +323,9 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
         city_id: str,
         request: Request,
         quarter: str | None = None,
+        year: str | None = None,
+        l1: str | None = None,
+        ctype: str | None = None,
         level: str = Query("l2", pattern="^(l1|l2)$"),
         limit: int = Query(20, ge=1, le=500),
     ) -> dict:
@@ -329,46 +333,85 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
         svc = get_service()
         if not svc.store or svc.store.city_meta(city_id) is None:
             raise HTTPException(status_code=404, detail=f"unknown city_id {city_id}")
-        if quarter is not None:
-            if svc.store.quarter_row(city_id, quarter) is None:
-                raise HTTPException(
-                    status_code=404, detail=f"no data for city {city_id} quarter {quarter}"
-                )
-            rows = (
-                svc.store.l1_rows(city_id, quarter)
-                if level == "l1"
-                else svc.store.l2_rows(city_id, quarter)
+        if quarter is not None and not re.match(r"^\d{4}-Q[1-4]$", str(quarter)):
+            raise HTTPException(status_code=422, detail="invalid quarter")
+        if year is not None and not re.match(r"^\d{4}$", str(year)):
+            raise HTTPException(status_code=422, detail="invalid year")
+        if l1 is not None and l1 not in svc.store.taxonomy.l1_ids():
+            raise HTTPException(status_code=422, detail=f"unknown l1 {l1}")
+        if ctype is not None and ctype not in set(
+            svc.store.cq_ctype["v3_predicted_type"].unique().to_list()
+        ):
+            raise HTTPException(status_code=422, detail=f"unknown ctype {ctype}")
+        if quarter is not None and svc.store.quarter_row(city_id, quarter) is None:
+            raise HTTPException(
+                status_code=404, detail=f"no data for city {city_id} quarter {quarter}"
             )
-            rows = sorted(
-                rows, key=lambda r: (-int(r["messages"]), str(r.get("v3_topic_l2_id") or r.get("v3_topic_l1_id")))
-            )[:limit]
-            denom = int(svc.store.quarter_row(city_id, quarter)["topic_ok_rows"])
-            return envelope(
-                svc,
-                rows,
-                denominators={"topic_ok_rows": denom},
-                coverage={"quarter": quarter, "level": level},
-            )
+
         import polars as pl
 
-        table = svc.store.cq_l1 if level == "l1" else svc.store.cq_l2
         key = "v3_topic_l1_id" if level == "l1" else "v3_topic_l2_id"
+        if ctype:
+            frame = svc.store.cq_l2_ctype
+            if l1:
+                keep_l2 = svc.store.taxonomy.l1_children(l1)
+                frame = frame.filter(pl.col("v3_topic_l2_id").is_in(keep_l2))
+            frame = frame.filter(pl.col("v3_predicted_type") == ctype)
+        else:
+            frame = svc.store.cq_l2
+            if l1 and "v3_topic_l1_id" in frame.columns:
+                frame = frame.filter(pl.col("v3_topic_l1_id") == l1)
+        frame = frame.filter(pl.col("reporting_city_id") == city_id)
+        if quarter is not None:
+            frame = frame.filter(pl.col("quarter_effective") == quarter)
+        elif year is not None:
+            frame = frame.filter(pl.col("quarter_effective").str.starts_with(f"{year}-"))
+
+        group_cols = [key]
+        if level == "l2" and "v3_topic_l1_id" in frame.columns:
+            group_cols = ["v3_topic_l1_id", key]
         agg = (
-            table.filter(pl.col("reporting_city_id") == city_id)
-            .group_by(key)
+            frame.group_by(group_cols)
             .agg(pl.col("messages").sum().alias("messages"))
             .sort(["messages", key], descending=[True, False])
             .head(limit)
         )
-        denom = int(
-            svc.store.cq.filter(pl.col("reporting_city_id") == city_id)["topic_ok_rows"].sum()
-        )
+        rows = agg.to_dicts()
+
+        # Scope denominator: topic_ok for a plain/l1 scope, ctype_ok for a ctype scope,
+        # summed over the same quarter set when a year/all-period view is requested.
+        topic_ok_total = 0
+        ctype_ok_total = 0
+        if quarter is not None:
+            row = svc.store.quarter_row(city_id, quarter) or {}
+            topic_ok_total = int(row.get("topic_ok_rows") or 0)
+            ctype_ok_total = int(row.get("ctype_ok_rows") or 0)
+        else:
+            cq = svc.store.cq.filter(pl.col("reporting_city_id") == city_id)
+            if year is not None:
+                cq = cq.filter(pl.col("quarter_effective").str.starts_with(f"{year}-"))
+            topic_ok_total = int(cq["topic_ok_rows"].sum())
+            ctype_ok_total = int(cq["ctype_ok_rows"].sum()) if "ctype_ok_rows" in cq.columns else 0
+        denom = ctype_ok_total if ctype else topic_ok_total
+
+        for row in rows:
+            row["messages"] = int(row["messages"])
         return envelope(
             svc,
-            agg.to_dicts(),
-            denominators={"topic_ok_rows": denom},
-            coverage={"quarter": None, "level": level, "scope": "all_quarters"},
-            limitations=["未指定季度时为该城市全部季度的合计，不代表任一单季结构。"],
+            rows,
+            denominators={"scope_rows": denom},
+            coverage={
+                "quarter": quarter,
+                "year": year,
+                "l1": l1,
+                "ctype": ctype,
+                "level": level,
+                "joint": "l2_x_ctype" if ctype else "topic",
+            },
+            limitations=[
+                "热点按当前筛选条件（城市/季度或年份/一级主题/诉求性质）从预聚合联合表计算；",
+                "不含无日期、未分类记录；与地图统计口径一致。",
+            ],
         )
 
     @app.get("/reports/index")
