@@ -446,6 +446,7 @@ onBeforeUnmount(() => ac?.abort())
             <ul class="feature-lines">
               <li v-for="(line, i) in featureSection?.items ?? []" :key="i">{{ line }}</li>
             </ul>
+            <p v-if="featureSection?.cohort_note" class="tiny muted mt6">{{ featureSection.cohort_note }}</p>
             <p v-if="featureSection?.low_support_note" class="note warn small mt6">{{ featureSection.low_support_note }}</p>
             <p v-if="featureSection?.level_note" class="tiny muted mt6">{{ featureSection.level_note }}</p>
           </template>
