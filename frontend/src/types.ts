@@ -87,6 +87,18 @@ export interface CityQuarterRow {
   [k: string]: unknown
 }
 
+/** Row of /api/v1/reports/index — every reportable city-quarter combination. */
+export interface ReportIndexRow {
+  reporting_city_id: string
+  quarter: string
+  messages: number
+  topic_ok_rows: number
+  topic_coverage: number
+  has_previous_quarter: boolean
+  previous_quarter: string | null
+  level: string
+}
+
 export interface CityTopicRow {
   reporting_city_id?: string
   quarter_effective?: string
@@ -326,36 +338,77 @@ export interface ReferenceDisplayItem {
   statistic_id?: string
 }
 
+export interface ReportStatusSection {
+  id: string
+  heading: string
+  status: 'available' | 'degraded' | 'unavailable'
+  reason: string
+}
+
+export interface ReportStatus {
+  schema: string
+  mode: 'A_STANDARD' | 'B_ALTERNATIVE' | 'C_DESCRIPTIVE' | 'D_DATA_NOTE'
+  mode_label: string
+  data_readiness: string
+  profile_status: string
+  hotspot_status: string
+  comparison_method: string
+  reference_availability: 'FULL' | 'PARTIAL' | 'NONE'
+  reference_includes_target: boolean
+  target_city_comparable: boolean
+  case_display_status: string
+  quarter_change_mode: 'trend' | 'exploratory' | 'none'
+  reading_mode: string
+  approval: {
+    policy_approved_by_client: boolean
+    formal_conclusion_allowed: boolean
+    manual_validation?: string
+    data_status?: string
+  }
+  sections: ReportStatusSection[]
+}
+
 export interface ContentModel {
   schema: string
   title: string
   kicker: string
   period_label: string
   level_text: string
+  mode?: ReportStatus['mode']
+  mode_label?: string
+  section_order?: string[]
+  section_status?: Record<string, { status: string; reason: string }>
   sections: {
     profile: { heading: string; cards: { label: string; value_text: string; sub_text: string }[]; note?: string }
-    top10: { heading: string; lead?: string; summary?: string; note?: string; warning?: string | null }
+    top10: { heading: string; lead?: string; summary?: string; note?: string; warning?: string | null; status?: string }
     features: {
       heading: string
       level: string
       level_label: string
       official_feature_met: boolean
+      formal_conclusion_allowed?: boolean
+      policy_approved_by_client?: boolean
+      fixed_cohort?: string
       lead?: string
       items: string[]
       cohort_note?: string
       level_note?: string
       low_support_note?: string
+      unavailable_reason?: string
     }
     voices: {
       heading: string
       lead?: string
-      cards: { topic: string; text: string; note?: string; is_resident_quote?: boolean }[]
+      cards: { topic: string; text: string; note?: string; is_resident_quote?: boolean; percentages_suppressed?: boolean }[]
+      note?: string
       footer?: string
       reason?: string
     }
     changes: {
       heading: string
       mode: 'trend' | 'exploratory' | 'none'
+      status?: string
+      percentages_suppressed?: boolean
       lead?: string
       note?: string
       warning?: string
@@ -368,7 +421,14 @@ export interface ContentModel {
         direction?: string
         zero_transition?: boolean
         exploratory?: boolean
+        percentages_suppressed?: boolean
       }[]
+    }
+    data_note?: {
+      heading: string
+      lines: string[]
+      counts: { messages?: number | null; topic_ok_rows?: number | null }
+      note?: string
     }
   }
   limitations: string[]
@@ -458,6 +518,7 @@ export interface FactPack {
   facts_hash?: string
   facts_hash_stable?: string
   content_model?: ContentModel
+  report_status?: ReportStatus
   report_id?: string
 }
 

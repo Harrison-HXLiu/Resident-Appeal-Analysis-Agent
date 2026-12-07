@@ -34,14 +34,14 @@ onBeforeUnmount(() => off?.())
           <router-link to="/notes" active-class="active">数据说明</router-link>
         </nav>
         <div class="header-meta">
-          <span class="chip">v{{ appVersion }} · 候选</span>
+          <span class="chip">版本 {{ appVersion }}</span>
           <span v-if="meta.versions" class="chip info">研究候选数据</span>
         </div>
       </div>
     </header>
 
-    <p v-if="releaseWarn" class="release-warn no-print">
-      检测到数据版本已切换（{{ releaseWarn }}），为保证口径一致，请
+    <p v-if="releaseWarn" class="release-warn no-print" :title="`技术标识：${releaseWarn}`">
+      检测到数据版本已切换，为保证统计口径一致，请
       <a href="javascript:location.reload()">刷新页面</a>。
     </p>
 
@@ -56,7 +56,7 @@ onBeforeUnmount(() => off?.())
           回复日期间隔非行政办结耗时；未知地域单列；案例声音以议题级聚合描述呈现，真实脱敏原声待逐条展示授权。
         </p>
         <p class="tiny">
-          数据版本 {{ meta.versions?.release_id ?? '—' }} · 统计口径 {{ meta.versions?.statistics_version ?? '—' }} ·
+          数据采集更新时间：采集更新时间未记录 · 数据版本与统计口径见
           <router-link to="/notes">数据说明与限制</router-link>
         </p>
       </div>
@@ -109,5 +109,16 @@ onBeforeUnmount(() => off?.())
 @media (max-width: 900px) {
   .brand-text { display: none; }
   .header-meta { display: none; }
+}
+@media (max-width: 640px) {
+  .header-inner {
+    height: auto; min-height: var(--header-h);
+    padding: 6px 12px; gap: 6px 10px; flex-wrap: wrap;
+  }
+  .brand-logo { height: 30px; }
+  .main-nav { flex: 1 1 100%; flex-wrap: wrap; overflow-x: visible; gap: 2px; }
+  .main-nav a { padding: 5px 9px; font-size: var(--text-xs); }
+  .release-warn { padding: 8px 12px; }
+  .footer-inner { padding: 12px 14px 16px; }
 }
 </style>

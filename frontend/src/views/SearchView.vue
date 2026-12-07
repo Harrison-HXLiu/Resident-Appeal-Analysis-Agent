@@ -33,6 +33,12 @@ const l2Options = computed(() => {
   return form.l1 ? all.filter((t) => t.l1_id === form.l1) : all
 })
 
+/** 诉求性质字典：meta.ctypes 只提供 { id, messages }，id 本身即中文名称。 */
+function ctypeLabel(id: string | null | undefined): string {
+  if (!id) return ''
+  return meta.ctypes.find((c) => c.id === id)?.id ?? id
+}
+
 function onL1Change() {
   if (form.l2 && !l2Options.value.some((t) => t.id === form.l2)) form.l2 = ''
 }
@@ -145,8 +151,8 @@ onBeforeUnmount(() => ac?.abort())
     </header>
 
     <section class="panel search-form">
-      <div class="row wrap" style="gap: 12px">
-        <div class="field grow" style="min-width: 260px">
+      <div class="row wrap form-row">
+        <div class="field grow kw-field">
           <label>关键词</label>
           <input class="input" v-model="form.keyword" aria-label="关键词" placeholder="如：物业 收费 / 噪音 / 医保报销（留空则为纯结构化查询）" @keyup.enter="run(0)" />
         </div>
@@ -157,7 +163,7 @@ onBeforeUnmount(() => ac?.abort())
             <option value="hybrid">结构 + 关键词联合</option>
           </select>
         </div>
-        <div class="row" style="gap: 8px; align-self: end">
+        <div class="row form-actions">
           <button class="btn ghost small" @click="clearAll">清除条件</button>
           <button v-if="state.loading" class="btn small" @click="cancel">取消查询</button>
           <button class="btn primary" @click="run(0)">开始检索</button>
@@ -165,7 +171,7 @@ onBeforeUnmount(() => ac?.abort())
       </div>
       <details class="advanced">
         <summary class="tiny muted">高级筛选（城市 / 季度 / 主题 / 性质）</summary>
-        <div class="row wrap" style="gap: 12px; margin-top: 10px">
+        <div class="row wrap adv-row">
           <div class="field">
             <label>城市</label>
             <select class="select" v-model="form.cityId" aria-label="城市">
@@ -200,7 +206,7 @@ onBeforeUnmount(() => ac?.abort())
             <label>诉求性质</label>
             <select class="select" v-model="form.ctype" aria-label="诉求性质">
               <option value="">全部</option>
-              <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ c.id }}</option>
+              <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ ctypeLabel(c.id) }}（{{ fmtInt(c.messages) }} 条）</option>
             </select>
           </div>
         </div>
@@ -260,7 +266,7 @@ onBeforeUnmount(() => ac?.abort())
                 <p class="r-topics">
                   <span class="r-l2">{{ l2Name(r.v3_topic_l2_id) || '未分类' }}</span>
                   <span class="tiny muted">{{ l1Name(r.v3_topic_l1_id) }}</span>
-                  <span v-if="r.predicted_ctype" class="chip">{{ r.predicted_ctype }}</span>
+                  <span v-if="r.predicted_ctype" class="chip">{{ ctypeLabel(r.predicted_ctype) }}</span>
                 </p>
                 <p v-if="r.snippet" class="r-snippet">{{ r.snippet }}</p>
                 <p v-else class="r-snippet muted tiny">（结构化结果不含文本摘要）</p>
@@ -284,6 +290,7 @@ onBeforeUnmount(() => ac?.abort())
     <p class="tiny muted foot-note">
       检索仅用于获准的研究访问场景；不提供个人身份、联系方式或政治观点画像，不展示原始未脱敏全文。
       受控内部访问：正式权限体系上线前，明细检索不对外公开。检索保留原始入库记录，可能包含近似重复条目；统计口径已按重复政策排除。检索展示的文本为脱敏摘要，不代表可直接引用。
+      数据采集更新时间：采集更新时间未记录。
     </p>
   </div>
 </template>
@@ -304,6 +311,8 @@ onBeforeUnmount(() => ac?.abort())
 .cov-value { font-size: var(--text-lg); font-weight: 600; }
 .cov-note { flex: 1 1 260px; }
 .results-panel { margin-top: 10px; }
+.results-panel .panel-head { flex-wrap: wrap; }
+.results-panel .panel-title { white-space: nowrap; }
 .empty-hint { padding: 26px 6px; text-align: center; }
 .result-list { list-style: none; margin: 0; padding: 0; }
 .result-item {
@@ -316,6 +325,34 @@ onBeforeUnmount(() => ac?.abort())
 .r-l2 { font-weight: 600; font-size: var(--text-sm); }
 .r-snippet { font-size: var(--text-sm); color: #33475b; margin-top: 4px; line-height: 1.65; }
 .r-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
-.pager { display: flex; align-items: center; gap: 14px; justify-content: center; margin-top: 14px; }
-.foot-note { margin-top: 10px; max-width: 980px; }
+.pager { display: flex; align-items: center; gap: 14px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.foot-note { margin-top: 10px; max-width: 980px; line-height: 1.75; }
+
+/* ---- form layout ---- */
+.form-row { gap: 12px; align-items: flex-end; }
+.kw-field { min-width: 260px; }
+.form-actions { gap: 8px; align-self: flex-end; }
+.adv-row { gap: 12px; margin-top: 10px; align-items: flex-end; }
+.adv-row .field { min-width: 180px; }
+.adv-row .select { width: 100%; }
+
+@media (max-width: 1180px) {
+  .adv-row .field { min-width: 160px; flex: 1 1 200px; }
+  .kw-field { flex: 1 1 260px; }
+}
+@media (max-width: 760px) {
+  .form-row { flex-direction: column; align-items: stretch; }
+  .form-row .field, .kw-field { min-width: 0; width: 100%; flex: 0 0 auto; }
+  .form-row .select, .form-row .input { width: 100%; }
+  .form-actions { align-self: stretch; flex-wrap: wrap; }
+  .form-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .adv-row { flex-direction: column; align-items: stretch; }
+  .adv-row .field { min-width: 0; flex: 1 1 auto; }
+  .coverage-strip { gap: 10px 18px; }
+  .cov-note { flex: 1 1 100%; }
+  .result-item { flex-direction: column; gap: 6px; }
+  .r-side { flex-direction: row; align-items: center; gap: 10px; white-space: normal; }
+  .r-topics { flex-wrap: wrap; }
+  .pager { justify-content: flex-start; }
+}
 </style>

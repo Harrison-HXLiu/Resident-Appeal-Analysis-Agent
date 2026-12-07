@@ -55,13 +55,17 @@ export const tooltipBase = {
 let mapRegistered: Record<string, boolean> = {}
 
 /** National map: Albers equal-area projection (aspectScale must be 1).
- *  The file also carries a conventional 南海诸岛 inset built in projected space,
- *  which suppresses ECharts' built-in lon/lat inset fix. */
+ *  Registered as `china_ea`, NOT `china`: ECharts injects a synthetic 南海诸岛
+ *  region built from lon/lat degrees into any map named `china` that lacks a
+ *  region of that name (coord/geo/fix/nanhai.js). On projected km coordinates
+ *  that region lands far outside the real extent and inflates the bounding
+ *  rect, which shrinks the main map. The inset is drawn by the separate `scs`
+ *  chart instead. */
 export async function ensureChinaMap(): Promise<void> {
   if (mapRegistered.china_ea) return
   const resp = await fetch('/map/china_provinces_ea.json')
   const geo = await resp.json()
-  echarts.registerMap('china', geo)
+  echarts.registerMap('china_ea', geo)
   mapRegistered.china_ea = true
 }
 
@@ -74,7 +78,9 @@ export async function ensureScsMap(): Promise<void> {
   mapRegistered.scs = true
 }
 
-/** Dev-only comparison scheme B: legacy lon/lat file with layoutCenter/LayoutSize. */
+/** Dev-only comparison scheme B: legacy lon/lat file with layoutCenter/LayoutSize.
+ *  Kept under the name `china` on purpose so ECharts' lon/lat nanhai fix still
+ *  applies — that is the legacy behaviour the A/B comparison is meant to show. */
 export async function ensureChinaMapLegacy(): Promise<void> {
   if (mapRegistered.china_legacy) return
   const resp = await fetch('/map/china_provinces.json')
