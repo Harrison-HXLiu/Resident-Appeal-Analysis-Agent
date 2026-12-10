@@ -1,0 +1,17 @@
+{
+  "test": "100k candidate encoding stress test",
+  "rows": 100000,
+  "sampling": "有放回抽样自 93637 条脱敏语料（seed 20261210）",
+  "seconds": 498.1,
+  "rows_per_second": 200.7,
+  "peak_vram_mib": 3033.9,
+  "batch": 16,
+  "maxlen": 512,
+  "model": "BAAI/bge-m3",
+  "head_inference_rows_per_second": 672107.6,
+  "extrapolation": {
+    "national_4_58m_hours": 6.34,
+    "national_4_58m_days_single_gpu": 0.26
+  },
+  "note": "仅编码计时与显存测量；未落盘分类结果，正式全国重分类未启动。"
+}

@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "model": "/ssd/cache/hf/hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "pool": "last",
+    "freeze": true,
+    "seed": 20261210,
+    "val_frac": 0.2,
+    "epochs": 3,
+    "batch": 32,
+    "lr": 2e-05,
+    "head_lr": 0.001,
+    "maxlen": 160,
+    "usable_ok_rows": 8197,
+    "train_pool": 6557,
+    "val": 1640
+  },
+  "curve": [
+    {
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.6902,
+          "macro_f1": 0.6558,
+          "micro_f1": 0.6902,
+          "supported_macro_f1": 0.3726,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.1166
+        },
+        "l2": {
+          "accuracy": 0.6083,
+          "macro_f1": 0.5558,
+          "micro_f1": 0.6083,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.1545
+        },
+        "l3": {
+          "accuracy": 0.6725,
+          "macro_f1": 0.5137,
+          "micro_f1": 0.6725,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.1091
+        },
+        "atype": {
+          "accuracy": 0.7335,
+          "macro_f1": 0.5464,
+          "micro_f1": 0.7335,
+          "supported_macro_f1": 0.4569,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.0941
+        },
+        "secondary_l2": {
+          "micro_f1": 0.1138,
+          "macro_f1": 0.038,
+          "jaccard": 0.026,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.7226
+    },
+    {
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.7079,
+          "macro_f1": 0.672,
+          "micro_f1": 0.7079,
+          "supported_macro_f1": 0.3731,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.1321
+        },
+        "l2": {
+          "accuracy": 0.6329,
+          "macro_f1": 0.563,
+          "micro_f1": 0.6329,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.1661
+        },
+        "l3": {
+          "accuracy": 0.6667,
+          "macro_f1": 0.5275,
+          "micro_f1": 0.6667,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.1433
+        },
+        "atype": {
+          "accuracy": 0.7262,
+          "macro_f1": 0.5514,
+          "micro_f1": 0.7262,
+          "supported_macro_f1": 0.3833,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.1296
+        },
+        "secondary_l2": {
+          "micro_f1": 0.1229,
+          "macro_f1": 0.0483,
+          "jaccard": 0.0284,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.7238
+    }
+  ],
+  "final": {
+    "train_n": 6557,
+    "heads": {
+      "l1": {
+        "accuracy": 0.6957,
+        "macro_f1": 0.6636,
+        "micro_f1": 0.6957,
+        "supported_macro_f1": 0.3767,
+        "supported_classes": 9,
+        "n": 1640,
+        "ece": 0.1496
+      },
+      "l2": {
+        "accuracy": 0.6292,
+        "macro_f1": 0.5777,
+        "micro_f1": 0.6292,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 1621,
+        "ece": 0.1869
+      },
+      "l3": {
+        "accuracy": 0.7283,
+        "macro_f1": 0.6064,
+        "micro_f1": 0.7283,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 681,
+        "ece": 0.1286
+      },
+      "atype": {
+        "accuracy": 0.7384,
+        "macro_f1": 0.576,
+        "micro_f1": 0.7384,
+        "supported_macro_f1": 0.4072,
+        "supported_classes": 4,
+        "n": 1640,
+        "ece": 0.0979
+      },
+      "secondary_l2": {
+        "micro_f1": 0.1635,
+        "macro_f1": 0.0618,
+        "jaccard": 0.0399,
+        "labels": 130,
+        "n": 1640
+      }
+    },
+    "hierarchy_consistency": 0.7311
+  }
+}
