@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "usable_ok_rows": 8197,
+    "seed": 20261210,
+    "model": "BGE-M3 frozen + multi-head"
+  },
+  "splits": {
+    "random_20pct": {
+      "l1": {
+        "accuracy": 0.7268,
+        "macro_f1": 0.6895,
+        "n": 1640
+      },
+      "l2": {
+        "accuracy": 0.6422,
+        "macro_f1": 0.5709,
+        "n": 1621
+      },
+      "atype": {
+        "accuracy": 0.7787,
+        "macro_f1": 0.6955,
+        "n": 1640
+      }
+    },
+    "city_holdout_20pct": {
+      "l1": {
+        "accuracy": 0.7378,
+        "macro_f1": 0.6789,
+        "n": 820
+      },
+      "l2": {
+        "accuracy": 0.6238,
+        "macro_f1": 0.5445,
+        "n": 816
+      },
+      "atype": {
+        "accuracy": 0.8061,
+        "macro_f1": 0.6453,
+        "n": 820
+      },
+      "held_groups": 56
+    },
+    "platform_holdout_20pct": {
+      "l1": {
+        "accuracy": 0.7399,
+        "macro_f1": 0.6851,
+        "n": 742
+      },
+      "l2": {
+        "accuracy": 0.645,
+        "macro_f1": 0.545,
+        "n": 738
+      },
+      "atype": {
+        "accuracy": 0.7992,
+        "macro_f1": 0.6125,
+        "n": 742
+      },
+      "held_groups": 60
+    },
+    "time_holdout_latest_years": {
+      "l1": {
+        "accuracy": 0.7363,
+        "macro_f1": 0.6877,
+        "n": 1153
+      },
+      "l2": {
+        "accuracy": 0.6545,
+        "macro_f1": 0.5446,
+        "n": 1149
+      },
+      "atype": {
+        "accuracy": 0.7797,
+        "macro_f1": 0.5828,
+        "n": 1153
+      },
+      "cut_year": 2025,
+      "train_years": [
+        2005,
+        2006,
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024
+      ]
+    }
+  }
+}

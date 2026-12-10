@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "model": "BGE-M3 frozen + multi-head MLP",
+    "device": "cuda",
+    "seed": 20261210,
+    "val_frac": 0.2,
+    "usable_ok_rows": 8197,
+    "train_pool": 6557,
+    "val": 1640,
+    "epochs": 25,
+    "embeddings": "/ssd/cty/k2/outputs/bge_m3_512"
+  },
+  "curve": [
+    {
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.6835,
+          "macro_f1": 0.6363,
+          "micro_f1": 0.6835,
+          "supported_macro_f1": 0.3853,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.0393,
+          "train_classes": 18
+        },
+        "l2": {
+          "accuracy": 0.5453,
+          "macro_f1": 0.434,
+          "micro_f1": 0.5453,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.1242,
+          "train_classes": 132
+        },
+        "l3": {
+          "accuracy": 0.6358,
+          "macro_f1": 0.4623,
+          "micro_f1": 0.6358,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.1185,
+          "train_classes": 105
+        },
+        "atype": {
+          "accuracy": 0.7628,
+          "macro_f1": 0.5009,
+          "micro_f1": 0.7628,
+          "supported_macro_f1": 0.5861,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.0288,
+          "train_classes": 7
+        },
+        "secondary_l2": {
+          "micro_f1": 0.015,
+          "macro_f1": 0.0007,
+          "jaccard": 0.003,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.7823
+    },
+    {
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.7024,
+          "macro_f1": 0.6639,
+          "micro_f1": 0.7024,
+          "supported_macro_f1": 0.3958,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.0461,
+          "train_classes": 18
+        },
+        "l2": {
+          "accuracy": 0.6268,
+          "macro_f1": 0.5479,
+          "micro_f1": 0.6268,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.0801,
+          "train_classes": 132
+        },
+        "l3": {
+          "accuracy": 0.7181,
+          "macro_f1": 0.5861,
+          "micro_f1": 0.7181,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.0756,
+          "train_classes": 108
+        },
+        "atype": {
+          "accuracy": 0.7756,
+          "macro_f1": 0.6322,
+          "micro_f1": 0.7756,
+          "supported_macro_f1": 0.499,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.0132,
+          "train_classes": 7
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0353,
+          "macro_f1": 0.005,
+          "jaccard": 0.007,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.7945
+    }
+  ],
+  "final": {
+    "train_n": 6557,
+    "heads": {
+      "l1": {
+        "accuracy": 0.7207,
+        "macro_f1": 0.6866,
+        "micro_f1": 0.7207,
+        "supported_macro_f1": 0.3814,
+        "supported_classes": 9,
+        "n": 1640,
+        "ece": 0.0421,
+        "train_classes": 18
+      },
+      "l2": {
+        "accuracy": 0.6521,
+        "macro_f1": 0.5887,
+        "micro_f1": 0.6521,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 1621,
+        "ece": 0.0487,
+        "train_classes": 132
+      },
+      "l3": {
+        "accuracy": 0.7357,
+        "macro_f1": 0.6071,
+        "micro_f1": 0.7357,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 681,
+        "ece": 0.0731,
+        "train_classes": 109
+      },
+      "atype": {
+        "accuracy": 0.7732,
+        "macro_f1": 0.6885,
+        "micro_f1": 0.7732,
+        "supported_macro_f1": 0.4977,
+        "supported_classes": 4,
+        "n": 1640,
+        "ece": 0.0177,
+        "train_classes": 7
+      },
+      "secondary_l2": {
+        "micro_f1": 0.0542,
+        "macro_f1": 0.0051,
+        "jaccard": 0.0107,
+        "labels": 130,
+        "n": 1640
+      }
+    },
+    "hierarchy_consistency": 0.7951
+  }
+}

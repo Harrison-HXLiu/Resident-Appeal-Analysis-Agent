@@ -1,0 +1,28 @@
+{
+  "blind_encoding": {
+    "rows": 1200,
+    "seconds": 14.46,
+    "rows_per_second": 83.0,
+    "peak_vram_mib": 3040.3,
+    "maxlen": 512,
+    "batch": 16,
+    "model": "BAAI/bge-m3",
+    "pooling": "CLS + L2 normalize"
+  },
+  "blind": {
+    "rows": 1200,
+    "predictions": "BLIND_PREDICTIONS_BGE.jsonl",
+    "gold_template": "BLIND_GOLD_TEMPLATE.jsonl",
+    "gold_status": "PENDING_MANUAL_VALIDATION",
+    "note": "仅模型预测；未写入任何教师标签，未生成人工真值"
+  },
+  "cost_extrapolation": {
+    "basis": "BGE-M3 编码吞吐实测（RTX 3090 Ti，maxlen 512，batch 16）",
+    "rows_per_second": 83.0,
+    "stress_100k_hours": 0.335,
+    "national_4_58m_hours": 15.34,
+    "national_4_58m_days_single_gpu": 0.64,
+    "head_inference_rows_per_second": 672107.6,
+    "note": "编码为主要成本；分类头推理可忽略。正式全国重分类未启动。"
+  }
+}

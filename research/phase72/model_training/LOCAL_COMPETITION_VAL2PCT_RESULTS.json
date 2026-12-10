@@ -1,0 +1,424 @@
+{
+  "meta": {
+    "seed": 20261210,
+    "val_frac": 0.02,
+    "usable_ok_rows": 8197,
+    "train_pool": 8033,
+    "val": 164,
+    "vectorizer": "TfidfVectorizer(max_features=60000, ngram=(1,2), min_df=2, sublinear_tf)",
+    "independent_test": "PENDING (07_model_evaluation 1,200 条未标注，未参与训练与评估)",
+    "gpu_models": "NOT_RUN (实验室服务器凭据未通过受控渠道提供)"
+  },
+  "curve": [
+    {
+      "model": "tfidf_lr",
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2195,
+          "macro_f1": 0.1346,
+          "micro_f1": 0.2195,
+          "supported_macro_f1": 0.134,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1049,
+          "macro_f1": 0.0669,
+          "micro_f1": 0.1049,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5061,
+          "macro_f1": 0.2748,
+          "micro_f1": 0.5061,
+          "supported_macro_f1": 0.3305,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.0946,
+          "macro_f1": 0.0819,
+          "micro_f1": 0.0946,
+          "supported_macro_f1": 0.0192,
+          "supported_classes": 7,
+          "train_classes": 104,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 129,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.3333,
+      "hierarchy_n": 162
+    },
+    {
+      "model": "tfidf_lr",
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2195,
+          "macro_f1": 0.1566,
+          "micro_f1": 0.2195,
+          "supported_macro_f1": 0.1518,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1358,
+          "macro_f1": 0.0908,
+          "micro_f1": 0.1358,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5122,
+          "macro_f1": 0.2832,
+          "micro_f1": 0.5122,
+          "supported_macro_f1": 0.3407,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1486,
+          "macro_f1": 0.0933,
+          "micro_f1": 0.1486,
+          "supported_macro_f1": 0.1032,
+          "supported_classes": 7,
+          "train_classes": 107,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.3519,
+      "hierarchy_n": 162
+    },
+    {
+      "model": "tfidf_lr",
+      "train_n": 8000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2195,
+          "macro_f1": 0.1652,
+          "micro_f1": 0.2195,
+          "supported_macro_f1": 0.1355,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1358,
+          "macro_f1": 0.0981,
+          "micro_f1": 0.1358,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5427,
+          "macro_f1": 0.3157,
+          "micro_f1": 0.5427,
+          "supported_macro_f1": 0.3797,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1486,
+          "macro_f1": 0.1175,
+          "micro_f1": 0.1486,
+          "supported_macro_f1": 0.1246,
+          "supported_classes": 7,
+          "train_classes": 109,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0635,
+          "macro_f1": 0.0103,
+          "jaccard": 0.0122,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5,
+      "hierarchy_n": 162
+    },
+    {
+      "model": "tfidf_linearsvc",
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2134,
+          "macro_f1": 0.1497,
+          "micro_f1": 0.2134,
+          "supported_macro_f1": 0.1202,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.0926,
+          "macro_f1": 0.0664,
+          "micro_f1": 0.0926,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5061,
+          "macro_f1": 0.3261,
+          "micro_f1": 0.5061,
+          "supported_macro_f1": 0.3922,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1216,
+          "macro_f1": 0.0994,
+          "micro_f1": 0.1216,
+          "supported_macro_f1": 0.0474,
+          "supported_classes": 7,
+          "train_classes": 104,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 129,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5802,
+      "hierarchy_n": 162
+    },
+    {
+      "model": "tfidf_linearsvc",
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2134,
+          "macro_f1": 0.1689,
+          "micro_f1": 0.2134,
+          "supported_macro_f1": 0.146,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1235,
+          "macro_f1": 0.0998,
+          "micro_f1": 0.1235,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5061,
+          "macro_f1": 0.3163,
+          "micro_f1": 0.5061,
+          "supported_macro_f1": 0.3804,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1486,
+          "macro_f1": 0.1058,
+          "micro_f1": 0.1486,
+          "supported_macro_f1": 0.0458,
+          "supported_classes": 7,
+          "train_classes": 107,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5494,
+      "hierarchy_n": 162
+    },
+    {
+      "model": "tfidf_linearsvc",
+      "train_n": 8000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2317,
+          "macro_f1": 0.1945,
+          "micro_f1": 0.2317,
+          "supported_macro_f1": 0.1454,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1235,
+          "macro_f1": 0.1194,
+          "micro_f1": 0.1235,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5305,
+          "macro_f1": 0.3525,
+          "micro_f1": 0.5305,
+          "supported_macro_f1": 0.4239,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1216,
+          "macro_f1": 0.0845,
+          "micro_f1": 0.1216,
+          "supported_macro_f1": 0.0463,
+          "supported_classes": 7,
+          "train_classes": 109,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0635,
+          "macro_f1": 0.0103,
+          "jaccard": 0.0122,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5432,
+      "hierarchy_n": 162
+    }
+  ],
+  "final": {
+    "tfidf_lr": {
+      "model": "tfidf_lr",
+      "train_n": 8033,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2195,
+          "macro_f1": 0.1652,
+          "micro_f1": 0.2195,
+          "supported_macro_f1": 0.1355,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1358,
+          "macro_f1": 0.0981,
+          "micro_f1": 0.1358,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5427,
+          "macro_f1": 0.3157,
+          "micro_f1": 0.5427,
+          "supported_macro_f1": 0.3797,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1486,
+          "macro_f1": 0.1175,
+          "micro_f1": 0.1486,
+          "supported_macro_f1": 0.1246,
+          "supported_classes": 7,
+          "train_classes": 109,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0635,
+          "macro_f1": 0.0103,
+          "jaccard": 0.0122,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5,
+      "hierarchy_n": 162
+    },
+    "tfidf_linearsvc": {
+      "model": "tfidf_linearsvc",
+      "train_n": 8033,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2317,
+          "macro_f1": 0.1943,
+          "micro_f1": 0.2317,
+          "supported_macro_f1": 0.1451,
+          "supported_classes": 11,
+          "train_classes": 18,
+          "n": 164
+        },
+        "l2": {
+          "accuracy": 0.1235,
+          "macro_f1": 0.1194,
+          "micro_f1": 0.1235,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 1,
+          "train_classes": 132,
+          "n": 162
+        },
+        "atype": {
+          "accuracy": 0.5305,
+          "macro_f1": 0.3525,
+          "micro_f1": 0.5305,
+          "supported_macro_f1": 0.4239,
+          "supported_classes": 5,
+          "train_classes": 7,
+          "n": 164
+        },
+        "l3": {
+          "accuracy": 0.1216,
+          "macro_f1": 0.0845,
+          "micro_f1": 0.1216,
+          "supported_macro_f1": 0.0463,
+          "supported_classes": 7,
+          "train_classes": 109,
+          "n": 74
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0635,
+          "macro_f1": 0.0103,
+          "jaccard": 0.0122,
+          "labels": 130,
+          "n": 164
+        }
+      },
+      "hierarchy_consistency": 0.5432,
+      "hierarchy_n": 162
+    }
+  }
+}

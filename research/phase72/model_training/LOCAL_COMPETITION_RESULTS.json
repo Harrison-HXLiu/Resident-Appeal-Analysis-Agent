@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "seed": 20261210,
+    "val_frac": 0.2,
+    "usable_ok_rows": 8197,
+    "train_pool": 6557,
+    "val": 1640,
+    "vectorizer": "TfidfVectorizer(max_features=60000, ngram=(1,2), min_df=2, sublinear_tf)",
+    "independent_test": "PENDING (07_model_evaluation 1,200 条未标注，未参与训练与评估)",
+    "gpu_models": "NOT_RUN (实验室服务器凭据未通过受控渠道提供)"
+  },
+  "curve": [
+    {
+      "model": "tfidf_lr",
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.1829,
+          "macro_f1": 0.1468,
+          "micro_f1": 0.1829,
+          "supported_macro_f1": 0.1094,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.0895,
+          "macro_f1": 0.0615,
+          "micro_f1": 0.0895,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5165,
+          "macro_f1": 0.2409,
+          "micro_f1": 0.5165,
+          "supported_macro_f1": 0.3755,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.0969,
+          "macro_f1": 0.0784,
+          "micro_f1": 0.0969,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 105,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 126,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.3603,
+      "hierarchy_n": 1621
+    },
+    {
+      "model": "tfidf_lr",
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2091,
+          "macro_f1": 0.1731,
+          "micro_f1": 0.2091,
+          "supported_macro_f1": 0.1237,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.108,
+          "macro_f1": 0.0827,
+          "micro_f1": 0.108,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5335,
+          "macro_f1": 0.2623,
+          "micro_f1": 0.5335,
+          "supported_macro_f1": 0.3274,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.1087,
+          "macro_f1": 0.0856,
+          "micro_f1": 0.1087,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 108,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 129,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.4602,
+      "hierarchy_n": 1621
+    },
+    {
+      "model": "tfidf_linearsvc",
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.1762,
+          "macro_f1": 0.1448,
+          "micro_f1": 0.1762,
+          "supported_macro_f1": 0.1011,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.1006,
+          "macro_f1": 0.0729,
+          "micro_f1": 0.1006,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5256,
+          "macro_f1": 0.3255,
+          "micro_f1": 0.5256,
+          "supported_macro_f1": 0.278,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.0969,
+          "macro_f1": 0.0658,
+          "micro_f1": 0.0969,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 105,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 126,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.4911,
+      "hierarchy_n": 1621
+    },
+    {
+      "model": "tfidf_linearsvc",
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2104,
+          "macro_f1": 0.1817,
+          "micro_f1": 0.2104,
+          "supported_macro_f1": 0.1246,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.1117,
+          "macro_f1": 0.0893,
+          "micro_f1": 0.1117,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5335,
+          "macro_f1": 0.3484,
+          "micro_f1": 0.5335,
+          "supported_macro_f1": 0.3456,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.1087,
+          "macro_f1": 0.0768,
+          "micro_f1": 0.1087,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 108,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0,
+          "macro_f1": 0.0,
+          "jaccard": 0.0,
+          "labels": 129,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.541,
+      "hierarchy_n": 1621
+    }
+  ],
+  "final": {
+    "tfidf_lr": {
+      "model": "tfidf_lr",
+      "train_n": 6557,
+      "heads": {
+        "l1": {
+          "accuracy": 0.2159,
+          "macro_f1": 0.1837,
+          "micro_f1": 0.2159,
+          "supported_macro_f1": 0.1246,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.1166,
+          "macro_f1": 0.09,
+          "micro_f1": 0.1166,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5476,
+          "macro_f1": 0.3482,
+          "micro_f1": 0.5476,
+          "supported_macro_f1": 0.3441,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.1336,
+          "macro_f1": 0.0981,
+          "micro_f1": 0.1336,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 109,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0061,
+          "macro_f1": 0.0003,
+          "jaccard": 0.0012,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.451,
+      "hierarchy_n": 1621
+    },
+    "tfidf_linearsvc": {
+      "model": "tfidf_linearsvc",
+      "train_n": 6557,
+      "heads": {
+        "l1": {
+          "accuracy": 0.214,
+          "macro_f1": 0.1833,
+          "micro_f1": 0.214,
+          "supported_macro_f1": 0.1267,
+          "supported_classes": 9,
+          "train_classes": 18,
+          "n": 1640
+        },
+        "l2": {
+          "accuracy": 0.111,
+          "macro_f1": 0.0858,
+          "micro_f1": 0.111,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 132,
+          "n": 1621
+        },
+        "atype": {
+          "accuracy": 0.5396,
+          "macro_f1": 0.3395,
+          "micro_f1": 0.5396,
+          "supported_macro_f1": 0.2879,
+          "supported_classes": 4,
+          "train_classes": 7,
+          "n": 1640
+        },
+        "l3": {
+          "accuracy": 0.1131,
+          "macro_f1": 0.0912,
+          "micro_f1": 0.1131,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "train_classes": 109,
+          "n": 681
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0061,
+          "macro_f1": 0.0003,
+          "jaccard": 0.0012,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.5089,
+      "hierarchy_n": 1621
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "secondary": {
+    "fixed_0.5": {
+      "micro_f1": 0.1825,
+      "macro_f1": 0.1114,
+      "jaccard": 0.0803,
+      "avg_pred_labels": 1.557,
+      "avg_true_labels": 0.401
+    },
+    "global_threshold_tuned": {
+      "micro_f1": 0.2108,
+      "macro_f1": 0.0943,
+      "jaccard": 0.0609,
+      "avg_pred_labels": 0.467,
+      "avg_true_labels": 0.401,
+      "threshold": 0.75
+    },
+    "per_label_threshold_tuned": {
+      "micro_f1": 0.1342,
+      "macro_f1": 0.214,
+      "jaccard": 0.0656,
+      "avg_pred_labels": 2.398,
+      "avg_true_labels": 0.401
+    }
+  },
+  "blind": {
+    "rows": 1200,
+    "with_embedding": 0
+  },
+  "stress": {
+    "rows": 93637,
+    "seconds": 0.14,
+    "rows_per_second": 672107.6,
+    "peak_vram_mib": 99.0,
+    "batch": 4096,
+    "note": "仅头部推理计时；不含 BGE-M3 编码。正式全国重分类未启动。"
+  }
+}

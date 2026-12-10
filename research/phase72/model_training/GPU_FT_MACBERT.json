@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "model": "/ssd/cache/hf/hub/models--hfl--chinese-macbert-large/snapshots/1cf2677c782975600ce58e2961656b1b29eddbae",
+    "pool": "cls",
+    "freeze": false,
+    "seed": 20261210,
+    "val_frac": 0.2,
+    "epochs": 3,
+    "batch": 16,
+    "lr": 2e-05,
+    "head_lr": 0.001,
+    "maxlen": 160,
+    "usable_ok_rows": 8197,
+    "train_pool": 6557,
+    "val": 1640
+  },
+  "curve": [
+    {
+      "train_n": 3000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.7677,
+          "macro_f1": 0.7285,
+          "micro_f1": 0.7677,
+          "supported_macro_f1": 0.4243,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.116
+        },
+        "l2": {
+          "accuracy": 0.6601,
+          "macro_f1": 0.5996,
+          "micro_f1": 0.6601,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.1385
+        },
+        "l3": {
+          "accuracy": 0.7592,
+          "macro_f1": 0.6159,
+          "micro_f1": 0.7592,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.0899
+        },
+        "atype": {
+          "accuracy": 0.7866,
+          "macro_f1": 0.6632,
+          "micro_f1": 0.7866,
+          "supported_macro_f1": 0.5119,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.0808
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0371,
+          "macro_f1": 0.0227,
+          "jaccard": 0.0073,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.8604
+    },
+    {
+      "train_n": 5000,
+      "heads": {
+        "l1": {
+          "accuracy": 0.7823,
+          "macro_f1": 0.7388,
+          "micro_f1": 0.7823,
+          "supported_macro_f1": 0.4094,
+          "supported_classes": 9,
+          "n": 1640,
+          "ece": 0.1213
+        },
+        "l2": {
+          "accuracy": 0.6946,
+          "macro_f1": 0.6274,
+          "micro_f1": 0.6946,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 1621,
+          "ece": 0.1566
+        },
+        "l3": {
+          "accuracy": 0.7504,
+          "macro_f1": 0.6464,
+          "micro_f1": 0.7504,
+          "supported_macro_f1": 0.0,
+          "supported_classes": 0,
+          "n": 681,
+          "ece": 0.1423
+        },
+        "atype": {
+          "accuracy": 0.7976,
+          "macro_f1": 0.6465,
+          "micro_f1": 0.7976,
+          "supported_macro_f1": 0.5238,
+          "supported_classes": 4,
+          "n": 1640,
+          "ece": 0.0839
+        },
+        "secondary_l2": {
+          "micro_f1": 0.0859,
+          "macro_f1": 0.0327,
+          "jaccard": 0.0182,
+          "labels": 130,
+          "n": 1640
+        }
+      },
+      "hierarchy_consistency": 0.8872
+    }
+  ],
+  "final": {
+    "train_n": 6557,
+    "heads": {
+      "l1": {
+        "accuracy": 0.7713,
+        "macro_f1": 0.7398,
+        "micro_f1": 0.7713,
+        "supported_macro_f1": 0.4054,
+        "supported_classes": 9,
+        "n": 1640,
+        "ece": 0.1172
+      },
+      "l2": {
+        "accuracy": 0.6792,
+        "macro_f1": 0.6107,
+        "micro_f1": 0.6792,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 1621,
+        "ece": 0.1602
+      },
+      "l3": {
+        "accuracy": 0.7665,
+        "macro_f1": 0.6542,
+        "micro_f1": 0.7665,
+        "supported_macro_f1": 0.0,
+        "supported_classes": 0,
+        "n": 681,
+        "ece": 0.1062
+      },
+      "atype": {
+        "accuracy": 0.8165,
+        "macro_f1": 0.6633,
+        "micro_f1": 0.8165,
+        "supported_macro_f1": 0.5404,
+        "supported_classes": 4,
+        "n": 1640,
+        "ece": 0.0723
+      },
+      "secondary_l2": {
+        "micro_f1": 0.0728,
+        "macro_f1": 0.0259,
+        "jaccard": 0.0151,
+        "labels": 130,
+        "n": 1640
+      }
+    },
+    "hierarchy_consistency": 0.8793
+  }
+}
