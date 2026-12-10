@@ -1,6 +1,6 @@
 {
   "phase": "7.2",
-  "updated_at": "2026-12-10T21:49:58",
+  "updated_at": "2026-12-10T21:54:34",
   "overall": "RUNNING",
   "new_session_instruction": "新会话先读本文件，不重复启动已完成任务",
   "gates": {
@@ -412,6 +412,6 @@
     "HUMAN_GOLD_STATUS": "PENDING_MANUAL_VALIDATION",
     "NATIONAL_REPORT_DRAFT_STATUS": "DRAFT_599_LINES_REFRESHED_TO_8597_SNAPSHOT",
     "STRESS_TEST_STATUS": "100K_ENCODING_MEASURED",
-    "CITY_PROFILE_MISSING_PROVINCES": "青海/宁夏/甘肃/新疆 未采集（两轮后台代理均因轮次上限失败，无产物）"
+    "CITY_PROFILE_MISSING_PROVINCES": "青海/宁夏/甘肃/新疆 未采集数据；已有可复用公共提取层 scripts/wb_gongbao.py + scripts/wb_common.py，但四省来源清单与各自适配器未产出，v4_shards 无该四省分片"
   }
 }

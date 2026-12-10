@@ -51,6 +51,7 @@ METRIC_LABELS = {
     "second_industry_share": "第二产业占GDP比重（%）",
     "third_industry_share": "第三产业占GDP比重（%）",
     "registered_pop_wan": "年末户籍人口（万人）",
+    "urban_pop_wan": "城镇常住人口（万人）",
     "urbanization_rate": "常住人口城镇化率（%）",
 }
 
@@ -67,6 +68,23 @@ LOG_FIELDS = ["province", "city_name", "year", "url", "http_status", "bytes", "c
 
 # ------------------------------------------------------------------ fetch ----
 
+def _decompress(raw: bytes, encoding: str) -> bytes:
+    enc = (encoding or "").lower()
+    try:
+        if "gzip" in enc:
+            import gzip
+            return gzip.decompress(raw)
+        if "deflate" in enc:
+            import zlib
+            return zlib.decompress(raw)
+        if "br" in enc:
+            import brotli  # type: ignore
+            return brotli.decompress(raw)
+    except Exception:  # noqa: BLE001
+        return raw
+    return raw
+
+
 def fetch(url: str, timeout: int = 40, retries: int = 1) -> tuple[int, bytes, str]:
     """公开页面读取；失败返回 (code, b'', '')。code=-1 表示网络层异常。"""
     last = (-1, b"", "")
@@ -74,6 +92,7 @@ def fetch(url: str, timeout: int = 40, retries: int = 1) -> tuple[int, bytes, st
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
             raw = r.read(12_000_000)
+            raw = _decompress(raw, r.headers.get("Content-Encoding", ""))
             return r.status, raw, r.headers.get("Content-Type", "")
         except Exception as e:  # noqa: BLE001
             code = getattr(e, "code", -1)
@@ -205,3 +224,35 @@ def build_row(province: str, city: str, metric: str, hit: dict, *, source_title:
         "match_rule": hit.get("pattern", ""),
         "retrieved_at": now(),
     }
+
+
+# ------------------------------------------------- yearbook image tables ----
+# 部分省统计年鉴的分市表只发布为 JPG 图片（无文本层、无 Excel）。
+# 本轮做法：下载官方图片 -> 人工逐格目视读取 -> 在脚本内以「表号+行+列」显式登记，
+# 并在运行时重新下载图片确认其可访问（HTTP 200），来源 URL 指向图片本身。
+# extraction_method 记为 yearbook_table_image_visual_read，便于下游识别为人工转录。
+
+def yearbook_image_rows(province: str, org: str, yearbook_title: str, ref_year: int,
+                        table_title: str, table_url: str, data: dict, city_map: dict,
+                        metric_units: dict) -> list[dict]:
+    """data = {城市名: {metric: value}}；city_map = {289城名: 年鉴行名}"""
+    rows = []
+    for city, rowlabel in city_map.items():
+        vals = data.get(rowlabel, {})
+        for metric, v in vals.items():
+            if v is None:
+                continue
+            unit = metric_units[metric]
+            rows.append({
+                "province": province, "city_name": city, "metric": metric,
+                "value": v, "raw_number": str(v), "unit_original": unit,
+                "unit_normalized": unit, "reference_year": ref_year,
+                "source_title": yearbook_title, "source_url": table_url,
+                "source_organization": org, "admin_scope": "全市",
+                "extraction_method": "yearbook_table_image_visual_read",
+                "evidence_location": f"{table_title} · 行「{rowlabel}」 · 列「{metric}」",
+                "evidence_snippet": f"{table_title} 行「{rowlabel}」 {metric}={v}{unit}",
+                "footnote_suspect": False,
+                "match_rule": f"image_table:{table_title}", "retrieved_at": now(),
+            })
+    return rows
