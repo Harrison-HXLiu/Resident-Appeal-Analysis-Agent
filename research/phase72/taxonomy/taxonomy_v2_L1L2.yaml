@@ -1,0 +1,420 @@
+schema_version: '2.0'
+taxonomy_version: taxonomy-v2.0.0-candidate
+taxonomy_status: CANDIDATE_PENDING_CLIENT_APPROVAL
+effective_date: null
+parent_version: phase41-taxonomy-1.1.0
+owner: rads-phase7-research
+language: zh-CN
+
+caliber:
+  predicted_counts_basis: V3 全国候选预测（phase42-national-classification-3.0.0-candidate），4,581,647 条 status=ok
+  predicted_counts_warning: 这是模型预测的分布，不是人工真值，也不是社会事实分布；只能作为“该类别在现有模型下是否被使用”的证据
+  client_seed_basis: 甲方《1.主题标签与问题清单.pdf》第4-5页，17 组具名二级种子（第18类为兜底描述）
+
+principles_from_client:
+  - 一级标签人工确定，原则上固定
+  - 二级、三级标签 AI 辅助归纳，人工审核后固定
+  - 新标签允许新增，先入待定池，原则每年统一更新一次
+  - 一条留言允许主标签 + 次标签
+
+design_decisions:
+  - id: DD01
+    decision: 一级保持 18 类框架，不新增类别
+    reason: 甲方明确“一级标签原则上固定”；语料实测未发现需要新增独立一级的大规模议题；新增一级会破坏 2005-2026 跨期可比性
+  - id: DD02
+    decision: 重写 18 类定义，并把“排除范围”写成硬规则
+    reason: 旧定义只写了“包含什么”，没写“不包含什么”，是类别重叠的主因（住房/规划、城管/公用事业、政务服务/各领域）
+  - id: DD03
+    decision: c17 政务服务收窄为“面向政府自身运行的事务”，具体业务诉求回归所属领域
+    reason: c17 占 11.65% 排第2，明显过宽；政务服务的本义是办事流程、证照、公开、效能、不作为
+  - id: DD04
+    decision: 保留 c18 其他/综合，但拆为“跨领域综合”与“其他明确事项”，并规定 c18s01 只在主标签无法归属时使用
+    reason: 旧 c18s01 在全国预测中出现 0 次（死类），c18s02 有 77,243 次，说明兜底逻辑失效
+  - id: DD05
+    decision: 二级以甲方 111 条种子为骨架，内部扩充项逐条复核，标注来源状态
+    reason: 甲方给的是种子清单并注明“可能需要聚类确定”，内部扩充 22 条从未经甲方确认
+  - id: DD06
+    decision: 三级按“有充分语料支持才设”的原则，不为凑数给每个二级都设三级
+    reason: 甲方明确禁止机械均分；低频二级允许停留在二级
+  - id: DD07
+    decision: 每条留言的主标签必须是一条 L1→L2(→L3) 路径；次标签允许挂任意层级，但必须对应真实独立议题
+    reason: 甲方主次标签原则 + 统计契约要求
+
+labels:
+  - label_id: c01
+    name: 住房
+    level: 1
+    legacy_name: 住房
+    legacy_status: RETAINED_RESCOPED
+    definition: 居民在住房的取得、居住使用、产权归属与住房资金方面的诉求。
+    includes:
+      - 商品房买卖、交付、逾期交房、退房
+      - 物业服务、物业费、业主委员会与业主维权
+      - 房屋质量、维修基金、产权登记办理
+      - 住房租赁、公积金、保障性住房、危房与老旧小区改造
+    excludes:
+      - 棚户区改造、征收拆迁安置 → c02（属于城市更新与土地房屋征收）
+      - 自建房与宅基地纠纷 → c15（属于农村土地）
+      - 小区周边市政道路、路灯、井盖 → c03s08（市政设施维护）
+    confusing_with: [c02, c03, c15]
+    literature_anchor: [LIT-002, POL-002]
+    corpus_share: 0.1244
+    l2_ids: [c01s01, c01s02, c01s03, c01s04, c01s05, c01s06, c01s07, c01s08, c01s09, c01s10]
+    client_seed_l2_count: 8
+  - label_id: c02
+    name: 城市规划建设与更新
+    level: 1
+    legacy_name: 城市规划、建设与更新
+    legacy_status: RETAINED_RESCOPED
+    definition: 城市空间规划、开发建设、更新改造及工程实施引发的诉求。
+    includes:
+      - 城市规划与控规调整、片区开发
+      - 棚户区改造、动迁、征收拆迁与安置补偿
+      - 道路桥梁等市政工程修建
+      - 工程建设管理（施工扰民、渣土、围挡、工期）
+    excludes:
+      - 已建成市政设施的日常维护（路灯不亮、井盖缺失） → c03s08
+      - 房屋本身的买卖、质量、产权 → c01
+      - 施工噪音 → c10s01（环境污染优先）
+    confusing_with: [c01, c03, c10]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0600
+    l2_ids: [c02s01, c02s02, c02s03, c02s04, c02s05, c02s06]
+    client_seed_l2_count: 6
+  - label_id: c03
+    name: 城市管理
+    level: 1
+    legacy_name: 城市管理
+    legacy_status: RETAINED_RESCOPED
+    definition: 城市日常运行秩序、市容环境与市政设施维护方面的诉求。
+    includes:
+      - 市容市貌、占道经营、流动摊贩、违章建筑
+      - 垃圾清运与分类、乱堆乱放、不文明行为（养犬、广场舞）
+      - 市政设施维护（路灯、井盖、护栏、公厕）
+    excludes:
+      - 水电气暖通信的供应与收费 → c04
+      - 已列入改造计划的违法建筑拆除补偿 → c02
+      - 商业经营中的消费纠纷 → c12
+    confusing_with: [c04, c02, c12]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0879
+    l2_ids: [c03s01, c03s02, c03s03, c03s04, c03s05, c03s06, c03s07, c03s08]
+    client_seed_l2_count: 7
+    notes: c03s08 市政设施维护为 internal 新增，全国预测 104,967 次（本领域最高），说明甲方种子缺此高频类，建议纳入正式
+  - label_id: c04
+    name: 公用事业
+    level: 1
+    legacy_name: 公用事业
+    legacy_status: RETAINED
+    definition: 水、电、气、暖、通信等公用事业的供应、设施与服务收费方面的诉求。
+    includes:
+      - 供暖、供水/停水、供电、燃气、排水/下水道
+      - 通信网络（宽带、话费、信号）、公用事业收费
+      - 充电设施安装
+    excludes:
+      - 小区内部物业管理的供水供电问题 → c01s02
+      - 排水管网改造工程本身 → c02s05
+    confusing_with: [c01, c02, c03]
+    literature_anchor: [LIT-002, POL-003]
+    corpus_share: 0.0387
+    l2_ids: [c04s01, c04s02, c04s03, c04s04, c04s05, c04s06, c04s07, c04s08]
+    client_seed_l2_count: 7
+  - label_id: c05
+    name: 交通出行
+    level: 1
+    legacy_name: 交通出行
+    legacy_status: RETAINED
+    definition: 居民出行相关的交通设施、运输服务与交通管理诉求。
+    includes:
+      - 公交地铁、客运班线、共享单车
+      - 道路通行与拥堵、停车难、交通信号
+      - 驾照车辆管理、交通事故处理
+    excludes:
+      - 道路桥梁修建工程 → c02s05
+      - 交通噪音 → c10s01
+    confusing_with: [c02, c10]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.1164
+    l2_ids: [c05s01, c05s02, c05s03, c05s04, c05s05, c05s06, c05s07, c05s08]
+    client_seed_l2_count: 7
+  - label_id: c06
+    name: 教育
+    level: 1
+    legacy_name: 教育
+    legacy_status: RETAINED
+    definition: 学前教育至高等教育及校外教育中的教学、管理与权益诉求。
+    includes:
+      - 学区入学与招生、义务教育、幼儿园/学前
+      - 校外培训、校园安全、教师师德、教育收费
+      - 毕业生档案、考试与教学安排、教师队伍与教育人事
+    excludes:
+      - 校门口交通秩序 → c05
+      - 教育培训机构的预付式消费跑路 → c12s02（消费维权优先）
+    confusing_with: [c05, c12, c17]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0614
+    l2_ids: [c06s01, c06s02, c06s03, c06s04, c06s05, c06s06, c06s07, c06s08, c06s09, c06s10]
+    client_seed_l2_count: 8
+  - label_id: c07
+    name: 医疗
+    level: 1
+    legacy_name: 医疗
+    legacy_status: RETAINED_RESCOPED
+    definition: 医疗服务的可及性、质量、费用与医疗机构及执业监管方面的诉求。
+    includes:
+      - 就医挂号、医院服务、医疗费用
+      - 医患纠纷、药品安全、公共卫生
+      - 医疗机构与执业监管
+    excludes:
+      - 医保参保缴费、报销比例 → c08s02（社会保险）
+      - 医疗救助 → c08s09
+      - 食品药品安全执法 → c11s03
+    confusing_with: [c08, c11]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0225
+    l2_ids: [c07s01, c07s02, c07s03, c07s04, c07s05, c07s06, c07s07]
+    client_seed_l2_count: 6
+    notes: 就医/挂号仅 4,231 次，明显偏低，疑似被 c17 政务服务或 c07s05 医疗费用吸收，需在标注阶段复核
+  - label_id: c08
+    name: 社会保障与社会救助
+    level: 1
+    legacy_name: 社会保障与社会救助
+    legacy_status: RETAINED
+    definition: 社会保险、社会救助、社会福利与优抚安置方面的诉求。
+    includes:
+      - 养老、医疗（参保缴费）、生育保险待遇
+      - 社保缴纳/补缴/转移、工伤与职业病
+      - 低保/特困救助、临时救助、医疗救助、残疾人/优抚、退役军人安置
+    excludes:
+      - 医保报销中的医院服务问题 → c07
+      - 养老服务机构的日常服务 → c16s04
+    confusing_with: [c07, c16, c09]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0581
+    l2_ids: [c08s01, c08s02, c08s03, c08s04, c08s05, c08s06, c08s07, c08s08, c08s09]
+    client_seed_l2_count: 6
+  - label_id: c09
+    name: 劳动就业与收入
+    level: 1
+    legacy_name: 劳动就业收入
+    legacy_status: RETAINED_RENAMED
+    definition: 劳动就业、劳动关系、收入分配与职业发展权益方面的诉求。
+    includes:
+      - 欠薪讨薪、劳动合同、加班工时、劳动争议
+      - 失业、招聘考试、职业资格、职称评审、职业技能培训
+      - 就业创业扶持、人才引进、个税、工伤与职业病
+    excludes:
+      - 社保补缴 → c08s03（社会保险）
+      - 公务员招录中的行政不作为 → c17s01
+    confusing_with: [c08, c17]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0754
+    l2_ids: [c09s01, c09s02, c09s03, c09s04, c09s05, c09s06, c09s07, c09s08, c09s09, c09s10, c09s11, c09s12, c09s13]
+    client_seed_l2_count: 8
+  - label_id: c10
+    name: 环境污染
+    level: 1
+    legacy_name: 环境污染
+    legacy_status: RETAINED
+    definition: 生产生活活动造成的环境污染及居民环境权益方面的诉求。
+    includes:
+      - 噪音扰民、餐饮油烟、异味、扬尘
+      - 废气/大气污染、水污染、土壤污染
+    excludes:
+      - 垃圾清运与分类 → c03s05
+      - 农村人居环境整治 → c15s05
+    confusing_with: [c03, c15]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0551
+    l2_ids: [c10s01, c10s02, c10s03, c10s04, c10s05, c10s06, c10s07]
+    client_seed_l2_count: 7
+  - label_id: c11
+    name: 公共安全
+    level: 1
+    legacy_name: 公共安全
+    legacy_status: RETAINED
+    definition: 影响人身财产安全的治安、消防、食药与生产安全方面的诉求。
+    includes:
+      - 社会治安、消防安全、社会秩序、诈骗
+      - 食品药品安全、安全生产、应急防疫
+    excludes:
+      - 消费领域的产品质量 → c12s04
+      - 市场监管执法中的经营纠纷 → c12
+    confusing_with: [c12]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0394
+    l2_ids: [c11s01, c11s02, c11s03, c11s04, c11s05, c11s06, c11s07]
+    client_seed_l2_count: 6
+  - label_id: c12
+    name: 市场监管与消费维权
+    level: 1
+    legacy_name: 市场监管与消费维权
+    legacy_status: RETAINED
+    definition: 市场主体经营行为、市场秩序与消费者权益方面的诉求。
+    includes:
+      - 消费投诉、预付式消费与商家跑路、虚假宣传、产品质量
+      - 企业经营、营业执照、招商、价格与收费监管、消费补贴
+    excludes:
+      - 食品药品安全事件 → c11s03
+      - 金融理财纠纷 → c13
+    confusing_with: [c11, c13]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0600
+    l2_ids: [c12s01, c12s02, c12s03, c12s04, c12s05, c12s06, c12s07, c12s08, c12s09]
+    client_seed_l2_count: 7
+  - label_id: c13
+    name: 金融理财
+    level: 1
+    legacy_name: 金融理财
+    legacy_status: RETAINED
+    definition: 借贷、理财、银行、征信与保险等金融活动引发的纠纷与诉求。
+    includes:
+      - 网贷与网络借贷纠纷、非法集资与理财骗局
+      - 银行服务与收费、征信问题、保险纠纷、民间借贷
+    excludes:
+      - 预付卡消费跑路 → c12s02
+    confusing_with: [c12]
+    literature_anchor: [LIT-002]
+    corpus_share: 0.0153
+    l2_ids: [c13s01, c13s02, c13s03, c13s04, c13s05, c13s06]
+    client_seed_l2_count: 6
+  - label_id: c14
+    name: 文体旅游
+    level: 1
+    legacy_name: 文体旅游
+    legacy_status: RETAINED
+    definition: 文化、体育、旅游设施与活动服务方面的诉求。
+    includes:
+      - 景区与旅游服务、文体设施、文化活动
+      - 公园、大型演出活动审批
+    excludes:
+      - 公园内的噪音扰民 → c10s01
+      - 广场舞冲突 → c03s07
+    confusing_with: [c03, c10]
+    literature_anchor: [LIT-002]
+    corpus_share: 0.0194
+    l2_ids: [c14s01, c14s02, c14s03, c14s04, c14s05]
+    client_seed_l2_count: 5
+  - label_id: c15
+    name: 农业农村
+    level: 1
+    legacy_name: 农业农村
+    legacy_status: RETAINED
+    definition: 农业生产、农村土地与农村基础设施方面的诉求。
+    includes:
+      - 土地承包与流转、宅基地纠纷、惠农补贴
+      - 农村基础设施（村路、饮水）、农村人居环境
+    excludes:
+      - 城市更新中的征收拆迁 → c02s04
+      - 农村生活污水治理的工程实施 → c02
+    confusing_with: [c02, c10]
+    literature_anchor: [LIT-002, POL-001]
+    corpus_share: 0.0270
+    l2_ids: [c15s01, c15s02, c15s03, c15s04, c15s05]
+    client_seed_l2_count: 5
+  - label_id: c16
+    name: 民政与社会事务
+    level: 1
+    legacy_name: 民政与社会事务
+    legacy_status: RETAINED
+    definition: 婚姻、殡葬、社会组织与社区养老服务等民政事务方面的诉求。
+    includes:
+      - 婚姻登记、殡葬服务、社会组织
+      - 社区养老服务
+    excludes:
+      - 养老金的发放与调整 → c08s01
+      - 养老机构的医疗服务 → c07
+    confusing_with: [c08, c07]
+    literature_anchor: [LIT-002]
+    corpus_share: 0.0058
+    l2_ids: [c16s01, c16s02, c16s03, c16s04]
+    client_seed_l2_count: 4
+  - label_id: c17
+    name: 政务服务
+    level: 1
+    legacy_name: 政务服务
+    legacy_status: RETAINED_RESCOPED
+    definition: 面向政府自身运行的事务性诉求：办事流程、证照办理、政务公开、行政效能与行政不作为。
+    includes:
+      - 政策咨询（就办事规则本身）、办事流程、证照办理、户籍户政
+      - 政府信息公开、行政效率、行政不作为与执法争议
+      - 税务（契税与各类规费，不含个税）、政务网站服务
+    excludes:
+      - 具体领域业务诉求（教育入学、医保报销、住房交付、欠薪） → 对应领域一级
+      - 对政策本身的意见建议 → 保留主题 + 次标签“性质=建议”，不因“建议”二字进入 c17
+    confusing_with: [c06, c07, c09, c12]
+    literature_anchor: [POL-003, POL-004, STD-001]
+    corpus_share: 0.1165
+    l2_ids: [c17s01, c17s02, c17s03, c17s04, c17s05, c17s06, c17s07, c17s08, c17s10]
+    client_seed_l2_count: 8
+    notes: 这是本轮最重要的收窄。c17s07 全国 182,374 次为全体系最高，需在标注阶段重点复核其是否被当成“万能兜底”
+  - label_id: c18
+    name: 其他/综合
+    level: 1
+    legacy_name: 其他/综合
+    legacy_status: RETAINED_RESCOPED
+    definition: 无法归入上述任何具体领域、且无法判定主责领域的诉求；或同时实质涉及三个及以上领域且无主次的综合事项。
+    includes:
+      - 跨领域综合事项（确实无法判定主次）
+      - 其他明确事项（语义清晰但现有 17 类均不覆盖）
+    excludes:
+      - 任何可以判定主责领域的诉求（必须归入对应一级）
+      - “说不清”“不知道找谁”类表述但内容有具体领域指向的，按内容归类
+    confusing_with: []
+    literature_anchor: []
+    corpus_share: 0.0169
+    l2_ids: [c18s01, c18s02]
+    client_seed_l2_count: 0
+    notes: c18s01 在全国预测中出现 0 次，说明旧模型已事实上放弃该分支；v2 需在标注规范中明确其触发条件
+
+pending_pool:
+  - pending_id: c01s11
+    proposed_name: 加装电梯
+    parent_l1: c01
+    corpus_hint: 老旧小区改造与电梯加装在高龄城市高频出现，但旧二级无独立类
+    current_parent_fallback: c01s10
+    status: pending_new_label
+    action_suggestion: 观察 1 年后再决定是否升为正式二级
+  - pending_id: c03s09
+    proposed_name: 户外广告与招牌管理
+    parent_l1: c03
+    corpus_hint: 部分城市平台有独立原始类别
+    current_parent_fallback: c03s01
+    status: pending_new_label
+    action_suggestion: 合并进市容市貌观察
+  - pending_id: c04s09
+    proposed_name: 老旧管网改造
+    parent_l1: c04
+    corpus_hint: 供水/供热管网老化与改造诉求在北方城市集中
+    current_parent_fallback: c04s02
+    status: pending_new_label
+    action_suggestion: 与 c02s05 边界需先厘清
+  - pending_id: c08s10
+    proposed_name: 长期护理保险
+    parent_l1: c08
+    corpus_hint: 试点城市出现，尚未全国铺开
+    current_parent_fallback: c08s01
+    status: pending_new_label
+    action_suggestion: 试点城市专项观察
+  - pending_id: c09s14
+    proposed_name: 灵活就业与新就业形态
+    parent_l1: c09
+    corpus_hint: 外卖骑手、网约车司机权益诉求增长
+    current_parent_fallback: c09s02
+    status: pending_new_label
+    action_suggestion: 高优先级候选，建议 2027 年评估转正
+  - pending_id: c11s08
+    proposed_name: 电动自行车安全
+    parent_l1: c11
+    corpus_hint: 充电起火、上楼入户等安全诉求
+    current_parent_fallback: c11s02
+    status: pending_new_label
+    action_suggestion: 与 c04s08 充电设施联动观察
+
+client_seed_coverage:
+  note: 甲方 111 条具名二级种子全部保留在 v2 中（未删任何一类），内部扩充项逐条标注来源
+  client_seed_total_named: 111
+  client_seed_dropped: 0
+  internal_additions_reviewed: 22
+  internal_additions_retained: 22
+  internal_additions_retired: 0
