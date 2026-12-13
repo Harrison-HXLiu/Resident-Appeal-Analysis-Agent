@@ -51,3 +51,5 @@ $PY scripts/monthly_update.py --runtime ../runtime/demo --drop-root ../runtime/d
 ## 6. Git 与数据边界
 
 提交只含 `collection/`、`scripts/`、`configs/`、`schemas/`、`examples/synthetic/`、`tests/`、`docs/`。`runtime/`、真实语料、模型权重、凭据均在 Git 之外。未合并 main/develop。
+
+提交：`1b2a974`（research/phase8-collection-incremental，已推送 origin）；基线 `e4e7afc`。

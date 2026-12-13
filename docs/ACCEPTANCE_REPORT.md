@@ -50,3 +50,5 @@
 3. C 类官方统计：需人工下载或 robots/转载政策核对后启用自动访问。
 4. MacBERT 工件 tokenizer 缺失：需模型负责人修复。
 5. 自动月度任务注册：需运维批准后执行 `register_windows_task.ps1`。
+
+分支提交：`1b2a974`（已推送 origin/research/phase8-collection-incremental）。
