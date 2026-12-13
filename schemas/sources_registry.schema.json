@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RADS Phase-8 sources registry",
+  "type": "object",
+  "required": ["schema_version", "categories", "counts"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "generated_at": {"type": "string"},
+    "policy": {"type": "object"},
+    "counts": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "categories": {
+      "type": "object",
+      "required": ["A_AUTHORIZED_MESSAGE_LEVEL", "B_OPEN_DATASET_LICENSED", "C_OFFICIAL_AGGREGATE",
+                   "D_UPDATABLE_HISTORICAL", "E_CANDIDATE_AUTH_REQUIRED", "F_BLOCKED_INACCESSIBLE"],
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["source_id", "name", "category", "data_type", "authorization_basis", "access_status"],
+          "properties": {
+            "source_id": {"type": "string"},
+            "name": {"type": "string"},
+            "category": {"enum": ["A_AUTHORIZED_MESSAGE_LEVEL", "B_OPEN_DATASET_LICENSED",
+                                  "C_OFFICIAL_AGGREGATE", "D_UPDATABLE_HISTORICAL",
+                                  "E_CANDIDATE_AUTH_REQUIRED", "F_BLOCKED_INACCESSIBLE"]},
+            "data_type": {"type": "string"},
+            "admin_scope": {"type": "string"},
+            "time_coverage": {"type": "string"},
+            "update_frequency": {"type": "string"},
+            "authorization_basis": {"type": "string"},
+            "allowed_fields": {"type": "string"},
+            "retention": {"type": "string"},
+            "access_status": {"type": "string"},
+            "historical_duplicate_risk": {"type": "string"}
+          }
+        }
+      }
+    }
+  }
+}

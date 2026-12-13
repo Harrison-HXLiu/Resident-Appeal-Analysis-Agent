@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "execution_policy": {
+    "default": "BLOCKED",
+    "network_transport_registered": false,
+    "tls_verification_required": true,
+    "serial_single_city_only": true,
+    "legacy_crawler_import_allowed": false,
+    "checkpoint_current_year_always_refetch": true
+  },
+  "adapters": [
+    {
+      "platform_key": "szxx.nanjing.gov.cn",
+      "city": "南京",
+      "structure": "year_scoped_json",
+      "source_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "xfjbh",
+        "published_at": "xfrq",
+        "replied_at": "bjrq",
+        "title": "xftitle",
+        "content": "xfnr",
+        "reply_content": "hfnr",
+        "reply_unit": "hfdw",
+        "category": "xzfl"
+      },
+      "response_paths": {
+        "rows": "rows",
+        "total": "total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.gz.gov.cn",
+      "city": "广州",
+      "structure": "post_json_html_detail",
+      "source_url": "https://www.gz.gov.cn/gz12345/orderInterf/listCaseOpen.do",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "instId",
+        "published_at": "registerDate",
+        "replied_at": "replyDate",
+        "title": "requestTopic",
+        "content": "content",
+        "reply_content": "replyContent",
+        "reply_unit": "replyUnit",
+        "category": "orderType"
+      },
+      "response_paths": {
+        "rows": "cases",
+        "total": "total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.chengdu.gov.cn",
+      "city": "成都",
+      "structure": "html_cookie",
+      "source_url": "https://www.chengdu.gov.cn/12345/moreMailReply",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "id",
+        "published_at": "来信（电）时间",
+        "replied_at": "办理时间",
+        "title": "来信（电）标题",
+        "content": "来信（电）内容",
+        "reply_content": "办理结果",
+        "reply_unit": "办理部门",
+        "category": "类别"
+      },
+      "response_paths": {
+        "rows": "rows",
+        "total": "total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "zxts.zjzwfw.gov.cn",
+      "city": "杭州",
+      "structure": "signed_json",
+      "source_url": "https://zxts.zjzwfw.gov.cn/zlh/zsapi/xfpt/OTMswdrtyz/OTMjkerj",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "storeId",
+        "published_at": "fbsj",
+        "replied_at": "dfsj",
+        "title": "bt",
+        "content": "nr",
+        "reply_content": "dfnr",
+        "reply_unit": "dfdw",
+        "category": "xfmd"
+      },
+      "response_paths": {
+        "rows": "data.list",
+        "total": "data.total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.wuhan.gov.cn",
+      "city": "武汉",
+      "structure": "html_listing",
+      "source_url": "https://www.wuhan.gov.cn/hdjl/lxgs/index.shtml",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "id",
+        "published_at": "来信时间",
+        "replied_at": "回复时间",
+        "title": "信件名称",
+        "content": "内容",
+        "reply_content": "回复内容",
+        "reply_unit": "回复部门",
+        "category": "category"
+      },
+      "response_paths": {
+        "rows": "rows",
+        "total": "total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.sz.gov.cn",
+      "city": "深圳",
+      "structure": "browser_rendered",
+      "source_url": "https://www.sz.gov.cn/hdjlpt/published",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "受理编号",
+        "published_at": "留言日期",
+        "replied_at": "答复时间",
+        "title": "主题",
+        "content": "内容",
+        "reply_content": "答复内容",
+        "reply_unit": "答复单位机构",
+        "category": "category"
+      },
+      "response_paths": {
+        "rows": "rows",
+        "total": "total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.jinan.gov.cn",
+      "city": "济南",
+      "structure": "jpaas_gateway",
+      "source_url": "https://www.jinan.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "id",
+        "published_at": "提交时间",
+        "replied_at": "答复日期",
+        "title": "标题",
+        "content": "内容",
+        "reply_content": "答复内容",
+        "reply_unit": "答复部门",
+        "category": "category"
+      },
+      "response_paths": {
+        "rows": "data.list",
+        "total": "data.total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "xm12345.xm.gov.cn",
+      "city": "厦门",
+      "structure": "oauth_encrypted_gateway",
+      "source_url": "https://xm12345.xm.gov.cn/egova-gateway-api/dex-api/api/exchange/gateway/get-public-rec-list",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "billno",
+        "published_at": "incidentTime",
+        "replied_at": "handletime",
+        "title": "caseTitle",
+        "content": "caseDesc",
+        "reply_content": "handledesc",
+        "reply_unit": "orgname",
+        "category": "eventPropertyName"
+      },
+      "response_paths": {
+        "rows": "data.list",
+        "total": "data.total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "www.wlmq.gov.cn",
+      "city": "乌鲁木齐",
+      "structure": "mailbox_rest",
+      "source_url": "https://www.wlmq.gov.cn/communication/api-mailbox/frontMail/mailList",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "编号",
+        "published_at": "来信日期",
+        "replied_at": "办理时间",
+        "title": "信件标题",
+        "content": "来信内容",
+        "reply_content": "答复内容",
+        "reply_unit": "答复单位",
+        "category": "category"
+      },
+      "response_paths": {
+        "rows": "data.list",
+        "total": "data.total"
+      },
+      "request_params": {}
+    },
+    {
+      "platform_key": "app.12345.nx.gov.cn",
+      "city": "银川",
+      "structure": "cns_rest",
+      "source_url": "https://app.12345.nx.gov.cn/cns-bmfw-webrest/rest/meWebCaseInfo/getMeAllCaseInfoList",
+      "access_state": "BLOCKED",
+      "blocker_code": "AUTHORIZATION_REQUIRED",
+      "authorization_evidence": "",
+      "overlap_days": 90,
+      "rate_limit_per_minute": 30,
+      "max_retries": 2,
+      "checkpoint_mode": "year_stream",
+      "historical_refresh_required": true,
+      "field_map": {
+        "external_id": "caseId",
+        "published_at": "createTime",
+        "replied_at": "replyTime",
+        "title": "title",
+        "content": "content",
+        "reply_content": "replyContent",
+        "reply_unit": "replyUnit",
+        "category": "caseType"
+      },
+      "response_paths": {
+        "rows": "data.list",
+        "total": "data.total"
+      },
+      "request_params": {}
+    }
+  ]
+}

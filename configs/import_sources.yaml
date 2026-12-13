@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "source_id": "demo-synthetic",
+      "name": "合成演示批次（非真实居民数据）",
+      "data_type": "synthetic_demo",
+      "format": "jsonl",
+      "drop_glob": "synthetic/*.jsonl",
+      "authorization_basis": "合成测试数据，由本项目生成，不含任何真实居民信息",
+      "enabled": true,
+      "admin_scope": "演示市",
+      "time_coverage": "2026-01 至 2026-03",
+      "update_frequency": "demo",
+      "retention": "仓库内合成样例，可公开",
+      "field_map": {},
+      "fixed_fields": {
+        "province": "演示省",
+        "city": "演示市",
+        "platform_id": "demo-platform",
+        "source_url": "https://example.invalid/demo"
+      },
+      "synthetic": true,
+      "batch_coverage": "partial",
+      "batch_status": "partial",
+      "expected_min_rows": 1,
+      "max_anomaly_rate": 0.4,
+      "historical_duplicate_risk": "none"
+    },
+    {
+      "source_id": "legacy-guangzhou-xlsx",
+      "name": "历史爬虫汇总-广州（本地既有，仅导入对账）",
+      "data_type": "message_level_historical_files",
+      "format": "xlsx",
+      "drop_glob": "副省级省会城市/广州市/广州_改表头.xlsx",
+      "authorization_basis": "历史内部研究成果本地资产；仅做离线导入、去重与对账，不重新联网采集",
+      "enabled": true,
+      "admin_scope": "广州市",
+      "time_coverage": "以文件为准（至 2026-06）",
+      "update_frequency": "historical_only",
+      "retention": "研究期",
+      "field_map": {
+        "post_date": "留言时间",
+        "reply_date": "回复时间",
+        "ctype_raw": "留言类型",
+        "title": "留言标题",
+        "content": "事项内容",
+        "reply": "回复情况",
+        "dept": "回复部门"
+      },
+      "fixed_fields": {
+        "province": "广东省",
+        "city": "广州市",
+        "source_url": "https://www.gz.gov.cn/gz12345/"
+      },
+      "id_strategy": "content_date",
+      "batch_coverage": "partial",
+      "batch_status": "partial",
+      "expected_min_rows": 100,
+      "max_anomaly_rate": 0.3,
+      "historical_duplicate_risk": "high"
+    },
+    {
+      "source_id": "legacy-nanjing-xlsx",
+      "name": "历史爬虫汇总-南京（本地既有，仅导入对账）",
+      "data_type": "message_level_historical_files",
+      "format": "xlsx",
+      "drop_glob": "副省级省会城市/南京市/南京市.xlsx",
+      "authorization_basis": "历史内部研究成果本地资产；仅做离线导入、去重与对账，不重新联网采集",
+      "enabled": true,
+      "admin_scope": "南京市",
+      "time_coverage": "以文件为准（至 2026-05）",
+      "update_frequency": "historical_only",
+      "retention": "研究期",
+      "field_map": {
+        "external_id": "信访件编号",
+        "post_date": "信访日期",
+        "reply_date": "办结时间",
+        "ctype_raw": "分类",
+        "title": "信件标题",
+        "content": "公开信访内容",
+        "dept": "回复单位",
+        "reply": "公开答复内容"
+      },
+      "fixed_fields": {
+        "province": "江苏省",
+        "city": "南京市",
+        "source_url": "https://szxx.nanjing.gov.cn/"
+      },
+      "batch_coverage": "partial",
+      "batch_status": "partial",
+      "expected_min_rows": 20,
+      "max_anomaly_rate": 0.3,
+      "historical_duplicate_risk": "high"
+    },
+    {
+      "source_id": "client-corpus-new-batch",
+      "name": "甲方新交付脱敏语料（待交付）",
+      "data_type": "message_level_desensitized",
+      "format": "csv",
+      "drop_glob": "client_delivery/*.csv",
+      "authorization_basis": "待甲方书面交付与字段/留存确认后启用；当前仅登记",
+      "enabled": false,
+      "admin_scope": "以甲方批次为准",
+      "time_coverage": "待定",
+      "update_frequency": "monthly",
+      "retention": "按项目约定",
+      "field_map": {
+        "external_id": "record_id",
+        "post_date": "message_date",
+        "reply_date": "reply_date",
+        "title": "title",
+        "content": "body",
+        "reply": "reply_body",
+        "dept": "department",
+        "ctype_raw": "raw_category"
+      },
+      "fixed_fields": {},
+      "batch_coverage": "unknown",
+      "batch_status": "partial",
+      "expected_min_rows": 1,
+      "max_anomaly_rate": 0.05,
+      "historical_duplicate_risk": "high"
+    }
+  ]
+}

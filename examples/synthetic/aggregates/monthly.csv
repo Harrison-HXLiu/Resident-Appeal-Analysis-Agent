@@ -1,0 +1,5 @@
+region,period,metric,value,unit,source_url
+演示市,2026-01,12345受理量,1250,件,https://example.invalid/reports/2026-01
+演示市,2026-01,按期办结率,98.6,%,https://example.invalid/reports/2026-01
+演示市,2026-02,12345受理量,1130,件,https://example.invalid/reports/2026-02
+演示市,2026-02,按期办结率,97.9,%,https://example.invalid/reports/2026-02

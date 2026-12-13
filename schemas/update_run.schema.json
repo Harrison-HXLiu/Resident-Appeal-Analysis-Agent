@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RADS Phase-8 monthly update run",
+  "type": "object",
+  "required": ["run_id", "status", "stats", "files", "started_at", "finished_at"],
+  "properties": {
+    "run_id": {"type": "string"},
+    "status": {"enum": ["SUCCEEDED", "NOOP", "PARTIAL", "QUALITY_REJECTED", "FAILED", "BLOCKED"]},
+    "stats": {
+      "type": "object",
+      "required": ["raw_records", "valid_records", "duplicate_records", "new_unique",
+                   "updated_existing", "reply_updates", "privacy_filtered", "quarantined"],
+      "additionalProperties": {"type": "integer"}
+    },
+    "files": {"type": "array", "items": {"type": "object"}},
+    "aggregates": {"type": "array", "items": {"type": "object"}},
+    "failures": {"type": "array", "items": {"type": "object"}},
+    "classification": {"type": "object"},
+    "warehouse": {"type": "object"},
+    "aggregate_table": {"type": "object"},
+    "report": {"type": ["string", "null"]},
+    "started_at": {"type": "string"},
+    "finished_at": {"type": "string"}
+  }
+}

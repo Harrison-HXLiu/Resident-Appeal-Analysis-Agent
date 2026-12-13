@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "source_id": "demo-official-aggregate",
+      "name": "官方聚合统计演示（合成，模拟月报结构）",
+      "data_type": "official_aggregate",
+      "drop_glob": "aggregates/*.csv",
+      "authorization_basis": "合成演示数据，仅验证独立聚合表链路",
+      "enabled": true,
+      "admin_scope": "演示省/演示市",
+      "update_frequency": "monthly",
+      "retention": "仓库内合成样例",
+      "metric_column": "metric",
+      "value_column": "value",
+      "period_column": "period",
+      "region_column": "region"
+    },
+    {
+      "source_id": "beijing-12345-monthly",
+      "name": "北京 12345 月度分析（官方公开报告）",
+      "data_type": "official_aggregate",
+      "drop_glob": "official_reports/beijing/*.csv",
+      "authorization_basis": "官方公开发布；自动抓取前需核对 robots 与转载政策，当前人工下载后导入",
+      "enabled": false,
+      "admin_scope": "北京市",
+      "update_frequency": "monthly",
+      "retention": "研究期",
+      "metric_column": "metric",
+      "value_column": "value",
+      "period_column": "period",
+      "region_column": "region"
+    }
+  ]
+}
