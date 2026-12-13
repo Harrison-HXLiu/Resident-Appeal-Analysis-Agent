@@ -36,7 +36,7 @@ $PY scripts/monthly_update.py --runtime ../runtime/demo --drop-root ../runtime/d
 ## 4. 待办（按优先级）
 
 1. **授权**：按 `09_PENDING_PERMISSIONS` 向甲方申请 E 类接口与 D 类增量/回复刷新权限；B 类逐数据集许可核验；C 类先人工下载。
-2. **MacBERT 工件**：请模型负责人补齐 `macbert_v4_r1/encoder` tokenizer 文件或重新导出；修复前分类钩子保持关闭。
+2. **MacBERT 工件**：已建 `macbert_v4_r1_tokfix`（复制 tokenizer、软链权重、不重训）；复用须指向该目录，分类钩子仍默认关闭。
 3. **修复版全国重扫**（需批准）：新目录 `national_scan_fixed` + 新 Manifest，禁止写入旧 20 分片。
 4. **月度任务注册**：运维批准后执行 `scripts/register_windows_task.ps1`（每周一 03:30）。
 5. 授权接入新来源时：先小样本 → 字段对账 → 日期/重复/稳定性 → 再扩量；保持 `authorization_basis` 非空。

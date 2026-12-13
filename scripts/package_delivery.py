@@ -96,13 +96,14 @@ def main() -> None:
     server_dir = DELIVERY / "07_SERVER"
     copy_file(RUNTIME / "server_test" / "phase8_compat_classify.py", server_dir / "phase8_compat_classify.py")
     copy_file(RUNTIME / "scan_audit" / "SCAN_MODEL_AUDIT_FINAL.json", server_dir / "SCAN_MODEL_AUDIT_FINAL.json")
+    copy_file(RUNTIME / "scan_audit" / "MACBERT_TOKFIX_VERIFICATION.json", server_dir / "MACBERT_TOKFIX_VERIFICATION.json")
     copy_file(ROOT / "docs" / "NATIONAL_SCAN_MODEL_AUDIT.md", server_dir / "NATIONAL_SCAN_MODEL_AUDIT.md")
     (server_dir).mkdir(parents=True, exist_ok=True)
     server_log = {
         "job": "phase8_compat_classify.py (16 synthetic texts)",
         "process_management": "setsid nohup, PID recorded, log at /ssd/cty/l8/phase8_compat.log",
         "qwen_fixed": "PASS: 9 distinct L1 over 16 texts; L2 and atype produced",
-        "macbert": "BLOCKED_ARTIFACT: tokenizer files missing; 32/32 constant c17 reproduced",
+        "macbert": "REUSE_UNBLOCKED_VIA_TOKFIX: /ssd/cty/l8/macbert_v4_r1_tokfix (tokenizer copied, weights symlinked, no retraining); 32 texts -> 16 distinct classes; old 1.99M scan still requires full re-scan",
         "recovery": "job is stateless; rerun is idempotent and writes the same isolated JSON",
     }
     (server_dir / "SERVER_RUN_LOG.json").write_text(json.dumps(server_log, ensure_ascii=False, indent=2), encoding="utf-8")

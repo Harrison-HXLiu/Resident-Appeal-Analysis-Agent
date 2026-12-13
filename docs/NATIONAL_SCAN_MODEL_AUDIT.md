@@ -15,12 +15,14 @@
 
 > 说明：本地 `04_datasets/scan/NATIONAL_SCAN_MANIFEST.json` 是早期 50K stage1 扫描（BAAI/bge-base-zh-v1.5，20×2,500），不是这 199 万行发布。
 
-## 2. 追加发现：MacBERT 工件不可复用（BLOCKED_ARTIFACT）
+## 2. MacBERT 工件缺陷与修复（已恢复复用）
 
 - `macbert_v4_r1/encoder` 目录只有 `config.json` 与 `model.safetensors`（1.3GB），**缺少 tokenizer 文件**。
 - 复现：`AutoTokenizer.from_pretrained(MB+"/encoder")` 退化为默认 `BertTokenizer`，`tokenize("举报企业夜间偷排污水")` 输出 10 个 `[UNK]`；32 条多样文本全部预测 c17（置信度≈0.89）。
 - 影响：该工件按现有方式加载时 stage1 退化。**不得直接用于 Phase-8 分类**；需模型负责人补回 tokenizer 文件或重新导出工件（本工程不重训）。
-- 处置：Phase-8 分类钩子保持未配置；服务器兼容性测试仅确认 **QWEN4B_FIXED** 适配器可正常输出 L1/L2/atype（16 条合成文本，9 个不同 L1，atype 覆盖求助/建议/投诉/咨询）。
+- 修复（未重训）：新建 `/ssd/cty/l8/macbert_v4_r1_tokfix`，从缓存 `hfl/chinese-macbert-large` 快照复制 tokenizer 四件套，权重软链原工件；原工件不动。
+- 验证：同一 32 条文本由 32/32 恒 c17 → **16 个不同 L1（c01..c17）**，logit std 2.89。
+- 处置：MacBERT 可经 tokfix 目录复用；但**既有 199 万扫描使用旧目录 + 旧 4B**，不得作为有效分布或续扫基础，须全量重扫到新目录。Phase-8 分类钩子仍默认关闭。
 
 ## 3. 对 Phase-8 的约束
 

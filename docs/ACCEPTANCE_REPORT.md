@@ -31,7 +31,7 @@
 ## 3. 扫描分片核查与缺陷
 
 - 20 分片（1,995,671 行）为 **QWEN4B_V4B 旧模型发布**，非修复版；`continuation_allowed=false`。
-- **MacBERT v4_r1 工件缺 tokenizer**：加载退化为全 `[UNK]`，32/32 恒定 c17；标记 `BLOCKED_ARTIFACT`，需模型负责人修复工件，不得重训替代。
+- **MacBERT v4_r1 工件缺 tokenizer**：旧目录 32/32 恒 c17；已建 `macbert_v4_r1_tokfix`（复制 tokenizer、软链权重、不重训）恢复为 16 类输出。旧 199 万扫描仍须全量重扫，分类钩子默认关闭。
 - Qwen 修复版适配器（ckpt_QWEN4B_FIXED，adapter_e2+heads_e2）在 16 条合成文本上输出 9 类 L1 与 L2/atype，GPU 兼容性 PASS。
 - 结论：旧扫描不续写、不混版；修复版全国重扫须新建目录与 Manifest 并先修复 MacBERT 工件。
 
@@ -48,7 +48,7 @@
 1. 十个候选适配器及 114 个 E 类来源：无书面授权 → BLOCKED。
 2. B 类开放平台：逐数据集许可未核验 → 不采集。
 3. C 类官方统计：需人工下载或 robots/转载政策核对后启用自动访问。
-4. MacBERT 工件 tokenizer 缺失：需模型负责人修复。
+4. MacBERT 工件 tokenizer 缺失：已通过 tokfix 恢复复用；旧扫描重扫仍需批准。
 5. 自动月度任务注册：需运维批准后执行 `register_windows_task.ps1`。
 
 分支提交：`1b2a974`（已推送 origin/research/phase8-collection-incremental）。
