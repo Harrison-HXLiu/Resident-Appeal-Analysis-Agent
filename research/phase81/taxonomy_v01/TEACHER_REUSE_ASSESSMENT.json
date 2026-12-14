@@ -1,0 +1,156 @@
+{
+  "source_annotations": "02_ACTIVE/phase72_teacher_multilabel/.tmp/ship/ann/*_teacher.jsonl",
+  "total_annotations": 8597,
+  "unique_sample_ids": 8597,
+  "taxonomy_version_in_annotations": {
+    "taxonomy-v2.1.0-candidate": 8597
+  },
+  "classification_status": {
+    "OK": 8197,
+    "UNKNOWN_TOPIC": 238,
+    "REFUSED": 86,
+    "INVALID_TEXT": 76
+  },
+  "primary_label_reuse_policy": {
+    "INHERIT_ELIGIBLE": 4794,
+    "REVIEW_REQUIRED": 3329,
+    "NOT_OK_STATUS": 400,
+    "PRIMARY_L1_ONLY": 74
+  },
+  "primary_review_label_counts": {
+    "c10s01": 228,
+    "c08s02": 180,
+    "c17s07": 176,
+    "c08s07": 131,
+    "c03s08": 128,
+    "c12s05": 119,
+    "c05s02": 116,
+    "c11s06": 114,
+    "c08s03": 110,
+    "c01s02": 108,
+    "c04s02": 106,
+    "c12s01": 104,
+    "c06s01": 101,
+    "c05s03": 101,
+    "c11s05": 95,
+    "c15s04": 86,
+    "c01s01": 86,
+    "c02s04": 85,
+    "c06s09": 84,
+    "c08s01": 70,
+    "c17s06": 70,
+    "c11s03": 67,
+    "c17s02": 58,
+    "c17s01": 55,
+    "c02s06": 54,
+    "c07s06": 51,
+    "c04s07": 46,
+    "c17s03": 44,
+    "c13s02": 44,
+    "c06s03": 41,
+    "c03s07": 40,
+    "c11s04": 39,
+    "c03s03": 38,
+    "c02s03": 37,
+    "c04s08": 36,
+    "c09s13": 36,
+    "c12s09": 35,
+    "c06s05": 31,
+    "c18s02": 31,
+    "c03s02": 27,
+    "c12s04": 26,
+    "c01s10": 23,
+    "c09s06": 22,
+    "c07s03": 21,
+    "c06s02": 18,
+    "c01s03": 11
+  },
+  "secondary_label_reuse_policy": {
+    "REVIEW_REQUIRED": 1797,
+    "INHERIT_ELIGIBLE": 1606
+  },
+  "per_v2_l1_policy": {
+    "c01": {
+      "INHERIT_ELIGIBLE": 360,
+      "REVIEW_REQUIRED": 228,
+      "PRIMARY_L1_ONLY": 13
+    },
+    "c02": {
+      "REVIEW_REQUIRED": 176,
+      "INHERIT_ELIGIBLE": 222,
+      "PRIMARY_L1_ONLY": 1
+    },
+    "c03": {
+      "REVIEW_REQUIRED": 233,
+      "INHERIT_ELIGIBLE": 318
+    },
+    "c04": {
+      "REVIEW_REQUIRED": 188,
+      "INHERIT_ELIGIBLE": 259,
+      "PRIMARY_L1_ONLY": 2
+    },
+    "c05": {
+      "REVIEW_REQUIRED": 217,
+      "INHERIT_ELIGIBLE": 391,
+      "PRIMARY_L1_ONLY": 1
+    },
+    "c06": {
+      "REVIEW_REQUIRED": 275,
+      "PRIMARY_L1_ONLY": 25,
+      "INHERIT_ELIGIBLE": 157
+    },
+    "c07": {
+      "INHERIT_ELIGIBLE": 156,
+      "REVIEW_REQUIRED": 72
+    },
+    "c08": {
+      "REVIEW_REQUIRED": 491,
+      "PRIMARY_L1_ONLY": 18,
+      "INHERIT_ELIGIBLE": 231
+    },
+    "c09": {
+      "INHERIT_ELIGIBLE": 691,
+      "REVIEW_REQUIRED": 58,
+      "PRIMARY_L1_ONLY": 5
+    },
+    "c10": {
+      "INHERIT_ELIGIBLE": 212,
+      "REVIEW_REQUIRED": 228,
+      "PRIMARY_L1_ONLY": 1
+    },
+    "c11": {
+      "PRIMARY_L1_ONLY": 2,
+      "REVIEW_REQUIRED": 315,
+      "INHERIT_ELIGIBLE": 195
+    },
+    "c12": {
+      "INHERIT_ELIGIBLE": 278,
+      "REVIEW_REQUIRED": 284
+    },
+    "c13": {
+      "INHERIT_ELIGIBLE": 188,
+      "REVIEW_REQUIRED": 44,
+      "PRIMARY_L1_ONLY": 2
+    },
+    "c14": {
+      "INHERIT_ELIGIBLE": 292
+    },
+    "c15": {
+      "INHERIT_ELIGIBLE": 219,
+      "REVIEW_REQUIRED": 86,
+      "PRIMARY_L1_ONLY": 4
+    },
+    "c16": {
+      "INHERIT_ELIGIBLE": 212
+    },
+    "c17": {
+      "REVIEW_REQUIRED": 403,
+      "INHERIT_ELIGIBLE": 413
+    },
+    "c18": {
+      "REVIEW_REQUIRED": 31
+    }
+  },
+  "unknown_primary_labels": {},
+  "note": "Counts only; no resident text or annotation records are written by this assessment."
+}
