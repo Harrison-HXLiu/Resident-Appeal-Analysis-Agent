@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--constrained", action="store_true")
+    ap.add_argument("--use-all", action="store_true", help="evaluate all rows (e.g., external holdout) instead of 10% val split")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
     from transformers import AutoTokenizer, AutoModelForImageTextToText, LogitsProcessorList
@@ -117,6 +118,8 @@ def main():
     l2_by_id = {x["l2_id"]: x for x in tax["l2"]}
     df = pd.read_parquet(args.data).reset_index(drop=True)
     val_idx = split_val(df, args.seed, args.val_ratio)
+    if args.use_all:
+        val_idx = list(range(len(df)))
     if args.limit:
         val_idx = val_idx[:args.limit]
     sub = df.loc[val_idx].reset_index(drop=True)
