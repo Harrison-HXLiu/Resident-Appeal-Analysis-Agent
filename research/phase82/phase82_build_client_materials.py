@@ -155,6 +155,10 @@ def build_response_report(ac, dd, re_, rm, adj, cl):
         st.append(P("盲标队列已构建（1,000条真实回复+119条历史不适用有回复），结果待专项任务完成后补入本报告。"))
     st.append(P("三、四维属性质量与边界说明", h1))
     st.append(P("诉求性质与情感倾向沿用1,200条AI试标与独立重测；AI-AI重测一致率（性质86.6%，情感90.2%）仅反映稳定性，不等于准确率。区分情感表达与个人政治态度/心理状态，不建立居民个人画像。政府回应效率由确定性时间字段计算，不使用模型猜测；回应速度快慢不等于实际解决质量；回应方式基于真实回复正文的明确表达，不推断回复之外的动机。"))
+    asp = P82 / "outputs/phase82/attr_sft_v1/ATTR_SFT_SUMMARY_V1.json"
+    if asp.exists():
+        asum = json.load(open(asp, encoding="utf-8"))
+        st.append(P(f"属性监督微调验证（1,200条AI试标，960训练/240开发）：微调模型在开发集上与AI参考标签（pass1）的一致率为诉求性质{(asum.get('dev_sft', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%、情感倾向{(asum.get('dev_sft', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%，基座零样本模型为{(asum.get('dev_base_zeroshot', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%和{(asum.get('dev_base_zeroshot', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%。该结果衡量与AI参考的一致性，不是人工准确率。"))
     if adj:
         st.append(P(f"对重测不一致样本的第三次裁决结果：诉求性质不一致{adj.get('nature_disagree', {}).get('disagreements', 0)}条，情感倾向不一致{adj.get('sentiment_disagree', {}).get('disagreements', 0)}条；裁决支持其中一方原标签的比例分别为{(adj.get('nature_disagree', {}).get('clear_split_rate') or 0)*100:.1f}%和{(adj.get('sentiment_disagree', {}).get('clear_split_rate') or 0)*100:.1f}%，其余为两方均有疑问或无法解析。"))
     st.append(P("四、结论与建议", h1))
@@ -181,6 +185,8 @@ def main():
     syn = clos.get("study4_synonym_merge")
     rm = json.load(open(RM / "RESPONSE_MODE_BLIND_SUMMARY_V1.json", encoding="utf-8")) if (RM / "RESPONSE_MODE_BLIND_SUMMARY_V1.json").exists() else None
     adj = json.load(open(ADJ / "ATTR_ADJUDICATION_SUMMARY_V1.json", encoding="utf-8")) if (ADJ / "ATTR_ADJUDICATION_SUMMARY_V1.json").exists() else None
+    attr_sft_path = P82 / "outputs/phase82/attr_sft_v1/ATTR_SFT_SUMMARY_V1.json"
+    attr_sft = json.load(open(attr_sft_path, encoding="utf-8")) if attr_sft_path.exists() else None
     resp_json = json.load(open(RESP / "RESPONSE_EFFICIENCY_FULL_V1.json", encoding="utf-8"))
     # ---- 1. taxonomy xlsx ----
     with pd.ExcelWriter(OUT / "居民政策诉求主题标签体系.xlsx", engine="openpyxl") as xw:
@@ -248,6 +254,13 @@ def main():
         pd.DataFrame([{"sentiment": k, "n": v} for k, v in attr["sentiment_ai"].astype(str).str.split("|").str[0].value_counts().items()]).to_excel(xw, sheet_name="08_情感试标分布", index=False)
         if adj:
             pd.DataFrame([{"dimension": "nature", **adj.get("nature_disagree", {})}, {"dimension": "sentiment", **adj.get("sentiment_disagree", {})}]).to_excel(xw, sheet_name="09_重测不一致裁决", index=False)
+        if attr_sft:
+            pd.DataFrame([{"项目": "训练/开发划分", "值": f"{attr_sft.get('train_rows')} / {attr_sft.get('dev_rows')}"},
+                          {"项目": "SFT dev 诉求性质一致率(AI参考)", "值": attr_sft.get("dev_sft", {}).get("nature_acc_vs_ai_ref")},
+                          {"项目": "SFT dev 情感倾向一致率(AI参考)", "值": attr_sft.get("dev_sft", {}).get("sentiment_acc_vs_ai_ref")},
+                          {"项目": "基座零样本 dev 性质一致率", "值": attr_sft.get("dev_base_zeroshot", {}).get("nature_acc_vs_ai_ref")},
+                          {"项目": "基座零样本 dev 情感一致率", "值": attr_sft.get("dev_base_zeroshot", {}).get("sentiment_acc_vs_ai_ref")},
+                          {"项目": "说明", "值": "参考标签为AI试标pass1，不是人工金标；dev一致率仅衡量与AI参考的吻合度。"}]).to_excel(xw, sheet_name="10_属性SFT验证", index=False)
     # ---- 2 & 6. PDFs ----
     ra_json = json.load(open(RA / "REPORT_ANALYTICS_V1.json", encoding="utf-8")) if (RA / "REPORT_ANALYTICS_V1.json").exists() else {}
     ra_resp = ra_json.get("response_efficiency", {})
