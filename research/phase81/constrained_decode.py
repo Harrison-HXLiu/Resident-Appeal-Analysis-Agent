@@ -68,16 +68,18 @@ class LabelGrammarLogitsProcessor:
         self.l2 = taxonomy["l2"]
         self.l1_idx = {x["l1_id"]: i for i, x in enumerate(self.l1)}
         self.l2_idx = {x["l2_id"]: i for i, x in enumerate(self.l2)}
-        self.prefix = self._enc("主标签: ")
-        self.sep = self._enc("；次标签: ")
-        self.sep2 = self._enc(", ")
-        self.wu = self._enc("无")
+        # Boundary-aware tokenization: must match full-target tokenizer output used in SFT training.
+        # Header/seps carry no trailing space; each label (and "无") is tokenized WITH its leading space.
+        self.prefix = self._enc("主标签:")
+        self.sep = self._enc("；次标签:")
+        self.sep2 = self._enc(",")
+        self.wu = self._enc(" 无")
         self.primary = TokenTrie()
         for i, x in enumerate(self.l2):
-            self.primary.insert(self._enc(f"{x['l1_id']}|{x['l2_id']}|{x['l2_name']}"), i)
+            self.primary.insert(self._enc(" " + f"{x['l1_id']}|{x['l2_id']}|{x['l2_name']}"), i)
         self.secondary = TokenTrie()
         for i, x in enumerate(self.l2):
-            self.secondary.insert(self._enc(f"{x['l2_id']}|{x['l2_name']}"), i)
+            self.secondary.insert(self._enc(" " + f"{x['l2_id']}|{x['l2_name']}"), i)
         self.states = None
         self.vocab_size = None
 
@@ -220,9 +222,9 @@ def grammar_walk(proc, tax, primary_idx, sec_indices, eos):
     st = State()
     toks = []
     l2 = tax["l2"]
-    p_toks = proc._enc(f"{l2[primary_idx]['l1_id']}|{l2[primary_idx]['l2_id']}|{l2[primary_idx]['l2_name']}")
+    p_toks = proc._enc(" " + f"{l2[primary_idx]['l1_id']}|{l2[primary_idx]['l2_id']}|{l2[primary_idx]['l2_name']}")
     p_pos = 0
-    sec_toks = [proc._enc(f"{l2[i]['l2_id']}|{l2[i]['l2_name']}") for i in sec_indices]
+    sec_toks = [proc._enc(" " + f"{l2[i]['l2_id']}|{l2[i]['l2_name']}") for i in sec_indices]
     sec_cur = 0
     sec_pos = 0
     for _ in range(500):
@@ -279,16 +281,22 @@ def grammar_walk(proc, tax, primary_idx, sec_indices, eos):
 def self_test(proc, tax, eos, n=158):
     l2 = tax["l2"]
     ok = 0
+    exact_tokens = 0
     fails = []
     for pi in range(len(l2)):
         for secs in ([], [i for i in [(pi + 1) % len(l2), (pi + 7) % len(l2)]]):
             st, toks = grammar_walk(proc, tax, pi, secs, eos)
             text = proc.tok.decode(toks, skip_special_tokens=True)
             exp = canonical_text(tax, pi, secs)
+            exp_ids = proc.tok(exp, add_special_tokens=False)["input_ids"] + [eos]
             if st.mode == "done" and text == exp:
                 ok += 1
+                if toks == exp_ids:
+                    exact_tokens += 1
+                elif len(fails) < 3:
+                    fails.append({"kind": "token_diff", "pi": pi, "secs": secs, "walk": toks[:16], "expected": exp_ids[:16]})
             else:
-                fails.append((pi, secs, st.mode, text[:80], exp[:80]))
+                fails.append({"kind": "walk", "pi": pi, "secs": secs, "mode": st.mode, "text": text[:80], "exp": exp[:80]})
                 if len(fails) >= 5:
                     break
         if len(fails) >= 5:
@@ -304,9 +312,9 @@ def self_test(proc, tax, eos, n=158):
         proc.advance(State(mode="primary", node=0) if False else st, illegal)
     except RuntimeError:
         neg += 1
-    print(json.dumps({"walks_ok": ok, "expected": len(l2) * 2, "fails": fails[:2], "negative_illegal_rejected": neg,
-                      "prefix": proc.prefix, "sep": proc.sep, "sep2": proc.sep2, "wu": proc.wu, "eos": eos}, ensure_ascii=False, indent=2))
-    return ok == len(l2) * 2 and neg == 1
+    print(json.dumps({"walks_ok": ok, "expected": len(l2) * 2, "exact_full_token_match": exact_tokens, "fails": fails[:2],
+                      "negative_illegal_rejected": neg, "prefix": proc.prefix, "sep": proc.sep, "sep2": proc.sep2, "wu": proc.wu, "eos": eos}, ensure_ascii=False, indent=2))
+    return ok == len(l2) * 2 and neg == 1 and exact_tokens == len(l2) * 2
 
 
 if __name__ == "__main__":
