@@ -177,6 +177,11 @@ def main():
     # ---------- optional 10K rescan topic-level reply join ----------
     if args.rescan_pred and Path(args.rescan_pred).exists():
         rp = pd.read_parquet(args.rescan_pred)
+        if "pid" not in rp.columns:
+            rp["pid"] = rp["sample_id"].astype(str)
+        if "pred_l1" not in rp.columns:
+            rp["pred_l1"] = rp["primary_l1"]
+            rp["pred_l2"] = rp["primary_l2"]
         eff = pd.concat([pd.read_parquet(f, columns=["pid", "city", "has_reply_body", "message_date", "reply_date", "reply_date_status", "message_date_status", "reply_datetime", "message_datetime", "message_date_status"])
                          for f in sorted(glob.glob(RESP_EFF_CHUNKS))], ignore_index=True)
         eff = eff.drop_duplicates("pid")

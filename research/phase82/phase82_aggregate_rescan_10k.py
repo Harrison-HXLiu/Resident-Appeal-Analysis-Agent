@@ -24,7 +24,7 @@ def main():
     sample = pd.read_parquet(BASE / "sample_10k_with_sid.parquet")
     m = df.merge(sample[["pid", "sample_id", "city", "platform_key", "message_date"]].astype({"sample_id": str}), on="sample_id", how="left")
     qc = pd.read_parquet(BASE / "qc_500_input.parquet")
-    q = m[m["sample_id"].isin(set(qc["sample_id"].astype(str)))]
+    q = m[m["pid"].astype(str).isin(set(qc["pid"].astype(str)))]
     n = len(df)
     summ = {
         "schema": "rads-national-rescan-v2-2026-10k-summary-v1",

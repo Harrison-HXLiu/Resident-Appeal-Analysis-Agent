@@ -62,9 +62,10 @@ def main():
         children[x["l1_id"]].append(x)
     pred = pd.read_parquet(args.pred)
     pred["sample_id"] = pred["sample_id"].astype(str)
-    qc = pd.read_parquet(args.qc)
-    qc["sample_id"] = qc["sample_id"].astype(str)
-    q = pred[pred["sample_id"].isin(set(qc["sample_id"]))].merge(qc[["sample_id", "text", "city", "platform_key", "message_date", "stratum"]], on="sample_id", how="left").reset_index(drop=True)
+    sample = pd.read_parquet(BASE / "sample_10k_with_sid.parquet", columns=["pid", "sample_id"]).astype({"sample_id": str, "pid": str})
+    pred = pred.merge(sample[["sample_id", "pid"]], on="sample_id", how="left")
+    qc = pd.read_parquet(args.qc)[["pid", "text"]].astype({"pid": str})
+    q = pred[pred["pid"].isin(set(qc["pid"]))].merge(qc, on="pid", how="left").reset_index(drop=True)
     print(f"qc rows={len(q)} l1_parse={q['primary_l1'].notna().mean():.4f}", flush=True)
     from transformers import AutoTokenizer, AutoModelForImageTextToText
     tok = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
