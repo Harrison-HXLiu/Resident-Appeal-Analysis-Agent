@@ -10,6 +10,9 @@
 - `train_sft_lora.py`：BF16 LoRA SFT（标签掩码、非有限损失守卫、梯度裁剪、跳过计数、检查点保存/恢复、显存与吞吐记录）。
 - `eval_sft.py`：非思考模式贪心生成、结构解析、层级合法率、L1/L2 Accuracy/Macro-F1 与次要议题指标。
 - `jobctl.py`：AutoDL 等价 tmux 的分离式任务管理（submit/status/logs，PID+日志+rc 状态）。
+- `bench_infer.py`：真实样本批量推理基准（预处理/生成/写盘分段计时，GPU 利用率/功耗/温度/峰值显存采样）。
+- `hidden_head_route.py`：同基座第二条技术路线对照（冻结 Qwen3.5-9B 文本隐藏状态 + L1/L2 层级头 + 次要议题多标签头）。
+- `build_empirical_sample.py` / `audit_response_efficiency.py` / `build_attribute_sample.py`：五项实证抽样、回应效率确定性审计、1,200 条属性候选样本构建（仅本地运行，输出受控）。
 - `taxonomy_v01/`：冻结的 taxonomy、Codebook、Crosswalk 与聚合复用评估。
 - `ops/download_model.py`：Qwen3.5-9B 分片续传下载器（ModelScope 字节 + HF LFS SHA-256 校验；非 LFS 小文件走 hf-mirror）。
 
