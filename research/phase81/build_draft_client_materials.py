@@ -79,25 +79,25 @@ def load_csv(p, **kwargs): return pd.read_csv(p, **kwargs)
 
 def main():
     tax = load_json(ACTIVE81 / "02_taxonomy/TAXONOMY_V01.json")
-    s1 = load_json(ACTIVE81 / "07_empirical/study12_v1/STUDY1_COVERAGE_PRELIM_V1.json")
-    s2 = load_json(ACTIVE81 / "07_empirical/study12_v1/STUDY2_DISTRIBUTION_V1.json")
-    s3 = load_json(ACTIVE81 / "07_empirical/study3_v1/STUDY3_OVERLAP_V1.json")
+    s1 = load_json(ACTIVE81 / "07_empirical/study12_v2/STUDY1_COVERAGE_PRELIM_V1.json")
+    s2 = load_json(ACTIVE81 / "07_empirical/study12_v2/STUDY2_DISTRIBUTION_V1.json")
+    s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
     s4 = load_json(ACTIVE81 / "07_empirical/study4_v2/STUDY4_OPEN_TOPICS_V1.json")
-    s5 = load_json(ACTIVE81 / "07_empirical/study5_v1/STUDY5_HIERARCHY_V1.json")
+    s5 = load_json(ACTIVE81 / "07_empirical/study5_v2/STUDY5_HIERARCHY_V1.json")
     attr = load_json(ACTIVE81 / "00_control/remote_evidence/ATTR_AI_full1200.json")
     rt = load_json(ACTIVE81 / "05_attributes/RESPONSE_TIME_AUDIT_V1.json")
-    l2_dist = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_L2_DISTRIBUTION.csv")
-    l1_dist = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_L1_DISTRIBUTION.csv")
-    city_l1 = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_CITY_L1_SHARE.csv", index_col=0)
-    city_top = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_CITY_TOP20_L2_SHARE.csv", index_col=0)
-    city_sum = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_CITY_SUMMARY.csv")
-    spatial = load_csv(ACTIVE81 / "07_empirical/study12_v1/STUDY2_SPATIAL_CONCENTRATION.csv")
-    s3_pairs = load_csv(ACTIVE81 / "07_empirical/study3_v1/STUDY3_WITHIN_L1_OVERLAP_PAIRS.csv")
-    s5_pairs = load_csv(ACTIVE81 / "07_empirical/study5_v1/STUDY5_L1_BOUNDARY_PAIRS.csv")
-    s5_cross = load_csv(ACTIVE81 / "07_empirical/study5_v1/STUDY5_NEW_CROSS_L1_MULTI_L1.csv") if (ACTIVE81 / "07_empirical/study5_v1/STUDY5_NEW_CROSS_L1_MULTI_L1.csv").exists() else None
-    s5_cross_p = ACTIVE81 / "07_empirical/study5_v1/STUDY5_NEW_CROSS_L1_MULTI_ISSUE.csv"
+    l2_dist = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L2_DISTRIBUTION.csv")
+    l1_dist = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L1_DISTRIBUTION.csv")
+    city_l1 = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_L1_SHARE.csv", index_col=0)
+    city_top = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_TOP20_L2_SHARE.csv", index_col=0)
+    city_sum = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_SUMMARY.csv")
+    spatial = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_SPATIAL_CONCENTRATION.csv")
+    s3_pairs = load_csv(ACTIVE81 / "07_empirical/study3_v2/STUDY3_WITHIN_L1_OVERLAP_PAIRS.csv")
+    s5_pairs = load_csv(ACTIVE81 / "07_empirical/study5_v2/STUDY5_L1_BOUNDARY_PAIRS.csv")
+    s5_cross = load_csv(ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_L1.csv") if (ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_L1.csv").exists() else None
+    s5_cross_p = ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_ISSUE.csv"
     s5_cross = load_csv(s5_cross_p) if s5_cross_p.exists() else None
-    s4_pq = ACTIVE81 / "07_empirical/study4_v2/STUDY4_OPEN_TOPICS.parquet"
+    s4_pq = ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS.parquet"
     s4_new = pd.read_parquet(s4_pq) if s4_pq.exists() else None
     plat = load_csv(ACTIVE81 / "05_attributes/RESPONSE_TIME_BY_PLATFORM.csv").head(30)
     cov_l1 = pd.DataFrame(s1["per_l1"])
@@ -120,7 +120,7 @@ def main():
     # ---------- Workbook 2: empirical evaluation data ----------
     wb = Workbook()
     add_note_sheet(wb, "二级标签评估数据与图表 — 草稿", [
-        "样本：45 城 × 50 条平衡分层样本（n=2,250）；覆盖 22 省、42 平台键。平衡分层样本，不代表全国自然比例。",
+        "样本：45 城 × 50 条平衡分层样本（n=2,250）；覆盖 22 省、42 平台键。平衡分层样本，不代表全国自然比例。分类结果来自覆盖扩展 v2 适配器（训练覆盖 132/158 个二级，含 46 个类别的 AI 候选确认伪标签，非人工金标）。",
         "预测结果来自阶段性 SFT 辅助分类，解析与层级合法率 100%；置信度与校准为研究候选，非行政标准。",
         "实验三基于 300 条分层子集专用 AI 标注；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题。",
         "全部为阶段性 AI 辅助初步证据，非人工金标；最终结论与标签调整由甲方确认。",
