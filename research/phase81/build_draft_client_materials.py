@@ -94,6 +94,7 @@ def main():
     obr = load_json(ACTIVE81 / "07_empirical/study2_overbroad_review/STUDY2_OVERBROAD_REVIEW_V1.json")
     s4x = load_json(ACTIVE81 / "07_empirical/study4_expanded_100k/STUDY4_OPEN_TOPICS_EXPANDED_V1.json")
     ea = load_json(ACTIVE81 / "07_empirical/error_analysis_holdout533/ERROR_ANALYSIS_V2EXPAND_HOLDOUT533_V1.json")
+    rca = load_json(ACTIVE81 / "05_attributes/raw_category_audit/ATTRIBUTE_RAW_CATEGORY_AUDIT_V1.json")
     f100 = load_json(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json")
     s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
     s4 = load_json(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json")
@@ -326,6 +327,7 @@ def main():
         {"事项": "标注来源", "说明": "Qwen3.5-9B 零样本 AI 辅助试标，非人工金标；1,200 条 parse 100%，7.22 条/秒；需人工验证与一致性评价"},
         {"事项": "回应方式不适用", "说明": "289 条判不适用，其中 170 条无回复文本已确定性强制；另有 119 条有回复文本被模型判不适用（短/非实质回复），需人工复核"},
         {"事项": "AI重测一致性（非人工）", "说明": f"改写提示词/选项乱序重测：性质一致率 {a2c['nature']['exact_agreement']*100:.1f}%（κ={a2c['nature']['cohen_kappa']:.2f}）；情感 {a2c['sentiment']['exact_agreement']*100:.1f}%（κ={a2c['sentiment']['cohen_kappa']:.2f}）；回应方式集合完全一致 {a2c['response_mode']['exact_set_agreement']*100:.1f}%（Jaccard {a2c['response_mode']['mean_jaccard']:.2f}）；有回复文本组回应方式一致仅 {a2c_rg*100:.1f}%。AI-AI 非人工一致性；回应方式需细化规则与人工复核。"},
+        {"事项": "平台原始类别混合", "说明": f"1,200 条中 raw_category 缺失/UNKNOWN {rca['raw_type_counts']['UNKNOWN']}（46.1%）；有值 {rca['among_rows_with_raw_category']['n_non_unknown']} 条中性质类 68.2%、主题类 26.6%、渠道/其他 5.3%（{rca['distinct_raw_categories_non_unknown']} 种）；41 平台中 {rca['platform_mixing']['platforms_mixing_nature_and_topic']} 个同时混合性质与主题类；性质类与 AI 性质一致率 {rca['nature_like_vs_ai_pass1']['exact_agreement']*100:.1f}%（κ={rca['nature_like_vs_ai_pass1']['cohen_kappa']:.2f}）。保留平台原始类别字段，不直接当诉求性质。"},
         {"事项": "双字段限制", "说明": "现有仓库仅一个回复时间字段，无法区分首次有效回复与最新回复；回应效率为平台回复时间-留言时间"},
         {"事项": "观察窗口", "说明": "以 2026-12-14 为观察截止；近期无回复消息右删失，平台/年份暴露时间不同，跨平台比较需谨慎"},
         {"事项": "正式取值", "说明": "性质/情感/回应方式的正式取值与分类规范以甲方最终确认为准"},

@@ -87,6 +87,7 @@ def main():
     a2c_rg = a2c["by_sampling_group"].get("WITH_REPLY_TEXT", {}).get("response_mode_exact_set", 0.0)
     s4x = json.load(open(ACTIVE81 / "07_empirical/study4_expanded_100k/STUDY4_OPEN_TOPICS_EXPANDED_V1.json", encoding="utf-8"))
     ea = json.load(open(ACTIVE81 / "07_empirical/error_analysis_holdout533/ERROR_ANALYSIS_V2EXPAND_HOLDOUT533_V1.json", encoding="utf-8"))
+    rca = json.load(open(ACTIVE81 / "05_attributes/raw_category_audit/ATTRIBUTE_RAW_CATEGORY_AUDIT_V1.json", encoding="utf-8"))
     e3top = "、".join(f"{x['l2_a_name']}—{x['l2_b_name']} {x['co_occurrence_count']}" for x in e3["top_within_l1_pairs"][:4])
     m3top = "、".join(f"{x['l1_a_name']}—{x['l1_b_name']} {x['row_count']}" for x in m3["top_cross_l1"][:3])
     s3 = json.load(open(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json", encoding="utf-8"))
@@ -160,6 +161,7 @@ def main():
     st += [P("一、研究范围与数据口径", h1),
            P(f"回应效率分析对象为仓库有效去重记录 {rt['rows_after_dedup']:,} 条，覆盖 {rt['cities']} 个城市、{rt['platforms']} 个平台。观察截止时间设为 {rt['observation_cutoff']}。库内存在晚于截止日的异常日期（如 2027-07-31），已作为异常日期单列并从时长与删失统计中剔除。"),
            P("重要数据限制：现有仓库每条留言只有一个回复时间字段，无法区分“首次有效回复”与“最新回复”；本报告仅将平台提供的回复时间与留言时间之差作为回应时长，不宣称其为首次有效回应。日期级时间按日粒度 00:00 差值处理，不做小时级跨平台精度比较。"),
+           P(f"平台原始类别核查（1,200 条候选样本）：raw_category 缺失/UNKNOWN {rca['raw_type_counts']['UNKNOWN']} 条（46.1%）；有值 {rca['among_rows_with_raw_category']['n_non_unknown']} 条中性质类 68.2%、主题类 26.6%、渠道/其他 5.3%（{rca['distinct_raw_categories_non_unknown']} 种取值）；41 个平台中 {rca['platform_mixing']['platforms_mixing_nature_and_topic']} 个同时混合性质与主题类。性质类原始类别与 AI 性质判断一致率仅 {rca['nature_like_vs_ai_pass1']['exact_agreement']*100:.1f}%（κ={rca['nature_like_vs_ai_pass1']['cohen_kappa']:.2f}；主要差异 求助→投诉 26、咨询→投诉 23、建议→投诉 19）。因此保留平台原始类别字段，但不直接作为诉求性质；性质判定按模型/人工口径独立统计。"),
            P("回应效率不使用大模型猜测时间，也不擅自设定统一行政办理标准；快慢分档仅作为研究候选（≤1 天、1–3 天、3–7 天、7–30 天、>30 天），速度不等于问题解决质量。")]
     st += [P("二、回应效率确定性结果", h1),
            tbl(["指标", "结果", "分母/说明"], [
