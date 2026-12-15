@@ -91,6 +91,7 @@ def main():
     e3_pairs = load_csv(ACTIVE81 / "07_empirical/study3_expanded_100k/STUDY3_EXPANDED_WITHIN_L1_PAIRS.csv")
     a2c = load_json(ACTIVE81 / "07_empirical/attr_consistency_v1/ATTR_AI_CONSISTENCY_V1.json")
     a2c_rg = a2c["by_sampling_group"].get("WITH_REPLY_TEXT", {}).get("response_mode_exact_set", 0.0)
+    obr = load_json(ACTIVE81 / "07_empirical/study2_overbroad_review/STUDY2_OVERBROAD_REVIEW_V1.json")
     f100 = load_json(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json")
     s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
     s4 = load_json(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json")
@@ -227,11 +228,13 @@ def main():
     add_note_sheet(wb, "二级标签完善建议清单 — 草稿（研究线索，非最终调整）", [
         "本清单仅汇总实证研究中的筛查线索与待复核项，不构成标签增删合并结论；一切调整以甲方最终确认为准。",
         "所有证据为阶段性 AI 辅助初步结果；标注为“待复核”的条目均有证据不足或模型覆盖限制。",
+        "证据来源：全量100K S80K/P20K 分布、实验一AI语义复核（1,000条）、Wave12过宽类内部结构AI复核（8类×40条）、Wave13实验三扩展同事项歧义标注（1,000条，alt 9.6%）、实验四开放归纳、实验五698条复核；均为AI辅助/模型统计，非人工金标。",
     ])
     overbroad = pd.DataFrame([{
         "一级ID": x["l1_id"], "一级": x["l1_name"], "二级ID": x["l2_id"], "二级事项": x["l2_name"], "样本数": x["count"],
         "占全部有效": round(x["share_of_all_valid"], 4), "占所属一级": round(x["share_within_l1"], 4),
         "建议类型": "颗粒度复核（可能过宽）", "证据说明": f"全量10万之 S80K 分层样本内 count={x['count']} 且占所属一级 {x['share_within_l1']*100:.1f}%；需检查内部是否含多个独立议题（AI 初步筛查）",
+        "内部结构AI复核(抽40条)": (f"在范围内 {obr['classes'][x['l2_id']]['in_scope_rate']*100:.1f}%（{obr['classes'][x['l2_id']]['scope_counts'].get('否', 0)} 条范围外）；互异子短语 {obr['classes'][x['l2_id']]['distinct_subissues']}（未同义合并，仅上限）" if x["l2_id"] in obr["classes"] else ""),
         "处理建议": "待复核：优先做内部议题结构与边界人工复核，暂不拆分"
     } for x in s2["potential_overbroad_l2_flags"]["classes"]])
     add_df_sheet(wb, "可能过宽待复核", overbroad, widths=[8, 18, 8, 22, 8, 10, 12, 18, 42, 32])
@@ -253,8 +256,9 @@ def main():
         add_df_sheet(wb, "新增主题候选线索", new_df, widths=[10, 12, 30, 42, 12, 28, 60])
     ppt = pd.DataFrame([{"一级对": x["l1_pair"], "一级A": x["l1_a_name"], "一级B": x["l1_b_name"], "复核条数": x["n"], "歧义条数": x["ambiguous_count"], "歧义率": round(x["ambiguous_rate"], 4), "线索": "边界复核优先", "处理建议": "待复核：形成有真实文本证据的归属规则"} for x in s5["top_boundary_pairs"][:20]])
     add_df_sheet(wb, "一级边界复核线索", ppt, widths=[14, 18, 18, 10, 10, 10, 16, 40])
-    ov = pd.DataFrame([{"一级": x["l1_name"], "二级A": f"{x['l2_a']} {x['l2_a_name']}", "二级B": f"{x['l2_b']} {x['l2_b_name']}", "同事项重叠次数": x["co_occurrence_count"], "子集分母": x["denominator_primary_count_in_subset"], "比例": round(x["rate_among_primary_rows"], 4) if x.get("rate_among_primary_rows") is not None else None, "处理建议": "待复核：核查定义是否重叠/歧义"} for x in s3_pairs.to_dict("records")])
-    add_df_sheet(wb, "二级重叠线索", ov, widths=[18, 24, 24, 12, 10, 10, 40])
+    ov_src = e3_pairs.sort_values("co_occurrence_count", ascending=False).head(40).to_dict("records")
+    ov = pd.DataFrame([{"一级": x["l1_name"], "二级A": f"{x['l2_a']} {x['l2_a_name']}", "二级B": f"{x['l2_b']} {x['l2_b_name']}", "同事项重叠次数": x["co_occurrence_count"], "低置信": x["low_conf_count"], "较高置信": x["high_conf_count"], "子集分母": x["denominator_primary_count_in_subset"], "比例": round(x["rate_among_primary_rows"], 4) if x.get("rate_among_primary_rows") is not None else None, "处理建议": "待复核：核查定义是否重叠/歧义（扩展1,000条AI零样本标注，非人工金标）"} for x in ov_src])
+    add_df_sheet(wb, "二级重叠线索", ov, widths=[18, 22, 22, 10, 8, 8, 8, 8, 40])
     wb.save(OUT / "DRAFT_03_二级标签完善建议清单.xlsx")
 
     # ---------- Workbook 4: four-dim attributes ----------
