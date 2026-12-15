@@ -41,27 +41,32 @@ def main():
         return x
     for r in rows:
         r["true_l1_v01"] = map_l1(r.get("true_l1")); r["cand_l1_v01"] = map_l1(r.get("cand_l1"))
-        r["pair"] = " ↔ ".join(sorted([r["true_l1_v01"], r["cand_l1_v01"]]))
+        valid_pair = str(r["true_l1_v01"]).startswith("L") and str(r["cand_l1_v01"]).startswith("L")
+        r["has_l1_pair"] = valid_pair
+        r["pair"] = (" ↔ ".join(sorted([r["true_l1_v01"], r["cand_l1_v01"]])) if valid_pair else "")
         r["ambiguous_bool"] = str(r.get("ambiguous")).lower() == "true"
         r["multi_bool"] = str(r.get("multi")).lower() == "true"
     df = pd.DataFrame(rows)
+    pair_df_in = df[df["has_l1_pair"]].copy()
     pair_stats = []
-    for pair, g in df.groupby("pair"):
+    for pair, g in pair_df_in.groupby("pair"):
         a, b = pair.split(" ↔ ")
         pair_stats.append({"l1_pair": pair, "l1_a": a, "l1_a_name": l1_name.get(a, a), "l1_b": b, "l1_b_name": l1_name.get(b, b),
                            "n": len(g), "ambiguous_count": int(g["ambiguous_bool"].sum()), "ambiguous_rate": float(g["ambiguous_bool"].mean()),
                            "multi_count": int(g["multi_bool"].sum()),
                            "top_reasons": collections.Counter(g["reason"].dropna().astype(str)).most_common(3)})
-    pair_df = pd.DataFrame(pair_stats).sort_values(["n", "ambiguous_count"], ascending=False)
+    pair_df = pd.DataFrame(pair_stats).sort_values(["n", "ambiguous_count"], ascending=False) if pair_stats else pd.DataFrame(columns=["l1_pair", "n", "ambiguous_count"])
     pair_df.to_csv(out / "STUDY5_L1_BOUNDARY_PAIRS.csv", index=False, encoding="utf-8-sig")
     status_counts = df["status"].fillna("(未填/仅字段)").value_counts().to_dict()
-    focus_pairs = {"住房及服务↔城市管理", "住房及服务↔公用事业", "城市规划建设与更新↔城市管理", "交通出行↔城市管理", "政务服务↔其他领域"}
+    amb_total = int(df["ambiguous_bool"].sum()); amb_pair = int(pair_df_in["ambiguous_bool"].sum())
     summary = {
         "study": "Study 5 (hierarchy reasonableness) — preliminary reuse of Phase 7.3 698-row structured audit",
         "source": "02_ACTIVE/phase73_topic_attribute_research/07_eval/audit/*.jsonl (698 rows; model-assisted structured review, not human gold)",
         "n": int(len(df)), "status_counts": status_counts,
-        "ambiguous_true": int(df["ambiguous_bool"].sum()), "ambiguous_rate": float(df["ambiguous_bool"].mean()),
-        "multi_true": int(df["multi_bool"].sum()), "distinct_l1_pairs": int(df["pair"].nunique()),
+        "rows_with_l1_pair_fields": int(len(pair_df_in)),
+        "rows_without_explicit_pair": int(len(df) - len(pair_df_in)),
+        "ambiguous_true_total": amb_total, "ambiguous_rate_among_rows_with_pair": (amb_pair / len(pair_df_in)) if len(pair_df_in) else None,
+        "multi_true": int(df["multi_bool"].sum()), "distinct_l1_pairs": int(pair_df_in["pair"].nunique()),
         "top_boundary_pairs": pair_df.head(15).to_dict("records"),
         "required_focus_pairs_coverage": [
             {"focus_pair": "住房及服务 ↔ 城市管理", "pair_records": pair_df[pair_df["l1_pair"] == "L01 ↔ L03"].to_dict("records")},
@@ -71,6 +76,7 @@ def main():
         ],
         "caveats": [
             "Legacy audit labels true_l1/cand_l1 use old c01..c18 IDs; mapped to L01..L18 by stable numeric lineage (L01 renamed 住房及服务).",
+            "Only 142/698 rows carry explicit true_l1+cand_l1 pair fields (89 ambiguous=True, 8 multi=True); 539 rows lack explicit pair fields, so pair stats are computed on the 142-row pair subset, not all 698.",
             "Audit is model-assisted structured review (Phase 7.3), not human gold; reasons are short free-text and not fully coded.",
             "New V0.1-specific L2 boundary cases (e.g., T021/T027 merged labels, T155/T159 split) require fresh targeted review beyond this legacy audit.",
         ],
@@ -89,7 +95,7 @@ def main():
         pd.DataFrame(cross_rows).to_csv(out / "STUDY5_NEW_CROSS_L1_MULTI_ISSUE.csv", index=False, encoding="utf-8-sig")
         summary["new_sample_cross_l1_multi_issue"] = {"sample_n": int(len(d)), "rows_with_cross_l1_secondary": int(sum(v for v in cross.values())), "top_pairs": cross_rows[:10]}
     (out / "STUDY5_HIERARCHY_V1.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"n": summary["n"], "ambiguous_rate": summary["ambiguous_rate"], "multi": summary["multi_true"], "pairs": summary["distinct_l1_pairs"], "top_pairs": [(x["l1_pair"], x["n"], x["ambiguous_count"]) for x in pair_stats[:8]]}, ensure_ascii=False))
+    print(json.dumps({"n": summary["n"], "rows_with_l1_pair_fields": summary["rows_with_l1_pair_fields"], "ambiguous_true_total": amb_total, "ambiguous_rate_among_rows_with_pair": summary["ambiguous_rate_among_rows_with_pair"], "multi": summary["multi_true"], "pairs": summary["distinct_l1_pairs"], "top_pairs": [(x["l1_pair"], x["n"], x["ambiguous_count"], x["ambiguous_rate"]) for x in pair_stats[:8]]}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
