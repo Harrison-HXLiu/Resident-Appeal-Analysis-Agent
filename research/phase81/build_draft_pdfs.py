@@ -80,6 +80,10 @@ def main():
     f100 = json.load(open(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json", encoding="utf-8"))
     obr = json.load(open(ACTIVE81 / "07_empirical/study2_overbroad_review/STUDY2_OVERBROAD_REVIEW_V1.json", encoding="utf-8"))
     hcl = json.load(open(ACTIVE81 / "07_empirical/study4_hidden_cluster_check/STUDY4_HIDDEN_CLUSTER_CHECK_V1.json", encoding="utf-8"))
+    e3 = json.load(open(ACTIVE81 / "07_empirical/study3_expanded_100k/STUDY3_EXPANDED_V1.json", encoding="utf-8"))
+    m3 = json.load(open(ACTIVE81 / "07_empirical/study3_full100k_matrix/STUDY3_FULL100K_MULTI_ISSUE_MATRIX_V1.json", encoding="utf-8"))
+    e3top = "、".join(f"{x['l2_a_name']}—{x['l2_b_name']} {x['co_occurrence_count']}" for x in e3["top_within_l1_pairs"][:4])
+    m3top = "、".join(f"{x['l1_a_name']}—{x['l1_b_name']} {x['row_count']}" for x in m3["top_cross_l1"][:3])
     s3 = json.load(open(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json", encoding="utf-8"))
     s4 = json.load(open(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json", encoding="utf-8"))
     s5 = json.load(open(ACTIVE81 / "07_empirical/study5_v2/STUDY5_HIERARCHY_V1.json", encoding="utf-8"))
@@ -122,11 +126,12 @@ def main():
            P("表 2  S80K 分层样本内 Top 10 二级标签分布（非全国比例）。", cap),
            P(f"筛查线索：{len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽条件；低频（1–3 条）{s2['l2_low_support_le3_classes']} 个；零支持 {s2['l2_zero_support_classes']} 个（其中 26 个仍无训练支持）。高低频仅作筛查，不以类别均衡为调整目标。城市层面（S80K，每城 n≥1,700）：{city_txt}，但须结合平台来源差异解读。"),
            P(f"过宽类别内部结构 AI 复核（8 类各抽 40 条 S80K 高置信留言，基座模型按该标签定义归纳子事项并判断是否在范围内；AI 辅助、非人工金标）：总体在定义范围内 {obr['overall']['scope_counts'].get('是', 0)}/{obr['overall']['parsed']}（{obr['overall']['scope_counts'].get('是', 0)/max(1, obr['overall']['parsed'])*100:.1f}%），范围外 {obr['overall']['scope_counts'].get('否', 0)} 条；互异子事项短语 {obr['overall']['distinct_subissues']} 个（未同义合并，仅作上限）。分类别看：T146 社区养老服务仅 {obr['classes']['T146']['in_scope_rate']*100:.1f}% 在范围内（{obr['classes']['T146']['out_of_scope_count']}/40 条为高龄津贴申领、老年人优待证办理、养老资格认证等）、T063 医院服务 {obr['classes']['T063']['in_scope_rate']*100:.1f}%、T143 婚姻登记 {obr['classes']['T143']['in_scope_rate']*100:.1f}%，提示边界或定义范围需优先人工复核；T092 噪音扰民内部可见商业/施工/广场舞等子事项，但须同义合并与人工标注后再判断是否拆分，本轮不据此调整标签。")]
-    st += [P("五、实验三：标签重叠性验证（300 条专用 AI 标注）", h1),
+    st += [P("五、实验三：标签重叠性验证（300 条基础 + 1,000 条扩展 AI 标注 + 全量 10 万次要组合矩阵）", h1),
            P(f"在 45 城分层抽取 {s3['n']} 条，对同一具体事项的合理替代二级候选、多主题与歧义原因进行独立标注（不使用 Top2 概率或 Embedding 相似度代替重叠性）。同一事项存在合理替代候选 {s3['rows_with_alt_candidates']} 条（{s3['alt_candidate_rate']*100:.1f}%），多主题=是 {s3['multi_issue_yes']} 条（{s3['multi_issue_yes_rate']*100:.1f}%），一级内重叠对 {s3['within_l1_pairs']} 个。"),
            tbl(["一级", "二级 A", "二级 B", "共现次数", "子集分母", "比例"], [[r["l1_name"], f"{r['l2_a']} {r['l2_a_name']}", f"{r['l2_b']} {r['l2_b_name']}", r["co_occurrence_count"], r["denominator_primary_count_in_subset"], f"{(r['rate_among_primary_rows'] or 0)*100:.1f}%"] for r in s3["top_within_l1_pairs"][:8]], [2.8 * cm, 4.1 * cm, 4.1 * cm, 1.6 * cm, 1.8 * cm, 1.8 * cm]),
            P("表 3  同一事项一级内重叠对（AI 辅助零样本标注，子集较小，需人工复核）。", cap),
-           P(f"零样本标注下替代候选率偏低（{s3['alt_candidate_rate']*100:.1f}%，{s3['rows_with_alt_candidates']}/{s3['n']} 条），提示模型对边界重叠判定偏保守或多数留言主诉求单一；该结果用于筛出复核线索，不宜直接推断整体不存在标签重叠，仍需人工标注验证。")]
+           P(f"零样本标注下替代候选率偏低（{s3['alt_candidate_rate']*100:.1f}%，{s3['rows_with_alt_candidates']}/{s3['n']} 条），提示模型对边界重叠判定偏保守或多数留言主诉求单一；该结果用于筛出复核线索，不宜直接推断整体不存在标签重叠，仍需人工标注验证。"),
+           P(f"扩展同事项歧义标注（S80K 抽 1,000 条：低置信 500 + 较高置信 500；基座模型零样本，AI 辅助非人工金标；比例非总体估计）：存在合理替代二级候选 {e3['overall']['rows_with_alt_candidates']}/{e3['overall']['n']}（{e3['overall']['alt_candidate_rate']*100:.1f}%，两条候选 {e3['overall']['rows_alt_ge2']} 条）；低置信组 {e3['by_conf_band']['low']['alt_candidate_rate']*100:.1f}% 高于较高置信组 {e3['by_conf_band']['high']['alt_candidate_rate']*100:.1f}%；多主题=是 {e3['overall']['multi_issue_yes']} 条（{e3['overall']['multi_issue_yes_rate']*100:.1f}%）；形成一级内重叠对 {e3['within_l1_pairs']} 个（覆盖 {e3['pred_l1_with_any_alt']} 个一级），主要对：{e3top}。另据全量 10 万条次要议题预测构建跨一级多主题组合矩阵：带任意次要议题 {m3['counts']['rows_with_any_secondary']:,} 行（{m3['counts']['rate_any_secondary']*100:.2f}%），其中跨一级 {m3['counts']['rows_with_cross_l1_secondary']:,} 行（{m3['counts']['rate_cross_l1_secondary']*100:.2f}%）、一级内次要 {m3['counts']['rows_with_within_l1_secondary']:,} 行；跨一级组合 {m3['cross_l1_distinct_pairs']} 对，Top：{m3top}。模型次要标签表示独立附加议题，与同一事项歧义严格区分；逐条歧义线索需人工复核。")]
     st += [P("六、实验四：开放式主题发现（225 条，v2 类别级提示词）", h1),
            P(f"固定分类与开放式发现为两条独立路径：归纳阶段不向模型提供任何现有二级标签名称及定义，要求忽略个案细节提炼可复用议题类别；映射阶段再将类别短语映射回 V0.1 标签或标记 NEW。共归纳 {s4['stage_a']['total_phrases']} 个类别短语、{s4['stage_a']['distinct_themes']} 个互异类别（仍存在同义与长尾单例，需人工合并）。"),
            P(f"映射结果：{s4['stage_b']['mapped_to_v01']}/{s4['sample']['n']}（{s4['stage_b']['mapped_rate_among_parsed']*100:.1f}%）映射到现有二级标签，{s4['stage_b']['new']} 条（{s4['stage_b']['new']*100/s4['sample']['n']:.1f}%）判为 NEW 候选。重复出现的开放类别包括：噪音扰民（3）、公积金转移、虚假宣传、拖欠工资、欠薪讨薪、夜间施工噪音、养老金补缴、公交线路优化、校园周边安全（各 2）。NEW 候选示例：政策更新滞后、国企法务律师申请、农村自建房服务、快递理赔纠纷、财政信息公开、陪护假政策、亲子鉴定咨询、非遗名录查询、特种行业许可等，需人工判断是新类还是现有类的扩展定义。"),

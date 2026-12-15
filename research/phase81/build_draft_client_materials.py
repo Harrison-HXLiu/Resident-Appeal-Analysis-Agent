@@ -86,6 +86,9 @@ def main():
     s2p = load_json(S12 / "STUDY2_DISTRIBUTION_P20K.json")
     s12sum = load_json(S12 / "STUDY12_FULL100K_SUMMARY.json")
     s1rev = load_json(ACTIVE81 / "07_empirical/study1_review_v1/STUDY1_TRIAGE_REVIEW_V1.json")
+    e3 = load_json(ACTIVE81 / "07_empirical/study3_expanded_100k/STUDY3_EXPANDED_V1.json")
+    m3 = load_json(ACTIVE81 / "07_empirical/study3_full100k_matrix/STUDY3_FULL100K_MULTI_ISSUE_MATRIX_V1.json")
+    e3_pairs = load_csv(ACTIVE81 / "07_empirical/study3_expanded_100k/STUDY3_EXPANDED_WITHIN_L1_PAIRS.csv")
     f100 = load_json(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json")
     s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
     s4 = load_json(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json")
@@ -131,7 +134,7 @@ def main():
         "全量样本：100,000 条真实留言 = 城市分层样本 80,000 条（45 城，每城约 1,777 条，S80K）+ 专项补样 20,000 条（304 城，P20K）；两层分别统计，均不代表全国自然比例。本工作簿“覆盖性统计/一级分布/二级分布/城市*”默认展示 S80K 分层样本，并另列 P20K 专项补样工作表；混合 10 万总体仅作描述性汇总。",
         "分类结果来自覆盖扩展 v2 适配器（训练覆盖 132/158 个二级，含 46 个类别的 AI 候选确认伪标签，非人工金标）；全量 10 万条受约束推理解析率与层级合法率 100%，端到端吞吐 6.63 条/秒，GPU 加权平均利用率 89.18%，峰值显存 27.59 GiB。",
         "置信度与校准为研究候选，非行政标准。实验一另附 1,000 条 AI 辅助独立复核（基座模型可见原预测标签；非人工金标，非总体比例样本）：正常匹配 83.3%、二级未覆盖 14.5%（其中 42 条提示同属一级内有更合适二级、103 条无同属二级可选）、边界歧义 1.1%、多主题 0.8%、信息不足 0.3%，一级判断正确率 95.7%。",
-        "实验三基于 300 条分层子集专用 AI 标注；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题（v2 适配器）。",
+        "实验三基于 300 条基础 AI 标注 + 1,000 条低置信富集扩展同事项歧义标注（alt 9.6%；低置信 12.8% / 较高置信 6.4%；多主题 6.6%；80 对）+ 全量 10 万条次要议题跨一级组合矩阵（2,445 行跨一级、113 对；模型次要议题≠同事项歧义）；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题（v2 适配器）。",
         "全部为阶段性 AI 辅助初步证据，非人工金标；最终结论与标签调整由甲方确认。",
     ])
     add_df_sheet(wb, "覆盖性统计", cov_l1, widths=[8, 20, 8, 10, 12, 12, 14, 12, 14, 12, 14, 14])
@@ -197,6 +200,13 @@ def main():
         {"指标": "一级内重叠对数", "数值": s3["within_l1_pairs"]},
     ]), widths=[34, 16])
     add_df_sheet(wb, "一级内重叠对", s3_pairs, widths=[8, 20, 10, 22, 10, 22, 12, 18, 14])
+    e3_rows = []
+    for band_name, d in [("总体(1,000)", e3["overall"]), ("低置信组(500)", e3["by_conf_band"]["low"]), ("较高置信组(500)", e3["by_conf_band"]["high"])]:
+        e3_rows.append({"分组": band_name, **d})
+    add_df_sheet(wb, "重叠扩展汇总", pd.DataFrame(e3_rows), widths=[16, 8, 12, 16, 14, 12, 14, 16, 14])
+    add_df_sheet(wb, "一级内重叠对扩展", e3_pairs, widths=[8, 20, 10, 22, 10, 22, 12, 12, 12, 18, 14])
+    add_df_sheet(wb, "跨一级次要组合Top", pd.DataFrame(m3["top_cross_l1"]), widths=[8, 18, 8, 20, 10, 18, 18, 8, 8])
+    add_df_sheet(wb, "一级内次要组合Top", pd.DataFrame(m3["top_within_l1_secondary"]), widths=[8, 22, 8, 22, 8, 10, 18, 8, 8])
     # open topics
     add_df_sheet(wb, "开放主题v2高频", pd.DataFrame([{"开放类别": x["open_theme"], "出现次数": x["count"], "主要预测一级": json.dumps(x["top_pred_l1"], ensure_ascii=False)} for x in s4["stage_a"]["top_themes"]]), widths=[26, 10, 28])
     add_df_sheet(wb, "开放主题v2映射", pd.DataFrame([
