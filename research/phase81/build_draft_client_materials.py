@@ -92,6 +92,8 @@ def main():
     a2c = load_json(ACTIVE81 / "07_empirical/attr_consistency_v1/ATTR_AI_CONSISTENCY_V1.json")
     a2c_rg = a2c["by_sampling_group"].get("WITH_REPLY_TEXT", {}).get("response_mode_exact_set", 0.0)
     obr = load_json(ACTIVE81 / "07_empirical/study2_overbroad_review/STUDY2_OVERBROAD_REVIEW_V1.json")
+    s4x = load_json(ACTIVE81 / "07_empirical/study4_expanded_100k/STUDY4_OPEN_TOPICS_EXPANDED_V1.json")
+    ea = load_json(ACTIVE81 / "07_empirical/error_analysis_holdout533/ERROR_ANALYSIS_V2EXPAND_HOLDOUT533_V1.json")
     f100 = load_json(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json")
     s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
     s4 = load_json(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json")
@@ -137,7 +139,7 @@ def main():
         "全量样本：100,000 条真实留言 = 城市分层样本 80,000 条（45 城，每城约 1,777 条，S80K）+ 专项补样 20,000 条（304 城，P20K）；两层分别统计，均不代表全国自然比例。本工作簿“覆盖性统计/一级分布/二级分布/城市*”默认展示 S80K 分层样本，并另列 P20K 专项补样工作表；混合 10 万总体仅作描述性汇总。",
         "分类结果来自覆盖扩展 v2 适配器（训练覆盖 132/158 个二级，含 46 个类别的 AI 候选确认伪标签，非人工金标）；全量 10 万条受约束推理解析率与层级合法率 100%，端到端吞吐 6.63 条/秒，GPU 加权平均利用率 89.18%，峰值显存 27.59 GiB。",
         "置信度与校准为研究候选，非行政标准。实验一另附 1,000 条 AI 辅助独立复核（基座模型可见原预测标签；非人工金标，非总体比例样本）：正常匹配 83.3%、二级未覆盖 14.5%（其中 42 条提示同属一级内有更合适二级、103 条无同属二级可选）、边界歧义 1.1%、多主题 0.8%、信息不足 0.3%，一级判断正确率 95.7%。",
-        "实验三基于 300 条基础 AI 标注 + 1,000 条低置信富集扩展同事项歧义标注（alt 9.6%；低置信 12.8% / 较高置信 6.4%；多主题 6.6%；80 对）+ 全量 10 万条次要议题跨一级组合矩阵（2,445 行跨一级、113 对；模型次要议题≠同事项歧义）；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题（v2 适配器）。",
+        "实验三基于 300 条基础 AI 标注 + 1,000 条低置信富集扩展同事项歧义标注（alt 9.6%；低置信 12.8% / 较高置信 6.4%；多主题 6.6%；80 对）+ 全量 10 万条次要议题跨一级组合矩阵（2,445 行跨一级、113 对；模型次要议题≠同事项歧义）；实验四基于 225 条基础 + 990 条扩展开放归纳（v2 类别级提示词；NEW 11.8%）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题（v2 适配器）；另附 v2expand 错误分析（AI 参考 holdout533：跨一级 50.9%、同二级内 49.1%，政务/城市管理/教育误判最高）。",
         "全部为阶段性 AI 辅助初步证据，非人工金标；最终结论与标签调整由甲方确认。",
     ])
     add_df_sheet(wb, "覆盖性统计", cov_l1, widths=[8, 20, 8, 10, 12, 12, 14, 12, 14, 12, 14, 14])
@@ -217,6 +219,9 @@ def main():
         {"指标": "互异类别数", "数值": s4["stage_a"]["distinct_themes"]}, {"指标": "映射到现有二级", "数值": s4["stage_b"]["mapped_to_v01"]},
         {"指标": "NEW 候选", "数值": s4["stage_b"]["new"]}, {"指标": "现有标签映射率", "数值": s4["stage_b"]["mapped_rate_among_parsed"]},
     ]), widths=[28, 16])
+    add_df_sheet(wb, "开放主题扩展Top", pd.DataFrame([{"开放类别": x["open_theme"], "出现次数": x["count"], "主要预测一级": json.dumps(x["top_pred_l1"], ensure_ascii=False)} for x in s4x["stage_a"]["top_themes"]]), widths=[26, 10, 28])
+    add_df_sheet(wb, "误差分析-一级混淆", pd.DataFrame(ea["top_l1_confusions"]), widths=[8, 20, 8, 20, 8])
+    add_df_sheet(wb, "误差分析-二级混淆", pd.DataFrame(ea["top_l2_confusions"]), widths=[8, 24, 8, 24, 8, 8])
     # hierarchy
     add_df_sheet(wb, "层级边界复核", pd.DataFrame([{"一级对": x["l1_pair"], "一级A": x["l1_a_name"], "一级B": x["l1_b_name"], "复核条数": x["n"], "歧义条数": x["ambiguous_count"], "歧义率": x["ambiguous_rate"], "多主题条数": x["multi_count"], "主要理由": json.dumps(x["top_reasons"], ensure_ascii=False)[:180]} for x in s5["top_boundary_pairs"]]), widths=[14, 18, 18, 10, 10, 10, 10, 60])
     if s5_cross is not None:
