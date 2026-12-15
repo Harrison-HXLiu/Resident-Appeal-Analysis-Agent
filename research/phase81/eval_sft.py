@@ -155,16 +155,38 @@ def main():
             gp = LabelGrammarLogitsProcessor(tax, tokenizer, eos_ids=eos_ids, max_sec=2)
             lps = LogitsProcessorList([gp])
         with torch.no_grad():
-            gen = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
-                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps)
+            gen_out = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
+                                     use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps,
+                                     return_dict_in_generate=True, output_scores=True)
+        gen = gen_out.sequences
+        gen_part = gen[:, mlen:]
+        bsz = gen_part.shape[0]
+        seq_lp = torch.zeros(bsz, device="cuda", dtype=torch.float32)
+        seq_n = torch.zeros(bsz, device="cuda", dtype=torch.float32)
+        alive = torch.ones(bsz, device="cuda", dtype=torch.bool)
+        eos_t = torch.tensor(eos_ids, device="cuda", dtype=torch.long)
+        for t in range(gen_part.shape[1]):
+            if t >= len(gen_out.scores):
+                break
+            step_lp = torch.log_softmax(gen_out.scores[t].float(), dim=-1)
+            tok_t = gen_part[:, t]
+            tok_lp = step_lp.gather(1, tok_t.unsqueeze(1)).squeeze(1)
+            seq_lp += tok_lp * alive.float()
+            seq_n += alive.float()
+            is_eos = torch.isin(tok_t, eos_t)
+            alive = alive & ~is_eos
         for j, (_, row) in enumerate(chunk.iterrows()):
-            out_ids = gen[j, mlen:]
+            out_ids = gen_part[j]
             text = tokenizer.decode(out_ids, skip_special_tokens=True)
             new_tokens += int(len(out_ids))
             p = parse_output(text, l2_by_id)
             p["sample_id"] = row["sample_id"]
             p["gold_l1"] = row["v01_primary_l1"]
             p["gold_l2"] = row["v01_primary_l2"]
+            ngen = float(seq_n[j].item())
+            p["seq_logprob"] = float(seq_lp[j].item())
+            p["mean_logprob"] = float(seq_lp[j].item() / ngen) if ngen > 0 else None
+            p["n_gen_tokens_scored"] = int(ngen)
             preds.append(p)
         if start % (bs * 10) == 0 or start + bs >= len(sub):
             print(f"eval {min(start + bs, len(sub))}/{len(sub)} elapsed={time.time()-t0:.1f}s", flush=True)
@@ -191,8 +213,43 @@ def main():
     sec_rc = tp / (tp + fn) if tp + fn else 0.0
     sec_f1 = 2 * sec_pr * sec_rc / (sec_pr + sec_rc) if sec_pr + sec_rc else 0.0
     legal_rate = sum(p["legal_l2"] for p in preds) / n
+    # confidence calibration / abstention curves using mean token log-probability
+    conf_rows = []
+    for p in preds:
+        if p.get("mean_logprob") is None:
+            continue
+        conf_rows.append((float(p["mean_logprob"]), bool(p["legal_l2"] and p["primary_l2"] == p["gold_l2"]), bool(p["primary_l1"] == p["gold_l1"])))
+    thresholds = [-0.01, -0.02, -0.05, -0.1, -0.2, -0.5, -1.0]
+    thresh_stats = []
+    for thr in thresholds:
+        acc = [r for r in conf_rows if r[0] >= thr]
+        thresh_stats.append({"threshold_mean_logprob": thr, "accepted_n": len(acc), "coverage": len(acc) / max(1, len(conf_rows)),
+                             "l2_accuracy_accepted": sum(r[1] for r in acc) / len(acc) if acc else None,
+                             "l1_accuracy_accepted": sum(r[2] for r in acc) / len(acc) if acc else None})
+    ordered = sorted(conf_rows, key=lambda r: r[0])
+    quantile_curves = []
+    for frac in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5):
+        k = int(round(len(ordered) * frac))
+        acc = ordered[k:]
+        quantile_curves.append({"reject_lowest_fraction": frac, "rejected_n": k, "accepted_n": len(acc), "coverage": len(acc) / max(1, len(ordered)),
+                                "l2_accuracy_accepted": sum(r[1] for r in acc) / len(acc) if acc else None,
+                                "l1_accuracy_accepted": sum(r[2] for r in acc) / len(acc) if acc else None})
+    bins = []
+    nb = 5
+    for b in range(nb):
+        lo = int(len(ordered) * b / nb); hi = int(len(ordered) * (b + 1) / nb)
+        seg = ordered[lo:hi]
+        if seg:
+            bins.append({"bin": b + 1, "n": len(seg), "mean_logprob_min": seg[0][0], "mean_logprob_max": seg[-1][0],
+                         "l2_accuracy": sum(r[1] for r in seg) / len(seg), "l1_accuracy": sum(r[2] for r in seg) / len(seg)})
+    confidence = {
+        "basis": "mean token log-probability of generated label sequence (incl. constrained grammar when enabled); descriptive research candidate, not a formal administrative threshold",
+        "n_scored": len(conf_rows), "threshold_curves": thresh_stats, "reject_lowest_quantile_curves": quantile_curves,
+        "quintile_bins_by_confidence": bins,
+    }
     result = {
         "tag": args.tag, "adapter_dir": args.adapter_dir or None, "n": n, "constrained": bool(args.constrained),
+        "confidence_calibration": confidence,
         "parse_rate": sum(p["parse_ok"] for p in preds) / n,
         "legal_l2_rate": legal_rate,
         "l1_accuracy": l1_acc, "l2_accuracy": l2_acc,
