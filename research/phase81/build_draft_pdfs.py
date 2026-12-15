@@ -82,6 +82,9 @@ def main():
     hcl = json.load(open(ACTIVE81 / "07_empirical/study4_hidden_cluster_check/STUDY4_HIDDEN_CLUSTER_CHECK_V1.json", encoding="utf-8"))
     e3 = json.load(open(ACTIVE81 / "07_empirical/study3_expanded_100k/STUDY3_EXPANDED_V1.json", encoding="utf-8"))
     m3 = json.load(open(ACTIVE81 / "07_empirical/study3_full100k_matrix/STUDY3_FULL100K_MULTI_ISSUE_MATRIX_V1.json", encoding="utf-8"))
+    a2c = json.load(open(ACTIVE81 / "07_empirical/attr_consistency_v1/ATTR_AI_CONSISTENCY_V1.json", encoding="utf-8"))
+    pl = a2c["response_mode"]["per_label"]
+    a2c_rg = a2c["by_sampling_group"].get("WITH_REPLY_TEXT", {}).get("response_mode_exact_set", 0.0)
     e3top = "、".join(f"{x['l2_a_name']}—{x['l2_b_name']} {x['co_occurrence_count']}" for x in e3["top_within_l1_pairs"][:4])
     m3top = "、".join(f"{x['l1_a_name']}—{x['l1_b_name']} {x['row_count']}" for x in m3["top_cross_l1"][:3])
     s3 = json.load(open(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json", encoding="utf-8"))
@@ -179,6 +182,7 @@ def main():
            ], [3.6 * cm, 12.2 * cm]),
            P("表 3  1,200 条四维属性试标分布（AI 辅助，非人工金标）。", cap),
            P(f"说明：1,200 条样本中 {attr['no_reply_text_rows']} 条无回复文本，已确定性强制“不适用”；回应方式为“不适用”的共 289 条，其中 119 条虽存在回复文本但被模型判为不适用（多为短回复或非实质性回复），需人工复核。诉求性质与情感倾向交叉显示：557 条投诉中 540 条判负面、9 条混合、6 条中性、2 条正面，未将投诉简单等同于负面。"),
+           P(f"标注稳定性检验（AI 重测，非人工一致性）：对 1,200 条以改写提示词、选项顺序重排与行顺序打乱方式重跑第二遍（基座 Qwen3.5-9B 零样本，解析率 100%）：诉求性质一致率 {a2c['nature']['exact_agreement']*100:.1f}%（κ={a2c['nature']['cohen_kappa']:.2f}），情感倾向 {a2c['sentiment']['exact_agreement']*100:.1f}%（κ={a2c['sentiment']['cohen_kappa']:.2f}）；政府回应方式多标签集合完全一致率仅 {a2c['response_mode']['exact_set_agreement']*100:.1f}%（平均 Jaccard {a2c['response_mode']['mean_jaccard']:.2f}），其中调查核实 κ={pl['调查核实']['binary_kappa']:.2f}、政策解释 κ={pl['政策解释']['binary_kappa']:.2f} 较稳，办理说明 κ={pl['办理说明']['binary_kappa']:.2f}、转交处理 κ={pl['转交处理']['binary_kappa']:.2f}、已采取措施 κ={pl['已采取措施']['binary_kappa']:.2f} 对提示词敏感（有回复文本组回应方式集合一致仅 {a2c_rg*100:.1f}%）。说明诉求性质/情感具中等稳定性，回应方式单遍 AI 试标不足以直接作为正式标注，需细化取值规则并由人工复核；AI-AI 重测不等于人工一致性。"),
            P("限制：情感倾向只针对具体事项、公共服务或政策执行的明确评价，不推断居民个人政治态度、心理状态或敏感身份，不建立个人画像；正式取值与分类规范以甲方最终确认为准。")]
     st += [P("四、结论与待完成事项", h1),
            P("（1）回应效率：全量去重记录中位回应时长约 3.88 天，7 天内观察回复比例 71.44%，30 天内 96.30%；负时差、缺失与异常日期已分别登记；因单一回复时间字段限制，不能声称首次/最新回复口径。（2）回应方式：试标显示政策解释、办理说明、承诺措施与调查核实为主，但需人工抽检评价分类质量，并复核“有回复但不适用”样本。（3）下一步：完成 800–1,500 条四维专项样本的人工验证或独立抽检、回应方式一致性评价、平台可比性报告与最终规范定稿。")]
