@@ -105,6 +105,7 @@ def main():
     ap.add_argument("--max-len", type=int, default=768)
     ap.add_argument("--max-text-chars", type=int, default=900)
     ap.add_argument("--max-new-tokens", type=int, default=40)
+    ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
     from transformers import AutoTokenizer, AutoModelForImageTextToText
@@ -134,25 +135,33 @@ def main():
     im_end = tokenizer.convert_tokens_to_ids("<|im_end|>")
     if im_end is not None and im_end not in eos_ids:
         eos_ids.append(im_end)
+    tokenizer.padding_side = "left"
     t0 = time.time()
     preds, new_tokens = [], 0
-    for i, row in sub.iterrows():
-        p_ids = build_prompt(row, tax, tokenizer, args.max_len, args.max_text_chars)
-        inp = torch.tensor([p_ids], dtype=torch.long, device="cuda")
-        attn = torch.ones_like(inp)
+    bs = max(1, args.batch_size)
+    for start in range(0, len(sub), bs):
+        chunk = sub.iloc[start:start + bs]
+        prompts = [build_prompt(row, tax, tokenizer, args.max_len, args.max_text_chars) for _, row in chunk.iterrows()]
+        mlen = max(len(p) for p in prompts)
+        pad = tokenizer.pad_token_id
+        ids = [[pad] * (mlen - len(p)) + p for p in prompts]
+        attn = [[0] * (mlen - len(p)) + [1] * len(p) for p in prompts]
+        inp = torch.tensor(ids, dtype=torch.long, device="cuda")
+        mask = torch.tensor(attn, dtype=torch.long, device="cuda")
         with torch.no_grad():
-            gen = model.generate(input_ids=inp, attention_mask=attn, max_new_tokens=args.max_new_tokens, do_sample=False,
-                                 use_cache=True, pad_token_id=tokenizer.pad_token_id, eos_token_id=eos_ids)
-        out_ids = gen[0, inp.shape[1]:]
-        text = tokenizer.decode(out_ids, skip_special_tokens=True)
-        new_tokens += int(len(out_ids))
-        p = parse_output(text, l2_by_id)
-        p["sample_id"] = row["sample_id"]
-        p["gold_l1"] = row["v01_primary_l1"]
-        p["gold_l2"] = row["v01_primary_l2"]
-        preds.append(p)
-        if (i + 1) % 50 == 0:
-            print(f"eval {i+1}/{len(sub)} elapsed={time.time()-t0:.1f}s", flush=True)
+            gen = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
+                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids)
+        for j, (_, row) in enumerate(chunk.iterrows()):
+            out_ids = gen[j, mlen:]
+            text = tokenizer.decode(out_ids, skip_special_tokens=True)
+            new_tokens += int(len(out_ids))
+            p = parse_output(text, l2_by_id)
+            p["sample_id"] = row["sample_id"]
+            p["gold_l1"] = row["v01_primary_l1"]
+            p["gold_l2"] = row["v01_primary_l2"]
+            preds.append(p)
+        if start % (bs * 10) == 0 or start + bs >= len(sub):
+            print(f"eval {min(start + bs, len(sub))}/{len(sub)} elapsed={time.time()-t0:.1f}s", flush=True)
     elapsed = time.time() - t0
     gold_l1 = [p["gold_l1"] for p in preds]
     gold_l2 = [p["gold_l2"] for p in preds]
