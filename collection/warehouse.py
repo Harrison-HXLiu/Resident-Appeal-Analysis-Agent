@@ -295,7 +295,9 @@ class CandidateWarehouse:
             final_shard = silver_dir / f"{batch_id}.parquet"
             staged_shard = staging / f"{batch_id}.parquet"
             if rows:
-                table = pa.Table.from_pylist(rows)
+                # empty dict values (e.g. privacy_hits={}) infer Arrow struct<> which Parquet cannot write
+                clean_rows = [{k: (None if isinstance(v, dict) and not v else v) for k, v in row.items()} for row in rows]
+                table = pa.Table.from_pylist(clean_rows)
                 pq.write_table(table, staged_shard, compression="zstd")
             # bronze manifest first (staged), final paths recorded in journal
             bronze_manifest = {
