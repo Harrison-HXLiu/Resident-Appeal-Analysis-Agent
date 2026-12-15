@@ -61,9 +61,11 @@ def main():
     ap.add_argument("--max-len", type=int, default=768)
     ap.add_argument("--max-text-chars", type=int, default=900)
     ap.add_argument("--max-new-tokens", type=int, default=36)
+    ap.add_argument("--constrained", action="store_true")
     args = ap.parse_args()
-    from transformers import AutoTokenizer, AutoModelForImageTextToText
+    from transformers import AutoTokenizer, AutoModelForImageTextToText, LogitsProcessorList
     from peft import PeftModel
+    from constrained_decode import LabelGrammarLogitsProcessor
 
     tax = json.load(open(args.taxonomy, encoding="utf-8"))
     l2_by_id = {x["l2_id"]: x for x in tax["l2"]}
@@ -110,9 +112,13 @@ def main():
         attn = [[0] * (mlen - len(x["ids"])) + [1] * len(x["ids"]) for x in chunk]
         inp = torch.tensor(ids, dtype=torch.long, device="cuda")
         mask = torch.tensor(attn, dtype=torch.long, device="cuda")
+        lps = None
+        if args.constrained:
+            gp = LabelGrammarLogitsProcessor(tax, tokenizer, eos_ids=eos_ids, max_sec=2)
+            lps = LogitsProcessorList([gp])
         with torch.no_grad():
             gen = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
-                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids)
+                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps)
         for j, x in enumerate(chunk):
             oid = gen[j, mlen:]
             n_new_tokens += int(len(oid))
@@ -134,6 +140,7 @@ def main():
     res = {
         "data": args.data, "offset": args.offset, "limit": args.limit, "n": n, "batch_size": bs,
         "max_len": args.max_len, "max_new_tokens": args.max_new_tokens, "adapter_dir": args.adapter_dir or None,
+        "constrained": bool(args.constrained),
         "preprocess_s": round(preprocess_s, 3), "generation_s": round(gen_s, 3), "write_s": round(write_s, 3),
         "total_s": round(time.time() - t_all, 3),
         "samples_per_s_generation": round(n / max(gen_s, 1e-6), 3),

@@ -106,10 +106,12 @@ def main():
     ap.add_argument("--max-text-chars", type=int, default=900)
     ap.add_argument("--max-new-tokens", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--constrained", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
-    from transformers import AutoTokenizer, AutoModelForImageTextToText
+    from transformers import AutoTokenizer, AutoModelForImageTextToText, LogitsProcessorList
     from peft import PeftModel
+    from constrained_decode import LabelGrammarLogitsProcessor
 
     tax = json.load(open(args.taxonomy, encoding="utf-8"))
     l2_by_id = {x["l2_id"]: x for x in tax["l2"]}
@@ -148,9 +150,13 @@ def main():
         attn = [[0] * (mlen - len(p)) + [1] * len(p) for p in prompts]
         inp = torch.tensor(ids, dtype=torch.long, device="cuda")
         mask = torch.tensor(attn, dtype=torch.long, device="cuda")
+        lps = None
+        if args.constrained:
+            gp = LabelGrammarLogitsProcessor(tax, tokenizer, eos_ids=eos_ids, max_sec=2)
+            lps = LogitsProcessorList([gp])
         with torch.no_grad():
             gen = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
-                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids)
+                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps)
         for j, (_, row) in enumerate(chunk.iterrows()):
             out_ids = gen[j, mlen:]
             text = tokenizer.decode(out_ids, skip_special_tokens=True)
@@ -186,7 +192,7 @@ def main():
     sec_f1 = 2 * sec_pr * sec_rc / (sec_pr + sec_rc) if sec_pr + sec_rc else 0.0
     legal_rate = sum(p["legal_l2"] for p in preds) / n
     result = {
-        "tag": args.tag, "adapter_dir": args.adapter_dir or None, "n": n,
+        "tag": args.tag, "adapter_dir": args.adapter_dir or None, "n": n, "constrained": bool(args.constrained),
         "parse_rate": sum(p["parse_ok"] for p in preds) / n,
         "legal_l2_rate": legal_rate,
         "l1_accuracy": l1_acc, "l2_accuracy": l2_acc,
