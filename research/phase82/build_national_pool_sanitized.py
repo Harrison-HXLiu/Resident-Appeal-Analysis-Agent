@@ -89,6 +89,7 @@ def main():
         keep = []
         for ch, mid in zip(d["content_hash"].astype(str), d["message_id"].astype(str)):
             if ch in seen_ch or mid in seen_mid:
+                keep.append(False)
                 continue
             seen_ch.add(ch); seen_mid.add(mid); keep.append(True)
         d = d[keep]
