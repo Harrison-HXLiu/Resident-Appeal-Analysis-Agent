@@ -165,7 +165,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True); CHARTS.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     tax = json.load(open(TAX, encoding="utf-8"))
-    l1 = pd.DataFrame(tax["l1"])[["l1_id", "l1_name", "l2_count", "handling", "empirical_status"]]
+    l1df = pd.DataFrame(tax["l1"])
+    l1 = l1df[[c for c in ["l1_id", "l1_name", "l2_count", "handling", "empirical_status"] if c in l1df.columns]]
     l2 = pd.DataFrame(tax["l2"])
     l2cols = [c for c in ["l1_id", "l1_name", "l2_id", "l2_name", "definition", "exclusion_or_transfer", "handling", "empirical_status", "hierarchy"] if c in l2.columns]
     l2 = l2[l2cols]
