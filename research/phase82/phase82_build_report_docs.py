@@ -192,7 +192,7 @@ def main():
         v = reg_main.loc[reg_main["region"] == regname, lid]
         return float(v.iloc[0]) if len(v) and pd.notna(v.iloc[0]) else 0.0
     st.append(P(f"分区域看，四大区域在头部领域上既有共性也有差异。东部地区在{top6_ids[0] and l1_name.get(top6_ids[0])}（{reg_val('东部', top6_ids[0]):.2f}%）和{l1_name.get('L09')}（{reg_val('东部', 'L09'):.2f}%）上占比较高，城市管理类事项（{reg_val('东部', 'L03'):.2f}%）明显高于其他区域；中部地区在{l1_name.get('L05')}（{reg_val('中部', 'L05'):.2f}%）和{l1_name.get('L09')}（{reg_val('中部', 'L09'):.2f}%）上较为集中；西部地区住房及服务（{reg_val('西部', 'L01'):.2f}%）和劳动就业与收入（{reg_val('西部', 'L09'):.2f}%）占比相对突出；东北地区住房及服务（{reg_val('东北', 'L01'):.2f}%）和劳动就业与收入（{reg_val('东北', 'L09'):.2f}%）占比在四大区域中最高，反映老工业基地在住房保障、就业与收入方面的诉求压力相对集中。"))
-    st.append(P("（二）城市规模与经济属性分组对比", h2))
+    st.append(P("（二）城市规模分组对比", h2))
     sz = pd.read_csv(AN / "L1_BY_CITY_SIZE.csv")
     sz_main = sz[sz["city_size_group"] != "UNKNOWN"].copy()
     order_sz = [x for x in ["超大城市", "特大城市", "Ⅰ型大城市", "Ⅱ型大城市", "中等城市", "Ⅰ型小城市", "Ⅱ型小城市"] if x in set(sz_main["city_size_group"])]
@@ -206,7 +206,18 @@ def main():
         v = sz_main.loc[sz_main["city_size_group"] == g, lid]
         return float(v.iloc[0]) if len(v) and pd.notna(v.iloc[0]) else 0.0
     st.append(P(f"城市规模组之间差异显著。超大城市在{l1_name.get('L17')}（{sz_val('超大城市','L17'):.2f}%）、{l1_name.get('L03')}（{sz_val('超大城市','L03'):.2f}%）和{l1_name.get('L02')}（{sz_val('超大城市','L02'):.2f}%）上的占比较高，体现出大城市在政务服务、城市管理与市政公用事业方面诉求更集中；Ⅰ型大城市与Ⅱ型大城市在{l1_name.get('L09')}（{sz_val('Ⅰ型大城市','L09'):.2f}%、{sz_val('Ⅱ型大城市','L09'):.2f}%）上的占比较中小城市更高；中等城市与Ⅰ型小城市在{l1_name.get('L01')}（{sz_val('中等城市','L01'):.2f}%、{sz_val('Ⅰ型小城市','L01'):.2f}%）和{l1_name.get('L04')}（{sz_val('中等城市','L04'):.2f}%、{sz_val('Ⅰ型小城市','L04'):.2f}%）方面占比较高。需要说明的是，V94数据库已覆盖本样本95,084条记录（280个城市），其余城市因官方指标缺失保持“缺失”，本报告不做推断填充。"))
-    st.append(P("（三）时期与来源差异", h2))
+    st.append(P("（三）城市经济属性分组对比（V94）", h2))
+    gdpq = pd.read_csv(AN / "L1_BY_GDP_QUARTILE.csv")
+    incq = pd.read_csv(AN / "L1_BY_INCOME_QUARTILE.csv")
+    def qval(qdf, grp, lid):
+        v = qdf.loc[qdf["_q"] == grp, lid]
+        return float(v.iloc[0]) if len(v) and pd.notna(v.iloc[0]) else 0.0
+    n_gdp = int(gdpq.loc[gdpq["_q"].isin(["Q1低", "Q2中低", "Q3中高", "Q4高"]), "n"].sum())
+    n_gdp_miss = int(gdpq.loc[gdpq["_q"] == "缺失", "n"].sum())
+    n_inc = int(incq.loc[incq["_q"].isin(["Q1低", "Q2中低", "Q3中高", "Q4高"]), "n"].sum())
+    st.append(P(f"按V94人均GDP四分位分组（有效 {n_gdp:,} 条，指标缺失 {n_gdp_miss:,} 条保持缺失）：Q1低组在政务服务（{qval(gdpq,'Q1低','L17'):.2f}%）、社会保障与社会救助（{qval(gdpq,'Q1低','L08'):.2f}%）和公用事业（{qval(gdpq,'Q1低','L04'):.2f}%）上占比较高；Q2中低组劳动就业与收入（{qval(gdpq,'Q2中低','L09'):.2f}%）较高；Q3中高组交通出行（{qval(gdpq,'Q3中高','L05'):.2f}%）、城市管理（{qval(gdpq,'Q3中高','L03'):.2f}%）和生态环境（{qval(gdpq,'Q3中高','L10'):.2f}%）较突出；Q4高组住房及服务（{qval(gdpq,'Q4高','L01'):.2f}%）与市场监管和消费维权（{qval(gdpq,'Q4高','L12'):.2f}%）占比最高。"))
+    st.append(P(f"按城镇居民人均可支配收入四分位分组（有效 {n_inc:,} 条）：Q1低组住房及服务（{qval(incq,'Q1低','L01'):.2f}%）、公用事业（{qval(incq,'Q1低','L04'):.2f}%）与教育（{qval(incq,'Q1低','L06'):.2f}%）占比较高；Q2中低组政务服务（{qval(incq,'Q2中低','L17'):.2f}%）最高；Q3中高组劳动就业与收入（{qval(incq,'Q3中高','L09'):.2f}%）、社会保障与社会救助（{qval(incq,'Q3中高','L08'):.2f}%）与住房及服务（{qval(incq,'Q3中高','L01'):.2f}%）突出；Q4高组交通出行（{qval(incq,'Q4高','L05'):.2f}%）、城市管理（{qval(incq,'Q4高','L03'):.2f}%）与市场监管和消费维权（{qval(incq,'Q4高','L12'):.2f}%）占比最高。经济分组差异仅反映研究样本内的结构特征，受城市规模、平台来源与样本构成影响，不宜直接作因果解释。"))
+    st.append(P("（四）时期与来源差异", h2))
     per = pd.read_csv(AN / "L1_BY_PERIOD.csv")
     per = per[pd.notna(per["period"]) & (per["period"].astype(str).str.strip().isin(["nan", "NaN", ""]) == False)].copy()
     prows = []
@@ -350,6 +361,10 @@ def main():
         sz.to_excel(xw, sheet_name="04_城市规模结构", index=False)
         per.to_excel(xw, sheet_name="05_时期结构", index=False)
         yr.to_excel(xw, sheet_name="06_年度结构", index=False)
+        if (AN / "L1_BY_GDP_QUARTILE.csv").exists():
+            pd.read_csv(AN / "L1_BY_GDP_QUARTILE.csv").to_excel(xw, sheet_name="15_人均GDP四分位结构", index=False)
+        if (AN / "L1_BY_INCOME_QUARTILE.csv").exists():
+            pd.read_csv(AN / "L1_BY_INCOME_QUARTILE.csv").to_excel(xw, sheet_name="16_收入四分位结构", index=False)
         pd.read_csv(AN / "TOP_L2_BY_REGION.csv").to_excel(xw, sheet_name="07_区域TopL2", index=False)
         pd.read_csv(AN / "TOP_L2_BY_CITY_SIZE.csv").to_excel(xw, sheet_name="08_规模TopL2", index=False)
         # city summary + city top10
