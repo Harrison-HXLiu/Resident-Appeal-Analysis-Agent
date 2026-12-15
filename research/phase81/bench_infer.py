@@ -117,16 +117,37 @@ def main():
             gp = LabelGrammarLogitsProcessor(tax, tokenizer, eos_ids=eos_ids, max_sec=2)
             lps = LogitsProcessorList([gp])
         with torch.no_grad():
-            gen = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
-                                 use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps)
+            gen_out = model.generate(input_ids=inp, attention_mask=mask, max_new_tokens=args.max_new_tokens, do_sample=False,
+                                     use_cache=True, pad_token_id=pad, eos_token_id=eos_ids, logits_processor=lps,
+                                     return_dict_in_generate=True, output_scores=True)
+        gen = gen_out.sequences
+        gen_part = gen[:, mlen:]
+        bsz = gen_part.shape[0]
+        seq_lp = torch.zeros(bsz, device="cuda", dtype=torch.float32)
+        seq_n = torch.zeros(bsz, device="cuda", dtype=torch.float32)
+        alive = torch.ones(bsz, device="cuda", dtype=torch.bool)
+        eos_t = torch.tensor(eos_ids, device="cuda", dtype=torch.long)
+        for t in range(gen_part.shape[1]):
+            if t >= len(gen_out.scores):
+                break
+            step_lp = torch.log_softmax(gen_out.scores[t].float(), dim=-1)
+            tok_t = gen_part[:, t]
+            tok_lp = step_lp.gather(1, tok_t.unsqueeze(1)).squeeze(1)
+            seq_lp += tok_lp * alive.float()
+            seq_n += alive.float()
+            alive = alive & ~torch.isin(tok_t, eos_t)
         for j, x in enumerate(chunk):
-            oid = gen[j, mlen:]
+            oid = gen_part[j]
             n_new_tokens += int(len(oid))
             text = tokenizer.decode(oid, skip_special_tokens=True)
             p = parse_output(text, l2_by_id)
             p["sample_id"] = x["sample_id"]
             p["prompt_tokens"] = len(x["ids"])
             p["new_tokens"] = int(len(oid))
+            ngen = float(seq_n[j].item())
+            p["seq_logprob"] = float(seq_lp[j].item())
+            p["mean_logprob"] = float(seq_lp[j].item() / ngen) if ngen > 0 else None
+            p["n_gen_tokens_scored"] = int(ngen)
             outs.append(p)
         if start % (bs * 50) == 0 or start + bs >= len(pre):
             print(f"infer {min(start + bs, len(pre))}/{len(pre)} elapsed={time.time()-t1:.1f}s", flush=True)
