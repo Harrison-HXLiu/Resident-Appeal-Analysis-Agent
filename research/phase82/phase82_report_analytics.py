@@ -23,7 +23,7 @@ ATTR_AI = "/root/autodl-tmp/rads/datasets/phase82/report_inputs/ATTR_AI_full1200
 ATTR_CONS = "/root/autodl-tmp/rads/datasets/phase82/report_inputs/ATTR_AI_CONSISTENCY_V1.json"
 RESP_EFF_CHUNKS = "/root/autodl-tmp/rads/datasets/phase82/response_v1/eff_chunk_*.parquet"
 OUT = "/root/autodl-tmp/rads/outputs/phase82/report_analytics_v1"
-PREF_CITIES = ["深圳市", "杭州市", "成都市", "苏州市", "青岛市", "厦门市", "南宁市", "襄阳市", "大庆市", "乐山市", "十堰市", "双鸭山市", "石嘴山市"]
+PREF_CITIES = ["深圳市", "杭州市", "成都市", "苏州市", "青岛市", "厦门市", "南宁市", "襄阳市", "大庆市", "乐山市", "十堰市", "双鸭山市", "温州市", "东营市"]
 
 
 def share_table(df, col, name, top=None):
@@ -225,7 +225,7 @@ def main():
         res["response_mode_blind_v1"] = json.load(open(rm_sum, encoding="utf-8"))
     # ---------- city briefs facts (>=10 representative cities) ----------
     sample_cities = df["city"].value_counts()
-    chosen = [c for c in PREF_CITIES if c in sample_cities.index][:12]
+    chosen = [c for c in PREF_CITIES if c in sample_cities.index][:14]
     if len(chosen) < 12:
         for c in sample_cities.index:
             if c not in chosen:
@@ -275,7 +275,7 @@ def main():
         attrs = v.iloc[0].dropna().to_dict() if len(v) else {}
         r = city_resp.get(c, {})
         city_briefs[c] = {
-            "city": c, "province": str(sub_all["province"].iloc[0]), "sample_rows": int(len(sub_all)),
+            "city": c, "province": (str(v94s.loc[v94s["city"] == c, "province"].iloc[0]) if len(v94s[v94s["city"] == c]) and str(sub_all["province"].iloc[0]) in ("UNKNOWN", "nan") else str(sub_all["province"].iloc[0])), "sample_rows": int(len(sub_all)),
             "recent_window": "2023-2026" if len(sub_recent) >= 150 else "all-years", "recent_rows": int(len(sub_rec)),
             "stratum_counts": sub_all["stratum"].value_counts().to_dict(),
             "v94_attributes": {k: (float(vv) if isinstance(vv, (np.floating, float)) and not pd.isna(vv) else (int(vv) if isinstance(vv, (np.integer,)) else str(vv))) for k, vv in attrs.items()},

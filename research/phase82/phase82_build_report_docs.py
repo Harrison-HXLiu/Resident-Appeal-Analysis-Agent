@@ -273,7 +273,9 @@ def main():
         f = facts[city]
         st = []
         st.append(P(f"{city}居民诉求城市简报", title_s))
-        st.append(P(f"所属省份：{f['province']} ｜ 研究样本量：{f['sample_rows']:,}条 ｜ 近期窗口：{f['recent_window']}（{f['recent_rows']:,}条） ｜ 统计口径：Phase 8.2 研究样例", sub_s))
+        lowcov = " ｜ 低覆盖样例（样本量<800，统计仅作方向性参考）" if f['sample_rows'] < 800 else ""
+        prov_disp = "—" if str(f.get("province")) in ("UNKNOWN", "nan", "None", "") else str(f.get("province"))
+        st.append(P(f"所属省份：{prov_disp} ｜ 研究样本量：{f['sample_rows']:,}条 ｜ 近期窗口：{f['recent_window']}（{f['recent_rows']:,}条） ｜ 统计口径：Phase 8.2 研究样例{lowcov}", sub_s))
         st.append(P("（一）城市画像", h1))
         va = f.get("v94_attributes", {})
         def _yr(v):
