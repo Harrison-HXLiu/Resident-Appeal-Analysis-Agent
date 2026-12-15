@@ -374,7 +374,8 @@ def main():
     save_checkpoint(out_dir / "latest")
     final_v, final_bad = (None, None) if args.max_steps > 0 else evaluate()
     summary = {
-        "run_tag": args.run_tag, "steps_completed": opt_step, "epochs_completed": (cur_epoch + 1) if stop and cur_mb >= 0 else cur_epoch,
+        "run_tag": args.run_tag, "steps_completed": opt_step,
+        "epochs_completed": round(opt_step * per_opt_batch / max(1, len(trunc_train)), 3) if (args.max_steps > 0 and stop) else int(args.epochs),
         "skipped_total": skipped, "skipped_nonfinite": skipped_nonfinite, "skipped_empty": skipped_empty,
         "final_val_loss": final_v, "best_val_loss": best_val if best_val != float("inf") else None,
         "trainable_params": n_trainable, "peak_alloc_gib": torch.cuda.max_memory_allocated() / 2**30,
