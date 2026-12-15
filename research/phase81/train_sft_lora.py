@@ -254,9 +254,10 @@ def main():
             return None, None
         model.eval()
         tot_loss, tot_n, bad = 0.0, 0, 0
+        ev_bs = max(args.micro_batch, 8)
         with torch.no_grad():
-            for s in range(0, len(trunc_val), max(1, args.micro_batch)):
-                idxs = trunc_val[s:s + args.micro_batch]
+            for s in range(0, len(trunc_val), ev_bs):
+                idxs = trunc_val[s:s + ev_bs]
                 batch = collate([examples[i] for i in idxs], tokenizer.pad_token_id)
                 batch = {k: v.to("cuda") for k, v in batch.items()}
                 try:
