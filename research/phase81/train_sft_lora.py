@@ -110,7 +110,7 @@ def split_indices(df, seed, val_ratio=0.1):
         idx = list(grp.index)
         idx.sort(key=lambda i: hashlib.sha1(f"{seed}:{df.at[i, 'sample_id']}".encode()).hexdigest())
         n = len(idx)
-        n_val = max(1, round(n * val_ratio)) if n >= 4 else 0
+        n_val = max(1, round(n * val_ratio)) if (n >= 4 and val_ratio > 0) else 0
         val += idx[:n_val]
         train += idx[n_val:]
     return sorted(train), sorted(val)
