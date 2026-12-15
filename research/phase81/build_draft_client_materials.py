@@ -79,28 +79,36 @@ def load_csv(p, **kwargs): return pd.read_csv(p, **kwargs)
 
 def main():
     tax = load_json(ACTIVE81 / "02_taxonomy/TAXONOMY_V01.json")
-    s1 = load_json(ACTIVE81 / "07_empirical/study12_v2/STUDY1_COVERAGE_PRELIM_V1.json")
-    s2 = load_json(ACTIVE81 / "07_empirical/study12_v2/STUDY2_DISTRIBUTION_V1.json")
+    S12 = ACTIVE81 / "07_empirical/study12_full100k"
+    s1 = load_json(S12 / "STUDY1_COVERAGE_S80K.json")
+    s2 = load_json(S12 / "STUDY2_DISTRIBUTION_S80K.json")
+    s1p = load_json(S12 / "STUDY1_COVERAGE_P20K.json")
+    s2p = load_json(S12 / "STUDY2_DISTRIBUTION_P20K.json")
+    s12sum = load_json(S12 / "STUDY12_FULL100K_SUMMARY.json")
+    s1rev = load_json(ACTIVE81 / "07_empirical/study1_review_v1/STUDY1_TRIAGE_REVIEW_V1.json")
+    f100 = load_json(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json")
     s3 = load_json(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json")
-    s4 = load_json(ACTIVE81 / "07_empirical/study4_v2/STUDY4_OPEN_TOPICS_V1.json")
+    s4 = load_json(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json")
     s5 = load_json(ACTIVE81 / "07_empirical/study5_v2/STUDY5_HIERARCHY_V1.json")
     attr = load_json(ACTIVE81 / "00_control/remote_evidence/ATTR_AI_full1200.json")
     rt = load_json(ACTIVE81 / "05_attributes/RESPONSE_TIME_AUDIT_V1.json")
-    l2_dist = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L2_DISTRIBUTION.csv")
-    l1_dist = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L1_DISTRIBUTION.csv")
-    city_l1 = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_L1_SHARE.csv", index_col=0)
-    city_top = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_TOP20_L2_SHARE.csv", index_col=0)
-    city_sum = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_CITY_SUMMARY.csv")
-    spatial = load_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_SPATIAL_CONCENTRATION.csv")
+    l2_dist = load_csv(S12 / "STUDY2_L2_DISTRIBUTION_S80K.csv")
+    l1_dist = load_csv(S12 / "STUDY2_L1_DISTRIBUTION_S80K.csv")
+    l2_dist_p = load_csv(S12 / "STUDY2_L2_DISTRIBUTION_P20K.csv")
+    l1_dist_p = load_csv(S12 / "STUDY2_L1_DISTRIBUTION_P20K.csv")
+    city_l1 = load_csv(S12 / "STUDY2_CITY_L1_SHARE_S80K.csv", index_col=0)
+    city_top = load_csv(S12 / "STUDY2_CITY_TOP20_L2_SHARE_S80K.csv", index_col=0)
+    city_sum = load_csv(S12 / "STUDY2_CITY_SUMMARY_S80K.csv")
+    spatial = load_csv(S12 / "STUDY2_SPATIAL_CONCENTRATION_S80K.csv")
     s3_pairs = load_csv(ACTIVE81 / "07_empirical/study3_v2/STUDY3_WITHIN_L1_OVERLAP_PAIRS.csv")
     s5_pairs = load_csv(ACTIVE81 / "07_empirical/study5_v2/STUDY5_L1_BOUNDARY_PAIRS.csv")
-    s5_cross = load_csv(ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_L1.csv") if (ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_L1.csv").exists() else None
     s5_cross_p = ACTIVE81 / "07_empirical/study5_v2/STUDY5_NEW_CROSS_L1_MULTI_ISSUE.csv"
     s5_cross = load_csv(s5_cross_p) if s5_cross_p.exists() else None
     s4_pq = ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS.parquet"
     s4_new = pd.read_parquet(s4_pq) if s4_pq.exists() else None
     plat = load_csv(ACTIVE81 / "05_attributes/RESPONSE_TIME_BY_PLATFORM.csv").head(30)
     cov_l1 = pd.DataFrame(s1["per_l1"])
+    cov_l1_p = pd.DataFrame(s1p["per_l1"])
 
     # ---------- Workbook 1: taxonomy ----------
     wb = Workbook()
@@ -120,25 +128,55 @@ def main():
     # ---------- Workbook 2: empirical evaluation data ----------
     wb = Workbook()
     add_note_sheet(wb, "二级标签评估数据与图表 — 草稿", [
-        "样本：45 城 × 50 条平衡分层样本（n=2,250）；覆盖 22 省、42 平台键。平衡分层样本，不代表全国自然比例。分类结果来自覆盖扩展 v2 适配器（训练覆盖 132/158 个二级，含 46 个类别的 AI 候选确认伪标签，非人工金标）。",
-        "预测结果来自阶段性 SFT 辅助分类，解析与层级合法率 100%；置信度与校准为研究候选，非行政标准。",
-        "实验三基于 300 条分层子集专用 AI 标注；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题。",
+        "全量样本：100,000 条真实留言 = 城市分层样本 80,000 条（45 城，每城约 1,777 条，S80K）+ 专项补样 20,000 条（304 城，P20K）；两层分别统计，均不代表全国自然比例。本工作簿“覆盖性统计/一级分布/二级分布/城市*”默认展示 S80K 分层样本，并另列 P20K 专项补样工作表；混合 10 万总体仅作描述性汇总。",
+        "分类结果来自覆盖扩展 v2 适配器（训练覆盖 132/158 个二级，含 46 个类别的 AI 候选确认伪标签，非人工金标）；全量 10 万条受约束推理解析率与层级合法率 100%，端到端吞吐 6.63 条/秒，GPU 加权平均利用率 89.18%，峰值显存 27.59 GiB。",
+        "置信度与校准为研究候选，非行政标准。实验一另附 1,000 条 AI 辅助独立复核（基座模型可见原预测标签；非人工金标，非总体比例样本）：正常匹配 83.3%、二级未覆盖 14.5%（其中 42 条提示同属一级内有更合适二级、103 条无同属二级可选）、边界歧义 1.1%、多主题 0.8%、信息不足 0.3%，一级判断正确率 95.7%。",
+        "实验三基于 300 条分层子集专用 AI 标注；实验四基于 225 条独立开放归纳（v2 类别级提示词）；实验五复用 Phase 7.3 698 条模型辅助复核 + 新样本跨一级次要议题（v2 适配器）。",
         "全部为阶段性 AI 辅助初步证据，非人工金标；最终结论与标签调整由甲方确认。",
     ])
     add_df_sheet(wb, "覆盖性统计", cov_l1, widths=[8, 20, 8, 10, 12, 12, 14, 12, 14, 12, 14, 14])
+    add_df_sheet(wb, "覆盖性统计P20K", cov_l1_p, widths=[8, 20, 8, 10, 12, 12, 14, 12, 14, 12, 14, 14])
+    big_classes = s2["potential_overbroad_l2_flags"]["classes"]
     summary_rows = [
-        {"指标": "样本量", "数值": s2["sample"]["n"]}, {"指标": "城市数", "数值": s2["sample"]["cities"]}, {"指标": "每城样本", "数值": 50},
-        {"指标": "解析成功率", "数值": s1["parse_ok_rate"]}, {"指标": "层级合法率", "数值": s1["legal_l2_rate"]},
-        {"指标": "低置信条数(mean logprob<-0.05)", "数值": s1["low_confidence_triage"]["low_conf_rows"]},
-        {"指标": "低置信比例", "数值": s1["low_confidence_triage"]["low_conf_rate"]},
-        {"指标": "带次要议题条数", "数值": s1["secondary_triage"]["rows_with_secondary"]},
-        {"指标": "带次要议题比例", "数值": s1["secondary_triage"]["rate"]},
-        {"指标": "活跃二级类别数", "数值": s2["l2_active_classes"]}, {"指标": "体系二级总数", "数值": s2["l2_taxonomy_classes"]},
-        {"指标": "零支持二级数", "数值": s2["l2_zero_support_classes"]}, {"指标": "低频(1-3条)二级数", "数值": s2["l2_low_support_le3_classes"]},
+        {"指标": "全量推理样本量", "数值": f100["rows"]}, {"指标": "全量分片完整(10/10)", "数值": f100["complete_100k"]},
+        {"指标": "全量解析成功率", "数值": f100["parse_rate"]}, {"指标": "全量层级合法率", "数值": f100["legal_l2_rate"]},
+        {"指标": "全量端到端吞吐(条/秒)", "数值": f100["samples_per_s_end_to_end"]}, {"指标": "全量生成吞吐(条/秒)", "数值": f100["samples_per_s_generation"]},
+        {"指标": "GPU加权平均利用率(%)", "数值": f100["gpu_mean_util_pct_weighted"]}, {"指标": "峰值显存(GiB)", "数值": f100["peak_alloc_gib_max"]},
+        {"指标": "S80K 分层样本量", "数值": s2["sample"]["n"]}, {"指标": "S80K 城市数", "数值": s2["sample"]["cities"]},
+        {"指标": "S80K 解析成功率", "数值": s1["parse_ok_rate"]}, {"指标": "S80K 层级合法率", "数值": s1["legal_l2_rate"]},
+        {"指标": "S80K 低置信条数(mean logprob<-0.05)", "数值": s1["low_confidence_triage"]["low_conf_rows"]},
+        {"指标": "S80K 低置信比例", "数值": s1["low_confidence_triage"]["low_conf_rate"]},
+        {"指标": "S80K 带次要议题条数", "数值": s1["secondary_triage"]["rows_with_secondary"]},
+        {"指标": "S80K 带次要议题比例", "数值": s1["secondary_triage"]["rate"]},
+        {"指标": "S80K 活跃二级类别数", "数值": s2["l2_active_classes"]}, {"指标": "体系二级总数", "数值": s2["l2_taxonomy_classes"]},
+        {"指标": "S80K 零支持二级数", "数值": s2["l2_zero_support_classes"]}, {"指标": "S80K 低频(1-3条)二级数", "数值": s2["l2_low_support_le3_classes"]},
+        {"指标": "S80K 可能过宽筛查数", "数值": len(big_classes)},
+        {"指标": "P20K 专项补样量", "数值": s2p["sample"]["n"]}, {"指标": "P20K 城市数", "数值": s2p["sample"]["cities"]},
+        {"指标": "P20K 低置信比例", "数值": s1p["low_confidence_triage"]["low_conf_rate"]},
+        {"指标": "P20K 带次要议题比例", "数值": s1p["secondary_triage"]["rate"]},
+        {"指标": "P20K 活跃二级类别数", "数值": s2p["l2_active_classes"]}, {"指标": "P20K 零支持二级数", "数值": s2p["l2_zero_support_classes"]},
+        {"指标": "AI复核样本量", "数值": s1rev["sample"]["n"]}, {"指标": "AI复核 正常匹配", "数值": s1rev["triage_rates_among_parsed"]["NORMAL_MATCH"]},
+        {"指标": "AI复核 二级未覆盖", "数值": s1rev["triage_rates_among_parsed"]["L2_UNCOVERED"]},
+        {"指标": "AI复核 二级未覆盖-同属一级有更合适二级", "数值": s1rev["uncovered_breakdown"]["with_alt_existing_l2"]},
+        {"指标": "AI复核 二级未覆盖-无同属二级可选", "数值": s1rev["uncovered_breakdown"]["without_alt"]},
+        {"指标": "AI复核 边界歧义", "数值": s1rev["triage_rates_among_parsed"]["BOUNDARY_AMBIGUOUS"]},
+        {"指标": "AI复核 多主题", "数值": s1rev["triage_rates_among_parsed"]["MULTI_TOPIC"]},
+        {"指标": "AI复核 信息不足", "数值": s1rev["triage_rates_among_parsed"]["INSUFFICIENT_INFO"]},
+        {"指标": "AI复核 一级判断正确率", "数值": s1rev["l1_correct_rate_among_reviewed"]},
     ]
-    add_df_sheet(wb, "评估总览", pd.DataFrame(summary_rows), widths=[36, 18])
-    add_df_sheet(wb, "一级分布", l1_dist, widths=[8, 22, 8, 12, 10, 10, 10, 18, 12, 12, 12, 14])
-    add_df_sheet(wb, "二级分布", l2_dist, widths=[8, 20, 8, 24, 8, 12, 12, 10, 12, 12])
+    add_df_sheet(wb, "评估总览", pd.DataFrame(summary_rows), widths=[44, 20])
+    tri_rows = []
+    for cat, cnt in s1rev["triage_counts"].items():
+        tri_rows.append({"分组": "总体(1,000)", "类别": cat, "条数": cnt, "比例": cnt / s1rev["sample"]["n"]})
+    for band, d in s1rev["by_conf_band"].items():
+        bn = sum(d.values())
+        for cat, cnt in d.items():
+            tri_rows.append({"分组": f"置信度带 {band} (n={bn})", "类别": cat, "条数": cnt, "比例": cnt / bn})
+    add_df_sheet(wb, "实验一AI复核", pd.DataFrame(tri_rows), widths=[36, 24, 10, 12])
+    add_df_sheet(wb, "一级分布", l1_dist, widths=[8, 22, 8, 12, 10, 10, 10, 18, 12, 12, 12, 14, 12])
+    add_df_sheet(wb, "二级分布", l2_dist, widths=[8, 20, 8, 24, 8, 12, 12, 10, 14, 12, 14])
+    add_df_sheet(wb, "一级分布P20K", l1_dist_p, widths=[8, 22, 8, 12, 10, 10, 10, 18, 12, 12, 12, 14, 12])
+    add_df_sheet(wb, "二级分布P20K", l2_dist_p, widths=[8, 20, 8, 24, 8, 12, 12, 10, 14, 12, 14])
     ws = wb.create_sheet("城市一级占比")
     ws.append(["城市"] + list(city_l1.columns))
     for idx, row in city_l1.iterrows():
@@ -181,7 +219,7 @@ def main():
     overbroad = pd.DataFrame([{
         "一级ID": x["l1_id"], "一级": x["l1_name"], "二级ID": x["l2_id"], "二级事项": x["l2_name"], "样本数": x["count"],
         "占全部有效": round(x["share_of_all_valid"], 4), "占所属一级": round(x["share_within_l1"], 4),
-        "建议类型": "颗粒度复核（可能过宽）", "证据说明": f"平衡样本内 count={x['count']} 且占所属一级 {x['share_within_l1']*100:.1f}%；需检查内部是否含多个独立议题（AI 初步筛查）",
+        "建议类型": "颗粒度复核（可能过宽）", "证据说明": f"全量10万之 S80K 分层样本内 count={x['count']} 且占所属一级 {x['share_within_l1']*100:.1f}%；需检查内部是否含多个独立议题（AI 初步筛查）",
         "处理建议": "待复核：优先做内部议题结构与边界人工复核，暂不拆分"
     } for x in s2["potential_overbroad_l2_flags"]["classes"]])
     add_df_sheet(wb, "可能过宽待复核", overbroad, widths=[8, 18, 8, 22, 8, 10, 12, 18, 42, 32])

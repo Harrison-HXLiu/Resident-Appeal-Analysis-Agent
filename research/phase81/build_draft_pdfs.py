@@ -71,53 +71,71 @@ def build(path, story):
 
 def main():
     tax = json.load(open(ACTIVE81 / "02_taxonomy/TAXONOMY_V01.json", encoding="utf-8"))
-    s1 = json.load(open(ACTIVE81 / "07_empirical/study12_v2/STUDY1_COVERAGE_PRELIM_V1.json", encoding="utf-8"))
-    s2 = json.load(open(ACTIVE81 / "07_empirical/study12_v2/STUDY2_DISTRIBUTION_V1.json", encoding="utf-8"))
+    S12 = ACTIVE81 / "07_empirical/study12_full100k"
+    s1 = json.load(open(S12 / "STUDY1_COVERAGE_S80K.json", encoding="utf-8"))
+    s2 = json.load(open(S12 / "STUDY2_DISTRIBUTION_S80K.json", encoding="utf-8"))
+    s1p = json.load(open(S12 / "STUDY1_COVERAGE_P20K.json", encoding="utf-8"))
+    s2p = json.load(open(S12 / "STUDY2_DISTRIBUTION_P20K.json", encoding="utf-8"))
+    s1rev = json.load(open(ACTIVE81 / "07_empirical/study1_review_v1/STUDY1_TRIAGE_REVIEW_V1.json", encoding="utf-8"))
+    f100 = json.load(open(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json", encoding="utf-8"))
     s3 = json.load(open(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json", encoding="utf-8"))
     s4 = json.load(open(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json", encoding="utf-8"))
     s5 = json.load(open(ACTIVE81 / "07_empirical/study5_v2/STUDY5_HIERARCHY_V1.json", encoding="utf-8"))
     ev = json.load(open(ACTIVE81 / "00_control/remote_evidence/EVAL_v2expand_val479_constrained.json", encoding="utf-8"))
     attr = json.load(open(ACTIVE81 / "00_control/remote_evidence/ATTR_AI_full1200.json", encoding="utf-8"))
     rt = json.load(open(ACTIVE81 / "05_attributes/RESPONSE_TIME_AUDIT_V1.json", encoding="utf-8"))
-    l1df = pd.read_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L1_DISTRIBUTION.csv")
-    l2df = pd.read_csv(ACTIVE81 / "07_empirical/study12_v2/STUDY2_L2_DISTRIBUTION.csv")
+    l1df = pd.read_csv(S12 / "STUDY2_L1_DISTRIBUTION_S80K.csv")
+    l2df = pd.read_csv(S12 / "STUDY2_L2_DISTRIBUTION_S80K.csv")
     plat = pd.read_csv(ACTIVE81 / "05_attributes/RESPONSE_TIME_BY_PLATFORM.csv").head(10)
+    big = s2["potential_overbroad_l2_flags"]["classes"]
+    big_txt = "、".join(f"{x['l2_id']} {x['l2_name']}（占所属一级 {x['share_within_l1']*100:.1f}%）" for x in big[:4])
+    rev = s1rev; revn = rev["sample"]["n"]; rc = rev["triage_counts"]
+    band_tot = {k: sum(v.values()) for k, v in rev["by_conf_band"].items()}
+    band_unc = {k: v.get("L2_UNCOVERED", 0) for k, v in rev["by_conf_band"].items()}
+    ptop = s2p["top10_l2"][:3]
+    city_rel = pd.read_csv(S12 / "STUDY2_CITY_SUMMARY_S80K.csv")
+    city_rel = city_rel[city_rel["reliable_city_estimate"] == True].sort_values("top_l2_share", ascending=False)
+    city_txt = "、".join(f"{r['city']} {r['top_l2_share']*100:.1f}%（{r['top_l2_id']}）" for r in city_rel.head(3).to_dict("records"))
+    x5 = s5.get("new_sample_cross_l1_multi_issue", {})
+    x5_txt = "、".join(f"{p['l1_a_name']}—{p['l1_b_name']} {p['multi_issue_row_count']}" for p in x5.get("top_pairs", [])[:5])
+    focus_txt = "；".join(f"{r['l1_a_name']}—{r['l1_b_name']} {r['n']}/{r['ambiguous_count']}" for r in s5["top_boundary_pairs"][:4])
 
     # ================= PDF 1 =================
     st = [P("二级标签体系实证评估报告", title_s), P("草稿 · 非最终验收版 ｜ 2026-12-15 ｜ 18 个一级领域 / 158 个二级事项", sub_s)]
     st += [P("一、研究目标与标签基线", h1),
            P("以甲方最新《居民政策诉求主题标签体系 V0.1》为固定实证基线（18 个一级领域、158 个二级事项、0 个三级标签；L01 稳定 ID 保留并统一更名为“住房及服务”；T001–T160 为稳定内部 ID，原表未使用 T022、T028），不开展新旧版本对照。围绕覆盖性、分布与颗粒度、重叠性、开放式主题发现、层级合理性五项实验，以真实居民留言检验体系能否完整、清晰、稳定地描述实际诉求。"),
-           P("本报告为阶段性草稿：数据来自平衡分层样本与 AI 辅助标注，并非人工金标；结论仅作研究线索，不构成正式标签调整，最终二级分类由甲方依据完整实证结果确定。")]
+           P("本报告为阶段性草稿：数据来自全量 100,000 条真实留言的分层设计样本（80,000 条 45 城分层 + 20,000 条 304 城专项补样）与 AI 辅助标注，并非人工金标；结论仅作研究线索，不构成正式标签调整，最终二级分类由甲方依据完整实证结果确定。")]
     st += [P("二、数据与评价方法", h1),
-           P(f"研究样本：从 45 个城市各抽取 50 条，共 {s2['sample']['n']} 条（覆盖 {s2['sample']['provinces']} 个省级地区、{s2['sample']['platforms']} 个平台键）。该样本为平衡分层样本，每城等权，不代表全国自然比例；41/45 个城市仅依赖单一平台，城市差异混入平台来源效应。"),
-           P(f"分类与复核：使用 Qwen3.5-9B 监督微调模型（覆盖扩展 v2 适配器；训练覆盖 132/158 个二级，其中 46 个类别使用 AI 候选确认伪标签、非人工金标）进行受约束结构化分类（解析率 {s1['parse_ok_rate']*100:.1f}%，层级合法率 {s1['legal_l2_rate']*100:.1f}%）。在 479 条教师验证划分上：一级准确率 {ev['l1_accuracy']:.4f}（Macro-F1 {ev['l1_macro_f1']:.4f}），二级准确率 {ev['l2_accuracy']:.4f}（Macro-F1 {ev['l2_macro_f1']:.4f}），次要议题 F1 {ev['secondary_f1']:.4f}。拒识最低 20% 低置信样本后，接受集约 80% 样本的二级准确率 {ev['confidence_calibration']['reject_lowest_quantile_curves'][2]['l2_accuracy_accepted']:.4f}。"),
+           P(f"研究样本：全量 100,000 条真实留言，按设计分为两层分别统计：①城市分层样本 {s2['sample']['n']:,} 条，覆盖 {s2['sample']['cities']} 个城市（每城约 1,777 条，{s2['sample']['provinces']} 个省级地区、{s2['sample']['platforms']} 个平台键）；②专项补样 {s2p['sample']['n']:,} 条，覆盖 {s2p['sample']['cities']} 个城市（{s2p['sample']['provinces']} 个省级地区、{s2p['sample']['platforms']} 个平台键）。两层均非全国自然概率样本，分层配额与补样设计决定其合计比例不代表全国自然分布；41/45 个分层城市仅依赖单一平台，城市差异混入平台来源效应。"),
+           P(f"分类与复核：使用 Qwen3.5-9B 监督微调模型（覆盖扩展 v2 适配器；训练覆盖 132/158 个二级，其中 46 个类别使用 AI 候选确认伪标签、非人工金标）对全量 10 万条进行受约束结构化推理（10×10,000 分片；解析率 {f100['parse_rate']*100:.1f}%，层级合法率 {f100['legal_l2_rate']*100:.1f}%；端到端 {f100['samples_per_s_end_to_end']:.2f} 条/秒，峰值显存 {f100['peak_alloc_gib_max']:.2f} GiB，GPU 加权平均利用率 {f100['gpu_mean_util_pct_weighted']:.1f}%）。在 479 条教师验证划分上：一级准确率 {ev['l1_accuracy']:.4f}（Macro-F1 {ev['l1_macro_f1']:.4f}），二级准确率 {ev['l2_accuracy']:.4f}（Macro-F1 {ev['l2_macro_f1']:.4f}），次要议题 F1 {ev['secondary_f1']:.4f}。拒识最低 20% 低置信样本后，接受集约 80% 样本的二级准确率 {ev['confidence_calibration']['reject_lowest_quantile_curves'][2]['l2_accuracy_accepted']:.4f}。"),
            P("方法边界：受约束输出只在 158 个合法二级内选择，无法直接观察“未覆盖、分类边界歧义、信息不足或模型不确定”；低置信与次要议题输出仅作为人工/独立语义复核线索，其他类为零不能证明分类完整。")]
-    st += [P("三、实验一：二级标签覆盖性验证（初步）", h1),
-           P(f"全部 {s1['sample']['n']} 条均给出合法二级；平均对数概率低于 -0.05 的低置信 {s1['low_confidence_triage']['low_conf_rows']} 条（{s1['low_confidence_triage']['low_conf_rate']*100:.1f}%）；带独立次要议题 {s1['secondary_triage']['rows_with_secondary']} 条（{s1['secondary_triage']['rate']*100:.1f}%）。样本中活跃二级 {s2['l2_active_classes']}/{s2['l2_taxonomy_classes']}，零支持 {s2['l2_zero_support_classes']} 个（v2 训练覆盖 132/158；其余 26 个二级仍无监督训练样本覆盖，属于模型覆盖缺口，而非真实语料中不存在）。"),
+    st += [P("三、实验一：二级标签覆盖性验证（全量 10 万样本 + AI 辅助语义复核）", h1),
+           P(f"城市分层样本（80,000 条）：全部 80,000 条均给出合法二级；平均对数概率低于 -0.05 的低置信 {s1['low_confidence_triage']['low_conf_rows']:,} 条（{s1['low_confidence_triage']['low_conf_rate']*100:.2f}%）；带独立次要议题 {s1['secondary_triage']['rows_with_secondary']:,} 条（{s1['secondary_triage']['rate']*100:.2f}%），其中跨一级次要 {s1['secondary_triage']['rows_with_cross_l1_secondary']:,} 条。样本中活跃二级 {s2['l2_active_classes']}/{s2['l2_taxonomy_classes']}，零支持 {s2['l2_zero_support_classes']} 个（v2 训练覆盖 132/158；其余 26 个二级仍无监督训练样本覆盖，属于模型覆盖缺口，而非真实语料中不存在）。专项补样（20,000 条，304 城）：低置信 {s1p['low_confidence_triage']['low_conf_rate']*100:.2f}%、带次要议题 {s1p['secondary_triage']['rate']*100:.2f}%、活跃二级 {s2p['l2_active_classes']}/{s2p['l2_taxonomy_classes']}。"),
            tbl(["一级领域", "样本数", "合法二级率", "低置信率", "带次要议题率", "活跃二级"], [[r["l1_name"], r["n"], (f"{r['legal_l2_rate']*100:.1f}%" if r["legal_l2_rate"] is not None else "—"), (f"{r['low_conf_rate']*100:.1f}%" if r["low_conf_rate"] is not None else "—"), (f"{r['has_secondary_rate']*100:.1f}%" if r["has_secondary_rate"] is not None else "—"), r["active_l2_classes"]] for r in s1["per_l1"]], [4.2 * cm, 1.8 * cm, 2.4 * cm, 2.2 * cm, 2.8 * cm, 2.0 * cm]),
-           P("表 1  各一级领域覆盖性初筛（平衡 45 城样本；分母为该一级样本数）。", cap)]
-    st += [P("四、实验二：分布与颗粒度验证（初步）", h1),
-           P("表 2 列出样本内占比最高的二级标签。T020 市容市貌占全部有效样本 4.8%（占城市管理 60.2%），T004 房屋质量占住房及服务 37.5%，T018 道路桥梁修建占城市规划建设与更新 54.5%，T075 医疗救助占社会保障 56.2%，提示需进一步检查这些类别内部是否包含多个具有独立研究价值的事项。"),
-           tbl(["一级", "二级事项", "数量", "占全部有效", "占所属一级"], [[r["l1_name"], f"{r['l2_id']} {r['l2_name']}", r["count"], f"{r['share_of_all_valid']*100:.1f}%", f"{r['share_within_l1']*100:.1f}%"] for r in l2df.head(10).to_dict("records")], [4.0 * cm, 5.5 * cm, 1.5 * cm, 2.4 * cm, 2.4 * cm]),
-           P("表 2  样本内 Top 10 二级标签分布（平衡样本，非全国比例）。", cap),
-           P(f"筛查线索：{len(s2['potential_overbroad_l2_flags']['classes'])} 个二级满足“样本 count≥15 且占所属一级≥30%”的可能过宽条件；低频（1–3 条）{s2['l2_low_support_le3_classes']} 个；零支持 {s2['l2_zero_support_classes']} 个（其中 26 个仍无训练支持）。高低频仅作筛查，不以类别均衡为调整目标。城市层面，贵阳首要二级占比 30.0%（T008 公积金）、杭州 22.0%（T112 虚假宣传）、运城 18.0%（T018 道路桥梁修建），但须结合平台来源差异解读。")]
+           P("表 1  各一级领域覆盖性初筛（S80K 城市分层样本，n=80,000；分母为该一级样本数）。", cap),
+           P(f"独立语义复核线索（AI 辅助，非人工金标）：由基座 Qwen3.5-9B（不加载适配器）对按置信度分层抽取的 {revn:,} 条预测进行零样本复核（低置信 400、中置信 200、高置信 300、带次要议题补抽 100；{rev['sample']['cities']} 城；非总体比例样本）。复核结果：正常匹配 {rc['NORMAL_MATCH']:,} 条（{rc['NORMAL_MATCH']/revn*100:.1f}%），一级明确但二级未覆盖 {rc['L2_UNCOVERED']:,} 条（{rc['L2_UNCOVERED']/revn*100:.1f}%；其中 {rev['uncovered_breakdown']['with_alt_existing_l2']} 条给出同属该一级的更合适二级标签、提示漏判或未训练类，{rev['uncovered_breakdown']['without_alt']} 条无同属二级可选），分类边界歧义 {rc['BOUNDARY_AMBIGUOUS']} 条（{rc['BOUNDARY_AMBIGUOUS']/revn*100:.1f}%），真实多主题 {rc['MULTI_TOPIC']} 条（{rc['MULTI_TOPIC']/revn*100:.1f}%），信息不足 {rc['INSUFFICIENT_INFO']} 条（{rc['INSUFFICIENT_INFO']/revn*100:.1f}%）；一级判断正确率 {rev['l1_correct_rate_among_reviewed']*100:.1f}%。分置信度看，“二级未覆盖”判定在高置信组为 {band_unc['high_ge_-0.02']}/{band_tot['high_ge_-0.02']}（{band_unc['high_ge_-0.02']/band_tot['high_ge_-0.02']*100:.1f}%），中置信组 {band_unc['mid_-0.05_to_-0.02']}/{band_tot['mid_-0.05_to_-0.02']}（{band_unc['mid_-0.05_to_-0.02']/band_tot['mid_-0.05_to_-0.02']*100:.1f}%），低置信组 {band_unc['low_lt_-0.05']}/{band_tot['low_lt_-0.05']}（{band_unc['low_lt_-0.05']/band_tot['low_lt_-0.05']*100:.1f}%）。该复核由模型完成且复核者可见原预测标签，仅作人工复核线索，不构成标签调整依据。")]
+    st += [P("四、实验二：分布与颗粒度验证（全量 10 万样本之 S80K 分层样本）", h1),
+           P(f"表 2 列出 S80K 分层样本内占比最高的二级标签。全量筛查显示 {len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽线索（如 {big_txt} 等），提示需进一步检查这些类别内部是否包含多个具有独立研究价值的事项。专项补样 P20K（304 城）头部结构为：" + "、".join(f"{x['l2_id']} {x['l2_name']} {x['share_of_all_valid']*100:.2f}%" for x in ptop) + "，与分层样本存在差异，说明城市与平台构成对分布影响明显。"),
+           tbl(["一级", "二级事项", "数量", "占全部有效", "占所属一级"], [[r["l1_name"], f"{r['l2_id']} {r['l2_name']}", r["count"], f"{r['share_of_all_valid']*100:.2f}%", f"{r['share_within_l1']*100:.1f}%"] for r in l2df.head(10).to_dict("records")], [4.0 * cm, 5.5 * cm, 1.5 * cm, 2.4 * cm, 2.4 * cm]),
+           P("表 2  S80K 分层样本内 Top 10 二级标签分布（非全国比例）。", cap),
+           P(f"筛查线索：{len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽条件；低频（1–3 条）{s2['l2_low_support_le3_classes']} 个；零支持 {s2['l2_zero_support_classes']} 个（其中 26 个仍无训练支持）。高低频仅作筛查，不以类别均衡为调整目标。城市层面（S80K，每城 n≥1,700）：{city_txt}，但须结合平台来源差异解读。")]
     st += [P("五、实验三：标签重叠性验证（300 条专用 AI 标注）", h1),
            P(f"在 45 城分层抽取 {s3['n']} 条，对同一具体事项的合理替代二级候选、多主题与歧义原因进行独立标注（不使用 Top2 概率或 Embedding 相似度代替重叠性）。同一事项存在合理替代候选 {s3['rows_with_alt_candidates']} 条（{s3['alt_candidate_rate']*100:.1f}%），多主题=是 {s3['multi_issue_yes']} 条（{s3['multi_issue_yes_rate']*100:.1f}%），一级内重叠对 {s3['within_l1_pairs']} 个。"),
            tbl(["一级", "二级 A", "二级 B", "共现次数", "子集分母", "比例"], [[r["l1_name"], f"{r['l2_a']} {r['l2_a_name']}", f"{r['l2_b']} {r['l2_b_name']}", r["co_occurrence_count"], r["denominator_primary_count_in_subset"], f"{(r['rate_among_primary_rows'] or 0)*100:.1f}%"] for r in s3["top_within_l1_pairs"][:8]], [2.8 * cm, 4.1 * cm, 4.1 * cm, 1.6 * cm, 1.8 * cm, 1.8 * cm]),
            P("表 3  同一事项一级内重叠对（AI 辅助零样本标注，子集较小，需人工复核）。", cap),
-           P("零样本标注下替代候选率偏低（2.3%），提示模型判定偏保守；该结果用于筛出复核线索，不宜直接推断整体不存在标签重叠。")]
+           P(f"零样本标注下替代候选率偏低（{s3['alt_candidate_rate']*100:.1f}%，{s3['rows_with_alt_candidates']}/{s3['n']} 条），提示模型对边界重叠判定偏保守或多数留言主诉求单一；该结果用于筛出复核线索，不宜直接推断整体不存在标签重叠，仍需人工标注验证。")]
     st += [P("六、实验四：开放式主题发现（225 条，v2 类别级提示词）", h1),
            P(f"固定分类与开放式发现为两条独立路径：归纳阶段不向模型提供任何现有二级标签名称及定义，要求忽略个案细节提炼可复用议题类别；映射阶段再将类别短语映射回 V0.1 标签或标记 NEW。共归纳 {s4['stage_a']['total_phrases']} 个类别短语、{s4['stage_a']['distinct_themes']} 个互异类别（仍存在同义与长尾单例，需人工合并）。"),
            P(f"映射结果：{s4['stage_b']['mapped_to_v01']}/{s4['sample']['n']}（{s4['stage_b']['mapped_rate_among_parsed']*100:.1f}%）映射到现有二级标签，{s4['stage_b']['new']} 条（{s4['stage_b']['new']*100/s4['sample']['n']:.1f}%）判为 NEW 候选。重复出现的开放类别包括：噪音扰民（3）、公积金转移、虚假宣传、拖欠工资、欠薪讨薪、夜间施工噪音、养老金补缴、公交线路优化、校园周边安全（各 2）。NEW 候选示例：政策更新滞后、国企法务律师申请、农村自建房服务、快递理赔纠纷、财政信息公开、陪护假政策、亲子鉴定咨询、非遗名录查询、特种行业许可等，需人工判断是新类还是现有类的扩展定义。"),
            P("说明：初版个案短句式提示词（245 条短语全部互异、映射 84.9%、34 条 NEW）已归档对照；提示词粒度显著影响开放归纳结果，正式研究需采用类别级归纳并经同义合并与人工语义复核。历史 252 聚类 / 93,637 条向量保留归档，本轮未在计算节点重跑。")]
-    st += [P("七、实验五：一级与二级层级合理性验证（初步）", h1),
+    st += [P("七、实验五：一级与二级层级合理性验证", h1),
            P(f"复用上一轮 698 条结构化复核（模型辅助，非人工金标）：其中 {s5['rows_with_l1_pair_fields']} 条含明确一级候选对，{s5['ambiguous_true_total']} 条判为歧义（占含候选对条目的 {s5['ambiguous_rate_among_rows_with_pair']*100:.1f}%），{s5['multi_true']} 条多主题，共 {s5['distinct_l1_pairs']} 个一级对；其余 {s5['rows_without_explicit_pair']} 条缺明确一级对字段，需新版定向补充。"),
-           tbl(["一级对", "复核条数", "歧义条数", "歧义率"], [[r["l1_pair"], r["n"], r["ambiguous_count"], f"{r['ambiguous_rate']*100:.1f}%"] for r in s5["top_boundary_pairs"][:10]], [5.0 * cm, 2.6 * cm, 2.6 * cm, 2.2 * cm]),
+           tbl(["一级对", "复核条数", "歧义条数", "歧义率"], [[r["l1_pair"].replace("↔", "—"), r["n"], r["ambiguous_count"], f"{r['ambiguous_rate']*100:.1f}%"] for r in s5["top_boundary_pairs"][:10]], [5.0 * cm, 2.6 * cm, 2.6 * cm, 2.2 * cm]),
            P("表 4  一级边界复核线索（按复核条数排序）。", cap),
-           P("重点边界（一级对 n / 歧义数）：住房及服务↔城市管理 11/9；交通出行↔城市管理 14/7；城市规划建设与更新↔城市管理 7/5；住房及服务↔公用事业 2/1。新版 2,250 条样本另有 182 行给出跨一级独立次要议题，Top 组合：城市管理↔生态环境 16、住房及服务↔市场监管与消费维权 11、城市管理↔公共安全 8、住房及服务↔公用事业 7、社会保障与社会救助↔劳动就业与收入 6。")]
+           P(f"重点边界（一级对 n / 歧义数）：{focus_txt}。新版 2,250 条样本另有 {x5.get('rows_with_cross_l1_secondary', 0)} 行给出跨一级独立次要议题（v2 适配器预测），Top 组合：{x5_txt}。")]
     st += [P("八、阶段性结论与完善建议线索（待复核）", h1),
-           P("（1）覆盖性：72 个二级标签尚无训练覆盖，需补充真实标注后再评价，不宜据此认定应删除；（2）颗粒度：18 个可能过宽类别应优先开展内部议题结构与边界复核，暂不拆分；（3）重叠性：识别出的少量同事项重叠对与边界对需人工复核，形成真实文本证据支撑的归属规则；（4）开放主题：v2 类别级提示词的 NEW 候选需同义合并和人工语义复核；（5）层级边界：住房及服务与城市管理、交通出行与城市管理、城市规划建设与更新与城市管理为优先复核组合。"),
-           P("统一限制：本报告全部基于阶段性 AI 辅助证据与平衡分层样本，非人工金标、非全国自然比例；需完成人工抽检、独立测试集评价、全量研究样本复核后，方可形成正式《二级标签体系实证评估报告》并提交甲方决策。")]
+           P(f"（1）覆盖性：26 个二级标签仍无训练覆盖，需补充真实标注后再评价，不宜据此认定应删除；AI 辅助语义复核提示“二级未覆盖”占复核样本 {rc['L2_UNCOVERED']/revn*100:.1f}%，其中 {rev['uncovered_breakdown']['with_alt_existing_l2']} 条提示同属一级内存在更合适二级（漏判/未训练类）、{rev['uncovered_breakdown']['without_alt']} 条无同属二级可选，均需人工复核确认；（2）颗粒度：{len(big)} 个可能过宽二级应优先开展内部议题结构与边界复核，暂不拆分；（3）重叠性：识别出的少量同事项重叠对与边界对需人工复核，形成真实文本证据支撑的归属规则；（4）开放主题：v2 类别级提示词的 NEW 候选需同义合并和人工语义复核；（5）层级边界：住房及服务与城市管理、交通出行与城市管理、城市规划建设与更新与城市管理等为优先复核组合。"),
+           P("统一限制：本报告全部基于阶段性 AI 辅助证据与全量 10 万样本的分层设计（80,000 条 45 城分层样本 + 20,000 条 304 城专项补样），非人工金标、非全国自然比例；需完成人工抽检、独立测试集评价与重点线索人工复核后，方可形成正式《二级标签体系实证评估报告》并提交甲方决策。")]
     build(OUT / "DRAFT_05_二级标签体系实证评估报告.pdf", st)
 
     # ================= PDF 2 =================
@@ -151,7 +169,7 @@ def main():
                ["回应方式（多标签）", "、".join(f"{k} {v}" for k, v in attr["response_mode_top"])],
            ], [3.6 * cm, 12.2 * cm]),
            P("表 3  1,200 条四维属性试标分布（AI 辅助，非人工金标）。", cap),
-           P(f"说明：{attr['no_reply_text_rows']} 条无回复文本样本已确定性强制“不适用”；其余 {attr['no_reply_forced_not_applicable']} 条中，回应方式为“不适用”的共 289 条，其中 119 条存在回复文本但被模型判为不适用（多为短回复或非实质性回复），需人工复核。诉求性质与情感倾向交叉显示：557 条投诉中 540 条判负面、9 条混合、6 条中性、2 条正面，未将投诉简单等同于负面。"),
+           P(f"说明：1,200 条样本中 {attr['no_reply_text_rows']} 条无回复文本，已确定性强制“不适用”；回应方式为“不适用”的共 289 条，其中 119 条虽存在回复文本但被模型判为不适用（多为短回复或非实质性回复），需人工复核。诉求性质与情感倾向交叉显示：557 条投诉中 540 条判负面、9 条混合、6 条中性、2 条正面，未将投诉简单等同于负面。"),
            P("限制：情感倾向只针对具体事项、公共服务或政策执行的明确评价，不推断居民个人政治态度、心理状态或敏感身份，不建立个人画像；正式取值与分类规范以甲方最终确认为准。")]
     st += [P("四、结论与待完成事项", h1),
            P("（1）回应效率：全量去重记录中位回应时长约 3.88 天，7 天内观察回复比例 71.44%，30 天内 96.30%；负时差、缺失与异常日期已分别登记；因单一回复时间字段限制，不能声称首次/最新回复口径。（2）回应方式：试标显示政策解释、办理说明、承诺措施与调查核实为主，但需人工抽检评价分类质量，并复核“有回复但不适用”样本。（3）下一步：完成 800–1,500 条四维专项样本的人工验证或独立抽检、回应方式一致性评价、平台可比性报告与最终规范定稿。")]
