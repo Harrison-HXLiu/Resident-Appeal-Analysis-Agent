@@ -50,10 +50,10 @@ def main():
             an = an[an["ai_ref_l2"].notna() & (an["ai_ref_l2"] == an["target_l2"]) & an["ai_ref_l2"].isin(l2_by)].copy()
             inp = pd.read_parquet(ACTIVE_PATHS[ipath], columns=["sample_id", "text"]).astype({"sample_id": str})
             mm = an.merge(inp, on="sample_id", how="left")
-            mm["_src_tag"] = tag
-            add_pool.append(mm[["sample_id", "target_l2", "ai_ref_l2", "text", "_src_tag"]])
+            mm["src_tag"] = tag
+            add_pool.append(mm[["sample_id", "target_l2", "ai_ref_l2", "text", "src_tag"]])
     if add_pool:
-        mm = pd.concat(add_pool, ignore_index=True).sort_values(["target_l2", "_src_tag", "sample_id"])
+        mm = pd.concat(add_pool, ignore_index=True).sort_values(["target_l2", "src_tag", "sample_id"])
         mm = mm.groupby("target_l2", group_keys=False).head(80)
         add_rows = []
         for r in mm.itertuples(index=False):
@@ -61,7 +61,7 @@ def main():
             if h in freeze_hashes or h in seen or not t.strip() or l2 not in l2_by:
                 continue
             seen.add(h)
-            add_rows.append({"sample_id": str(r._src_tag) + "_" + str(r.sample_id), "text": t, "v01_primary_l1": l2_by[l2]["l1_id"], "v01_primary_l2": l2,
+            add_rows.append({"sample_id": str(r.src_tag) + "_" + str(r.sample_id), "text": t, "v01_primary_l1": l2_by[l2]["l1_id"], "v01_primary_l2": l2,
                              "v01_primary_l2_name": l2_by[l2]["l2_name"], "secondary_l2_ids": "", "appeal_type": None,
                              "label_source": "AI_REFERENCE_BLIND_MISSING26_POSITIVE"})
         if add_rows:
