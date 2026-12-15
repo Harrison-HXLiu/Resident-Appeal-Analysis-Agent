@@ -99,8 +99,8 @@ def main():
             out = model(input_ids=ids, attention_mask=attn, output_hidden_states=True, use_cache=False)
             h = out.hidden_states[-1].float()  # [B,L,H]
             if args.pooling == "last":
-                last = attn.sum(dim=1) - 1
-                v = h[torch.arange(h.shape[0], device=h.device), last]
+                # left-padded batch: the final position is always the last real token
+                v = h[:, -1]
             else:
                 m = attn.unsqueeze(-1).float()
                 v = (h * m).sum(1) / m.sum(1).clamp(min=1)

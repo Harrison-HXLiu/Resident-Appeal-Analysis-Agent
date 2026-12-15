@@ -78,6 +78,8 @@ def main():
     s2p = json.load(open(S12 / "STUDY2_DISTRIBUTION_P20K.json", encoding="utf-8"))
     s1rev = json.load(open(ACTIVE81 / "07_empirical/study1_review_v1/STUDY1_TRIAGE_REVIEW_V1.json", encoding="utf-8"))
     f100 = json.load(open(ACTIVE81 / "00_control/remote_evidence/full100k/full100k_v2_summary.json", encoding="utf-8"))
+    obr = json.load(open(ACTIVE81 / "07_empirical/study2_overbroad_review/STUDY2_OVERBROAD_REVIEW_V1.json", encoding="utf-8"))
+    hcl = json.load(open(ACTIVE81 / "07_empirical/study4_hidden_cluster_check/STUDY4_HIDDEN_CLUSTER_CHECK_V1.json", encoding="utf-8"))
     s3 = json.load(open(ACTIVE81 / "07_empirical/study3_v2/STUDY3_OVERLAP_V1.json", encoding="utf-8"))
     s4 = json.load(open(ACTIVE81 / "07_empirical/study4_v2m/STUDY4_OPEN_TOPICS_V1.json", encoding="utf-8"))
     s5 = json.load(open(ACTIVE81 / "07_empirical/study5_v2/STUDY5_HIERARCHY_V1.json", encoding="utf-8"))
@@ -118,7 +120,8 @@ def main():
            P(f"表 2 列出 S80K 分层样本内占比最高的二级标签。全量筛查显示 {len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽线索（如 {big_txt} 等），提示需进一步检查这些类别内部是否包含多个具有独立研究价值的事项。专项补样 P20K（304 城）头部结构为：" + "、".join(f"{x['l2_id']} {x['l2_name']} {x['share_of_all_valid']*100:.2f}%" for x in ptop) + "，与分层样本存在差异，说明城市与平台构成对分布影响明显。"),
            tbl(["一级", "二级事项", "数量", "占全部有效", "占所属一级"], [[r["l1_name"], f"{r['l2_id']} {r['l2_name']}", r["count"], f"{r['share_of_all_valid']*100:.2f}%", f"{r['share_within_l1']*100:.1f}%"] for r in l2df.head(10).to_dict("records")], [4.0 * cm, 5.5 * cm, 1.5 * cm, 2.4 * cm, 2.4 * cm]),
            P("表 2  S80K 分层样本内 Top 10 二级标签分布（非全国比例）。", cap),
-           P(f"筛查线索：{len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽条件；低频（1–3 条）{s2['l2_low_support_le3_classes']} 个；零支持 {s2['l2_zero_support_classes']} 个（其中 26 个仍无训练支持）。高低频仅作筛查，不以类别均衡为调整目标。城市层面（S80K，每城 n≥1,700）：{city_txt}，但须结合平台来源差异解读。")]
+           P(f"筛查线索：{len(big)} 个二级满足“count≥max(15, 0.1%有效) 且占所属一级≥30%”的可能过宽条件；低频（1–3 条）{s2['l2_low_support_le3_classes']} 个；零支持 {s2['l2_zero_support_classes']} 个（其中 26 个仍无训练支持）。高低频仅作筛查，不以类别均衡为调整目标。城市层面（S80K，每城 n≥1,700）：{city_txt}，但须结合平台来源差异解读。"),
+           P(f"过宽类别内部结构 AI 复核（8 类各抽 40 条 S80K 高置信留言，基座模型按该标签定义归纳子事项并判断是否在范围内；AI 辅助、非人工金标）：总体在定义范围内 {obr['overall']['scope_counts'].get('是', 0)}/{obr['overall']['parsed']}（{obr['overall']['scope_counts'].get('是', 0)/max(1, obr['overall']['parsed'])*100:.1f}%），范围外 {obr['overall']['scope_counts'].get('否', 0)} 条；互异子事项短语 {obr['overall']['distinct_subissues']} 个（未同义合并，仅作上限）。分类别看：T146 社区养老服务仅 {obr['classes']['T146']['in_scope_rate']*100:.1f}% 在范围内（{obr['classes']['T146']['out_of_scope_count']}/40 条为高龄津贴申领、老年人优待证办理、养老资格认证等）、T063 医院服务 {obr['classes']['T063']['in_scope_rate']*100:.1f}%、T143 婚姻登记 {obr['classes']['T143']['in_scope_rate']*100:.1f}%，提示边界或定义范围需优先人工复核；T092 噪音扰民内部可见商业/施工/广场舞等子事项，但须同义合并与人工标注后再判断是否拆分，本轮不据此调整标签。")]
     st += [P("五、实验三：标签重叠性验证（300 条专用 AI 标注）", h1),
            P(f"在 45 城分层抽取 {s3['n']} 条，对同一具体事项的合理替代二级候选、多主题与歧义原因进行独立标注（不使用 Top2 概率或 Embedding 相似度代替重叠性）。同一事项存在合理替代候选 {s3['rows_with_alt_candidates']} 条（{s3['alt_candidate_rate']*100:.1f}%），多主题=是 {s3['multi_issue_yes']} 条（{s3['multi_issue_yes_rate']*100:.1f}%），一级内重叠对 {s3['within_l1_pairs']} 个。"),
            tbl(["一级", "二级 A", "二级 B", "共现次数", "子集分母", "比例"], [[r["l1_name"], f"{r['l2_a']} {r['l2_a_name']}", f"{r['l2_b']} {r['l2_b_name']}", r["co_occurrence_count"], r["denominator_primary_count_in_subset"], f"{(r['rate_among_primary_rows'] or 0)*100:.1f}%"] for r in s3["top_within_l1_pairs"][:8]], [2.8 * cm, 4.1 * cm, 4.1 * cm, 1.6 * cm, 1.8 * cm, 1.8 * cm]),
@@ -127,7 +130,8 @@ def main():
     st += [P("六、实验四：开放式主题发现（225 条，v2 类别级提示词）", h1),
            P(f"固定分类与开放式发现为两条独立路径：归纳阶段不向模型提供任何现有二级标签名称及定义，要求忽略个案细节提炼可复用议题类别；映射阶段再将类别短语映射回 V0.1 标签或标记 NEW。共归纳 {s4['stage_a']['total_phrases']} 个类别短语、{s4['stage_a']['distinct_themes']} 个互异类别（仍存在同义与长尾单例，需人工合并）。"),
            P(f"映射结果：{s4['stage_b']['mapped_to_v01']}/{s4['sample']['n']}（{s4['stage_b']['mapped_rate_among_parsed']*100:.1f}%）映射到现有二级标签，{s4['stage_b']['new']} 条（{s4['stage_b']['new']*100/s4['sample']['n']:.1f}%）判为 NEW 候选。重复出现的开放类别包括：噪音扰民（3）、公积金转移、虚假宣传、拖欠工资、欠薪讨薪、夜间施工噪音、养老金补缴、公交线路优化、校园周边安全（各 2）。NEW 候选示例：政策更新滞后、国企法务律师申请、农村自建房服务、快递理赔纠纷、财政信息公开、陪护假政策、亲子鉴定咨询、非遗名录查询、特种行业许可等，需人工判断是新类还是现有类的扩展定义。"),
-           P("说明：初版个案短句式提示词（245 条短语全部互异、映射 84.9%、34 条 NEW）已归档对照；提示词粒度显著影响开放归纳结果，正式研究需采用类别级归纳并经同义合并与人工语义复核。历史 252 聚类 / 93,637 条向量保留归档，本轮未在计算节点重跑。")]
+           P("说明：初版个案短句式提示词（245 条短语全部互异、映射 84.9%、34 条 NEW）已归档对照；提示词粒度显著影响开放归纳结果，正式研究需采用类别级归纳并经同义合并与人工语义复核。历史 252 聚类 / 93,637 条向量保留归档，本轮未在计算节点重跑。"),
+           P(f"隐藏状态嵌入聚类效度核查（基座模型末层末 token 隐藏状态，仅输入原文、不提供标签；抽 3,000 条 S80K 高置信样本）：KMeans k=30 轮廓系数 {hcl['kmeans_hidden']['30']['silhouette_cosine']:.3f}、NMI(一级) {hcl['kmeans_hidden']['30']['nmi_l1']:.3f}、ARI(一级) {hcl['kmeans_hidden']['30']['ari_l1']:.3f}，10 近邻同一级比例 {hcl['knn10']['l1_neighbor_same_rate']*100:.1f}%（多数类基线 {hcl['knn10']['l1_majority_baseline_share']*100:.1f}%），整体一致性低于字符 n-gram TF-IDF 基线（k=30 NMI {hcl['tfidf_kmeans']['30']['nmi_l1']:.3f}）。结果表明生成模型隐藏状态仅呈局部近邻信号、全局聚类效度偏弱，不能假定其为高质量 Embedding；开放主题发现仍以独立提示词归纳 + 人工同义合并复核为主路径。")]
     st += [P("七、实验五：一级与二级层级合理性验证", h1),
            P(f"复用上一轮 698 条结构化复核（模型辅助，非人工金标）：其中 {s5['rows_with_l1_pair_fields']} 条含明确一级候选对，{s5['ambiguous_true_total']} 条判为歧义（占含候选对条目的 {s5['ambiguous_rate_among_rows_with_pair']*100:.1f}%），{s5['multi_true']} 条多主题，共 {s5['distinct_l1_pairs']} 个一级对；其余 {s5['rows_without_explicit_pair']} 条缺明确一级对字段，需新版定向补充。"),
            tbl(["一级对", "复核条数", "歧义条数", "歧义率"], [[r["l1_pair"].replace("↔", "—"), r["n"], r["ambiguous_count"], f"{r['ambiguous_rate']*100:.1f}%"] for r in s5["top_boundary_pairs"][:10]], [5.0 * cm, 2.6 * cm, 2.6 * cm, 2.2 * cm]),
