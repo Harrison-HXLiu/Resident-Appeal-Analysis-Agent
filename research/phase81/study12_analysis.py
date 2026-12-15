@@ -99,7 +99,7 @@ def main():
         "per_l1": per_l1_cov,
         "zero_support_l2_classes_in_sample": [x["l2_id"] for x in l2s if x["l2_id"] not in set(valid["pred_l2"])],
         "zero_support_l2_count": int(len(l2_ids) - valid["pred_l2"].nunique()),
-        "classes_with_training_support_note": "Teacher-inherit training only covered 17 L1 and 86 of 158 L2; 72 L2 labels have no supervised training examples.",
+        "classes_with_training_support_note": "Training coverage differs by adapter version (V1: 86/158 L2; V2 coverage-expanded: 132/158 L2); zero-support classes must be checked against model artifact coverage and cannot be interpreted as absent in the population.",
     }
     (out / "STUDY1_COVERAGE_PRELIM_V1.json").write_text(json.dumps(jclean(coverage), ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -197,7 +197,7 @@ def main():
         "caveats": [
             "Balanced 50 rows per city across 45 cities: aggregate shares are not national proportions; equal city weight.",
             "41/45 stratified cities rely on a single platform; cross-city differences may reflect platform composition, not only local issue structure.",
-            "Closed-set constrained output + 86/158 trained L2: zero-support classes include 72 untrained labels and cannot be interpreted as truly absent in the population.",
+            "Closed-set constrained output: zero-support classes may reflect untrained labels (V1 86/158; V2 132/158) and cannot be interpreted as truly absent in the population.",
             "No sampling weights by city population/platform volume; report city-level shares alongside aggregate.",
             "AI/teacher-inherit validation labels are not human gold; these are preliminary descriptive outputs of the current SFT adapter.",
         ],
@@ -209,7 +209,7 @@ def main():
     md.append("# 二级标签实证研究一/二 初步结果（V1，45 城 × 50 条平衡分层样本）\n")
     md.append(f"- 样本：{n} 条，45 城各 50 条，覆盖 {distribution['sample']['provinces']} 省、{distribution['sample']['platforms']} 个平台键；**平衡分层样本，不代表全国自然比例**。")
     md.append(f"- 推理：{int(df['parse_ok'].sum())}/{n} 解析成功，合法二级 {nv}/{n}；平均对数概率低于 {args.low_conf_threshold} 的低置信 {int(df['low_conf'].sum())} 条（{df['low_conf'].mean()*100:.1f}%）；带次要议题 {int(df['has_secondary'].sum())} 条（{df['has_secondary'].mean()*100:.1f}%）。")
-    md.append(f"- 覆盖：预测活跃二级 {len(l2_counts)}/{len(l2_ids)}；零支持 {len(zero_flags)} 个（其中 72 个无监督训练样本）。约束解码强制合法二级，未覆盖/歧义/信息不足不能由闭集输出直接识别，低置信与次要输出仅作复核线索。")
+    md.append(f"- 覆盖：预测活跃二级 {len(l2_counts)}/{len(l2_ids)}；零支持 {len(zero_flags)} 个（需对照当前适配器训练覆盖：V1 86/158、V2 132/158；零支持类别含无训练支持标签）。约束解码强制合法二级，未覆盖/歧义/信息不足不能由闭集输出直接识别，低置信与次要输出仅作复核线索。")
     md.append("\n## Top 10 二级标签（占全部有效样本比例）\n")
     md.append("| 排名 | 一级 | 二级 | 数量 | 占全部有效 | 占所属一级 |")
     md.append("|---:|---|---|---:|---:|---:|")
@@ -222,7 +222,7 @@ def main():
         md.append(f"| {r['l1_id']} {r['l1_name']} | {r['count']} | {r['share_of_all_valid']*100:.1f}% | {r['active_l2_count']}/{r['taxonomy_l2_count']} | {(r['top_l2_share_within_l1'] or 0)*100:.1f}% | {r['normalized_entropy']:.2f} |")
     md.append("\n## 筛查线索\n")
     md.append(f"- 可能过宽二级（样本内 count>=15 且占所属一级>=30%，仅筛查线索，需内部议题复核）：{[(r['l2_id'], r['l2_name'], r['count'], round(r['share_within_l1']*100,1)) for r in big_flags]}")
-    md.append(f"- 低频二级（样本内 1–3 条）：{len(low_flags)} 个；零支持：{len(zero_flags)} 个（含 72 个无训练支持标签）。")
+    md.append(f"- 低频二级（样本内 1–3 条）：{len(low_flags)} 个；零支持：{len(zero_flags)} 个（需对照训练覆盖，不能直接解释为真实语料不存在）。")
     md.append(f"- 城市差异最大（按首要二级占比）：{[(r['city'], r['top_l2_id'], round(r['top_l2_share']*100,1)) for r in city_df.head(5).to_dict('records')]}")
     md.append("\n（完整分母、细分表与注意事项见同目录 JSON/CSV。）\n")
     (out / "STUDY12_SUMMARY.md").write_text("\n".join(md), encoding="utf-8")
