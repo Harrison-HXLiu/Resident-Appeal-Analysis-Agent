@@ -11,6 +11,7 @@ import glob
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ACTIVE81 = Path(__file__).resolve().parents[3]
@@ -87,7 +88,7 @@ def main():
         d = d[d["legal_l2"] & d["primary_l2"].isin(l2_by)].copy()
         cross = collections.Counter()
         for r in d.itertuples(index=False):
-            secs = r.secondary_l2 if isinstance(r.secondary_l2, (list, tuple)) else []
+            secs = r.secondary_l2 if isinstance(r.secondary_l2, (list, tuple, np.ndarray)) else []
             for s in secs:
                 if s in l2_by and l2_by[s]["l1_id"] != r.primary_l1:
                     cross[tuple(sorted([r.primary_l1, l2_by[s]["l1_id"]]))] += 1
