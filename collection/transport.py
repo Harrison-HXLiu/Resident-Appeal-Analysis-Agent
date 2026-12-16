@@ -175,3 +175,68 @@ class ReviewedHttpTransport:
                     raise RetryableTransportError(str(exc)) from exc
                 self.sleep(self.policy.backoff_seconds * attempt)
         raise RetryableTransportError("retry budget exhausted")
+
+
+
+class ReviewedHttpFetchTransport:
+    """Adapter between CandidateAdapter.fetch_page and ReviewedHttpTransport.
+
+    Supports explicitly mapped GET JSON page endpoints only. SourceSpec.request_params
+    must declare the parameter names, e.g. {"page_param": "page", "year_param": "year",
+    "size_param": "pageSize", "size": 50}. Any unlisted structure or missing mapping is
+    rejected (fail-closed); host/path allowlist, HTTPS, robots, rate limits and circuit
+    breaker are enforced by ReviewedHttpTransport. No credentials/cookies/signatures.
+    """
+
+    SUPPORTED_STRUCTURES = ("year_scoped_json", "mailbox_rest", "cns_rest")
+
+    def __init__(self, policy: TransportPolicy, state_dir: Path,
+                 opener: Callable[..., Any] | None = None,
+                 sleep: Callable[[float], None] = time.sleep):
+        self._policies = {policy.source_id: policy}
+        self._state_dir = Path(state_dir)
+        self._opener = opener
+        self._sleep = sleep
+        self._transports: dict[str, ReviewedHttpTransport] = {}
+
+    def register_policy(self, policy: TransportPolicy) -> None:
+        self._policies[policy.source_id] = policy
+
+    def _transport(self, source_id: str) -> ReviewedHttpTransport:
+        if source_id not in self._transports:
+            policy = self._policies.get(source_id)
+            if policy is None:
+                raise BlockedError(f"no reviewed transport policy registered for {source_id}")
+            self._transports[source_id] = ReviewedHttpTransport(
+                policy, self._state_dir, opener=self._opener, sleep=self._sleep)
+        return self._transports[source_id]
+
+    def build_url(self, spec: Any, page: int, *, year: int | None = None) -> str:
+        if spec.structure not in self.SUPPORTED_STRUCTURES:
+            raise BlockedError(f"structure not supported by reviewed JSON GET bridge: {spec.structure}")
+        params = dict(spec.request_params or {})
+        page_param = params.get("page_param")
+        if not page_param:
+            raise BlockedError("request_params.page_param is required before any online fetch")
+        query: dict[str, str] = {str(page_param): str(page)}
+        if params.get("year_param") and year is not None:
+            query[str(params["year_param"])] = str(year)
+        if params.get("size_param"):
+            query[str(params["size_param"])] = str(params.get("size", 50))
+        base = str(spec.source_url)
+        sep = "&" if "?" in base else "?"
+        return base + sep + urllib.parse.urlencode(query)
+
+    def fetch_page(self, spec: Any, page: int, window: Any = None, *, year: int | None = None) -> dict[str, Any]:
+        url = self.build_url(spec, page, year=year)
+        response = self._transport(spec.source_id).get(url)
+        content_type = response.get("content_type") or ""
+        if content_type not in ("application/json", "text/json"):
+            raise BlockedError(f"reviewed JSON GET bridge only accepts JSON responses, got {content_type!r}")
+        try:
+            payload = json.loads(response["body"].decode("utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            raise RetryableTransportError(f"invalid JSON page from {spec.source_id}: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise BlockedError("reviewed JSON GET bridge expects a JSON object page")
+        return payload

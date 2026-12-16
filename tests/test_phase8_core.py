@@ -239,3 +239,50 @@ def test_validate_batch_file_strict_and_valid(tmp_path):
     result = validate_batch_file(bad_path)
     assert result["valid"] is False
     assert result["errors"]
+
+
+class _FakeResp:
+    def __init__(self, body: bytes, content_type="application/json", status=200):
+        self._body = body
+        self.headers = {"Content-Type": content_type}
+        self.status = status
+    def read(self, n=-1):
+        return self._body if n < 0 else self._body[:n]
+    def __enter__(self):
+        return self
+    def __exit__(self, *a):
+        return False
+
+
+def test_reviewed_fetch_bridge_builds_mapped_get_and_parses_json(tmp_path):
+    from collection.transport import ReviewedHttpFetchTransport
+    seen = {}
+    def opener(request, timeout):
+        seen["url"] = request.full_url
+        return _FakeResp(json.dumps({"rows": [{"id": "1"}], "total": 1}).encode())
+    policy = TransportPolicy(source_id="demo:test", allowed_hosts=("example.invalid",),
+                             allowed_path_prefixes=("/api/",), respect_robots=False)
+    bridge = ReviewedHttpFetchTransport(policy, tmp_path, opener=opener)
+    spec = type("S", (), {
+        "source_id": "demo:test", "structure": "year_scoped_json",
+        "source_url": "https://example.invalid/api/list",
+        "request_params": {"page_param": "page", "year_param": "year", "size_param": "size", "size": 20},
+    })()
+    payload = bridge.fetch_page(spec, 2, year=2026)
+    assert payload["total"] == 1
+    assert "page=2" in seen["url"] and "year=2026" in seen["url"] and "size=20" in seen["url"]
+
+
+def test_reviewed_fetch_bridge_fails_closed_on_missing_mapping_or_structure(tmp_path):
+    from collection.transport import ReviewedHttpFetchTransport
+    policy = TransportPolicy(source_id="demo:test", allowed_hosts=("example.invalid",), respect_robots=False)
+    bridge = ReviewedHttpFetchTransport(policy, tmp_path, opener=lambda *a, **k: _FakeResp(b"{}"))
+    spec = type("S", (), {"source_id": "demo:test", "structure": "year_scoped_json",
+                          "source_url": "https://example.invalid/api/list", "request_params": {}})()
+    with pytest.raises(BlockedError):
+        bridge.fetch_page(spec, 1)
+    spec2 = type("S", (), {"source_id": "demo:test", "structure": "browser_rendered",
+                           "source_url": "https://example.invalid/api/list",
+                           "request_params": {"page_param": "page"}})()
+    with pytest.raises(BlockedError):
+        bridge.fetch_page(spec2, 1)
