@@ -52,6 +52,18 @@ def _pack_dimension(key: str, src: dict) -> dict:
         out["distribution"] = _dist_list(src.get("final_label_counts"))
     if "final_primary_counts" in src:
         out["primary_distribution"] = _dist_list(src.get("final_primary_counts"))
+    # explicit product display contract: full-history vs trial/blind sample scope
+    if key == "response_efficiency":
+        out["national_full_scope"] = True
+        out["data_scope_label"] = "全量正式历史记录（4,582,548条）— 已记录回复时间差；观察窗口与有效时间对分母见字段说明"
+    elif key in ("nature", "sentiment"):
+        n = out.get("sample_n") or (src.get("sample_n") if isinstance(src, dict) else None) or 1200
+        out["national_full_scope"] = False
+        out["data_scope_label"] = f"试标样本（{n}条，仅试标/复核范围，非全国完整分布）"
+    elif key == "response_mode":
+        n = out.get("n") or (src.get("n") if isinstance(src, dict) else None) or 1119
+        out["national_full_scope"] = False
+        out["data_scope_label"] = f"专项盲标样本（{n}条真实回复正文，非全国完整分布）"
     return out
 
 
@@ -72,6 +84,7 @@ def build_overview(four_dim_path: Path, generated_at: str | None = None) -> dict
         "four_dim_status": "research_candidate_pending_client_confirmation",
         "version_manifest": src.get("version_manifest"),
         "dimensions": dims,
+        "data_scope_summary": {k: {"national_full_scope": bool(v.get("national_full_scope")), "data_scope_label": v.get("data_scope_label"), "n": v.get("sample_n") or v.get("n") or (v.get("duration_nonnegative") or {}).get("n")} for k, v in dims.items()},
         "limitations": limitations,
         "evidence_source": four_dim_path.name,
         "note": "Only the four retained dimensions are exposed: nature, sentiment, response_efficiency, response_mode. "
