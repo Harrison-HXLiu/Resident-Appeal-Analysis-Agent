@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rads-phase82-attributes-overview-schema-v1",
+  "title": "RADS Phase 8.2 four-dimension attributes overview",
+  "type": "object",
+  "required": ["schema", "generated_at", "dimensions", "limitations"],
+  "properties": {
+    "schema": {"const": "rads-phase82-attributes-overview-v1"},
+    "generated_at": {"type": "string"},
+    "version": {"type": "string"},
+    "attribute_model_version": {"type": "string"},
+    "label_source": {"type": "string"},
+    "four_dim_status": {"type": "string"},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "dimensions": {
+      "type": "object",
+      "required": ["nature", "sentiment", "response_efficiency", "response_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "nature": {"$ref": "#/$defs/dimension"},
+        "sentiment": {"$ref": "#/$defs/dimension"},
+        "response_efficiency": {"$ref": "#/$defs/dimension"},
+        "response_mode": {"$ref": "#/$defs/dimension"}
+      }
+    }
+  },
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "required": ["key", "label"],
+      "properties": {
+        "key": {"type": "string"},
+        "label": {"type": "string"},
+        "sample_n": {"type": ["integer", "null"]},
+        "n": {"type": ["integer", "null"]},
+        "distribution": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "count", "share_pct"],
+            "properties": {
+              "label": {"type": "string"},
+              "count": {"type": "integer"},
+              "share_pct": {"type": ["number", "null"]}
+            }
+          }
+        },
+        "final_is_applicable_rate": {"type": ["number", "null"]},
+        "multi_label_rate_among_applicable": {"type": ["number", "null"]},
+        "metric_name": {"type": "string"},
+        "sft_dev_vs_ai_ref": {"type": ["number", "null"]},
+        "base_zero_shot_dev_vs_ai_ref": {"type": ["number", "null"]}
+      }
+    }
+  }
+}

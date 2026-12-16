@@ -178,3 +178,23 @@ def test_phase82_release_validator_rejects_legacy_topic_ids(tmp_path: Path):
     assert res["topic_id_scan"]["legacy_topic_ids_found"] == ["c01", "c01s01"]
     assert any("legacy" in i for i in res["issues"])
 
+
+def test_attributes_overview_matches_candidate_schema(tmp_path: Path):
+    jsonschema = pytest.importorskip("jsonschema")
+    mod = _load_builder()
+    source = {
+        "limitations": ["No human gold"],
+        "dimensions": {
+            "nature": {"sample_n": 10, "distribution_ai_pass1": {"投诉": 6, "咨询": 4}, "sft_dev_vs_ai_ref": 0.925},
+            "sentiment": {"sample_n": 10, "distribution_ai_pass1": {"负面": 7, "中性": 3}, "sft_dev_vs_ai_ref": 0.92},
+            "response_efficiency": {"metric_name": "已记录回复时间差", "duration_nonnegative": {"n": 100, "median_days": 4.0}},
+            "response_mode": {"n": 20, "final_label_counts": {"政策解释": 8, "已采取措施": 2}, "final_is_applicable_rate": 0.9},
+        },
+    }
+    src = tmp_path / "four.json"
+    src.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+    out = mod.build_overview(src, generated_at="2026-12-16T00:00:00+0800")
+    schema = json.loads((PIPE / "contracts" / "PHASE82_ATTRIBUTES_OVERVIEW_SCHEMA_V1.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(out)
+    assert (PIPE / "contracts" / "PHASE82_CANDIDATE_CONTRACT_V1.md").exists()
+
