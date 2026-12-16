@@ -53,7 +53,7 @@ def on_page(stamp, partial):
     def _f(canv, doc):
         canv.saveState(); canv.setFont(BODY, 8.0); canv.setFillColor(colors.HexColor("#777777"))
         label = "阶段报告（部分结果，内部）" if partial else "全量重扫报告"
-        canv.drawString(M, 1.1 * cm, f"全国居民诉求候选重扫{label} · 研究稿，AI 参考，非人工金标 · {stamp}")
+        canv.drawString(M, 1.1 * cm, f"候选重扫{label} · AI 参考非人工金标 · {stamp}")
         canv.drawRightString(PW - M, 1.1 * cm, f"第 {doc.page} 页")
         canv.setStrokeColor(colors.HexColor("#DDDDDD")); canv.line(M, 1.45 * cm, PW - M, 1.45 * cm)
         canv.restoreState()
@@ -88,7 +88,7 @@ def main():
     l2 = read_csv(BASE / "full_scan_stats_v1/NATIONAL_L2_DISTRIBUTION.csv")
     complete = bool(stats.get("status") == "COMPLETE" and int(stats.get("rows", 0)) == 1992550)
     status = "COMPLETE" if complete else "PARTIAL_IN_PROGRESS"
-    stamp = f"SCAN_STATUS={prog.get('status', status)} rows={prog.get('rows_done', stats.get('rows'))}/{prog.get('rows_total', 1992550)} ({prog.get('pct_done', 0)}%)"
+    stamp = f"{prog.get('status', status)} {prog.get('rows_done', stats.get('rows'))}/{prog.get('rows_total', 1992550)} ({prog.get('pct_done', 0)}%)"
     doc_title = "全国居民诉求候选重扫报告" if complete else "全国居民诉求候选重扫阶段报告"
     f1 = out / "fig_l1.png"; chart_h([r.l1_name for r in l1.itertuples()], [float(r.share_pct) for r in l1.itertuples()], f1, f"一级领域分布（{status}，n={int(stats.get('rows', 0)):,}）")
     top15 = l2.head(15)[::-1]
