@@ -17,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from collection.registry import load_aggregate_sources, load_import_sources, load_specs  # noqa: E402
+from collection.transport import ReviewedHttpFetchTransport  # noqa: E402
 
 
 def build_plan(adapters_config: Path, import_config: Path, aggregate_config: Path, evidence_dir: Path | None = None) -> dict:
@@ -24,6 +25,9 @@ def build_plan(adapters_config: Path, import_config: Path, aggregate_config: Pat
     tasks: list[dict] = []
     for spec in specs.values():
         authorized = bool(spec.authorized)
+        rp = dict(spec.request_params or {})
+        bridge_supported = spec.structure in ReviewedHttpFetchTransport.SUPPORTED_STRUCTURES
+        request_params_complete = bool(rp.get("page_param"))
         tasks.append({
             "task_kind": "candidate_adapter",
             "source_id": spec.source_id,
@@ -35,6 +39,9 @@ def build_plan(adapters_config: Path, import_config: Path, aggregate_config: Pat
             "blocker_code": spec.blocker_code,
             "authorized": authorized,
             "authorization_evidence_present": bool(spec.authorization_evidence.strip()),
+            "online_bridge_supported_structure": bridge_supported,
+            "request_params_complete": request_params_complete,
+            "online_wiring_ready_if_authorized": bool(bridge_supported and request_params_complete),
             "status": "READY_FOR_OFFLINE_FIXTURE" if authorized else "BLOCKED_AUTHORIZATION_REQUIRED",
             "network_allowed_now": False,
             "window_policy": {
@@ -87,6 +94,8 @@ def build_plan(adapters_config: Path, import_config: Path, aggregate_config: Pat
         "offline_aggregate_sources_total": len(aggregates),
         "offline_aggregate_sources_enabled": sum(1 for t in aggregates if t["enabled"]),
         "network_tasks_runnable_now": 0,
+        "online_wiring_ready_if_authorized": sum(1 for t in tasks if t["online_wiring_ready_if_authorized"]),
+        "request_params_for_online_bridge_pending": sum(1 for t in tasks if not t["request_params_complete"]),
         "offline_tasks_runnable_now": sum(1 for t in imports + aggregates if t["enabled"]),
     }
     return {
