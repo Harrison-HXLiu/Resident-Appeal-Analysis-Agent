@@ -133,3 +133,48 @@ def test_attributes_endpoint_present_and_absent(tmp_path: Path):
     b2 = r2.json()
     detail = (b2.get("error") or {}).get("detail") or b2.get("detail") or ""
     assert "expected statistics/attributes_overview.json" in detail
+
+
+def _load_validator():
+    path = PIPE / "scripts" / "rads_validate_phase82_release.py"
+    spec = importlib.util.spec_from_file_location("rads_validate_phase82_release", path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _make_min_release(tmp_path: Path) -> Path:
+    import shutil
+    (tmp_path / "configs").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "statistics").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(PIPE / "configs" / "rads_v82_candidate.yaml", tmp_path / "configs" / "rads_v82_candidate.yaml")
+    shutil.copy2(PIPE / "configs" / "taxonomy_phase82_v01.yaml", tmp_path / "configs" / "taxonomy_phase82_v01.yaml")
+    attrs = {"schema": "rads-phase82-attributes-overview-v1", "dimensions": {k: {"key": k} for k in ("nature", "sentiment", "response_efficiency", "response_mode")}, "limitations": []}
+    (tmp_path / "statistics" / "attributes_overview.json").write_text(json.dumps(attrs, ensure_ascii=False), encoding="utf-8")
+    return tmp_path
+
+
+def test_phase82_release_validator_skeleton_is_data_pending(tmp_path: Path):
+    mod = _load_validator()
+    rel = _make_min_release(tmp_path)
+    res = mod.validate_release(rel)
+    assert res["status"] == "DATA_PENDING"
+    assert res["taxonomy"]["l1"] == 18 and res["taxonomy"]["l2"] == 158
+    assert res["issues"] == []
+    assert len(res["required_files"]["missing"]) == 21
+    assert res["attributes"]["dims"] == ["nature", "sentiment", "response_efficiency", "response_mode"]
+
+
+def test_phase82_release_validator_rejects_legacy_topic_ids(tmp_path: Path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    mod = _load_validator()
+    rel = _make_min_release(tmp_path)
+    tbl = pa.table({"v3_topic_l1_id": ["c01"], "v3_topic_l2_id": ["c01s01"], "messages": [1]})
+    pq.write_table(tbl, rel / "statistics" / "city_quarter_index.parquet")
+    res = mod.validate_release(rel)
+    assert res["status"] == "FAIL"
+    assert res["topic_id_scan"]["legacy_topic_ids_found"] == ["c01", "c01s01"]
+    assert any("legacy" in i for i in res["issues"])
+
