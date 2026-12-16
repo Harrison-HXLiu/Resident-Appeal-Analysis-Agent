@@ -30,10 +30,11 @@ def main():
     ap.add_argument("--tiles-dir", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--summary-out", default=None)
+    ap.add_argument("--expected-rows", type=int, default=1992550, help="full pool total; override only for tiny fixture tests")
     args = ap.parse_args()
 
     man = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
-    if not man.get("complete") or int(man.get("rows_done", 0)) != 1992550:
+    if not man.get("complete") or int(man.get("rows_done", 0)) != args.expected_rows:
         raise SystemExit(f"attr full batch not complete: complete={man.get('complete')} rows_done={man.get('rows_done')}")
     if int(man.get("tiles_done", 0)) != int(man.get("tiles_planned", -1)):
         raise SystemExit("tile count mismatch; refusing overview update")
@@ -55,7 +56,7 @@ def main():
             if ok and s:
                 sent_counts[s] = sent_counts.get(s, 0) + 1
                 parsed_s += 1
-    assert total == 1992550, f"tile rows {total} != 1992550"
+    assert total == args.expected_rows, f"tile rows {total} != {args.expected_rows}"
 
     payload = json.loads(Path(args.overview_in).read_text(encoding="utf-8"))
     dims = payload.get("dimensions") or {}
@@ -77,7 +78,7 @@ def main():
         dim["attribute_model_version"] = "phase82-attr_r16"
         dim["batch_source"] = {
             "batch_schema": man.get("schema"),
-            "rows_total": 1992550,
+            "rows_total": args.expected_rows,
             "parsed_rows": parsed,
             "tiles_done": man.get("tiles_done"),
             "adapter_dir": man.get("adapter_dir"),
