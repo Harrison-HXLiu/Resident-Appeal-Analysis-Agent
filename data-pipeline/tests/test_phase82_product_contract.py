@@ -198,3 +198,37 @@ def test_attributes_overview_matches_candidate_schema(tmp_path: Path):
     jsonschema.Draft202012Validator(schema).validate(out)
     assert (PIPE / "contracts" / "PHASE82_CANDIDATE_CONTRACT_V1.md").exists()
 
+
+def test_phase82_v01_labels_merge_preserves_legacy_and_flags_unmatched(tmp_path: Path):
+    import importlib.util
+    import polars as pl
+    spec = importlib.util.spec_from_file_location("rads_merge_phase82_v01_labels", PIPE / "scripts" / "rads_merge_phase82_v01_labels.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    labels = pl.DataFrame({
+        "pid": [mod.make_pid("m1"), mod.make_pid("m2"), mod.make_pid("m3")],
+        "l1_id": ["L01", "L05", "L17"], "l2_id": ["T001", "T037", "T158"],
+        "l2_name": ["商品房交易与一般交付", "公交地铁", "政务网站服务"],
+        "v3_status": ["ok", "flagged", "ok"], "parse_ok": [True, True, False],
+        "legal_l2": [True, True, False], "mean_logprob": [-0.1, -0.2, -0.5],
+    })
+    facts = pl.DataFrame({
+        "message_id": ["m1", "m2", "m-unmatched"],
+        "v3_topic_l1_id": ["c01", "c05", "c02"], "v3_topic_l2_id": ["c01s01", "c05s01", "c02s01"],
+        "v3_status": ["ok", "flagged", "ok"], "has_v3_topic": [True, True, True],
+        "v3_model_confidence": [0.9, 0.5, 0.8], "v3_predicted_type": ["投诉", "咨询", "建议"],
+        "v3_ctype_status": ["ok", "ok", "ok"], "statistics_eligible": [True, True, True],
+    })
+    prepared = labels.rename({"v3_status": "label_v3_status", "parse_ok": "v01_parse_ok", "legal_l2": "v01_legal_l2", "mean_logprob": "v01_mean_logprob"}).select(["pid", "l1_id", "l2_id", "label_v3_status", "v01_parse_ok", "v01_legal_l2", "v01_mean_logprob"])
+    out, report = mod.merge_facts(facts, prepared)
+    assert report["rows"] == 3 and report["matched_rows"] == 2 and report["unmatched_rows"] == 1
+    assert report["ok_rows"] == 1 and report["flagged_rows"] == 1
+    rows = {r["message_id"]: r for r in out.to_dicts()}
+    assert rows["m1"]["v3_topic_l1_id"] == "L01" and rows["m1"]["v3_topic_l2_id"] == "T001"
+    assert rows["m1"]["v3_status"] == "ok" and rows["m1"]["legacy_v3_topic_l1_id"] == "c01"
+    assert rows["m2"]["v3_status"] == "flagged"
+    assert rows["m-unmatched"]["v3_status"] == "not_in_rescan_pool"
+    assert rows["m-unmatched"]["v3_topic_l1_id"] is None and rows["m-unmatched"]["has_v3_topic"] is False
+    assert rows["m1"]["v3_predicted_type"] == "投诉" and rows["m1"]["v3_release_id"] == mod.DEFAULT_RELEASE_ID
+
