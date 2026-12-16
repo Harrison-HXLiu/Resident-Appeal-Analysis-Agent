@@ -56,7 +56,7 @@ onBeforeUnmount(() => off?.())
           回复日期间隔非行政办结耗时；未知地域单列；案例声音以议题级聚合描述呈现，真实脱敏原声待逐条展示授权。
         </p>
         <p class="tiny">
-          数据采集更新时间：采集更新时间未记录 · 数据版本与统计口径见
+          数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }} · 数据版本 {{ meta.versions?.release_id || '—' }} · 数据版本与统计口径见
           <router-link to="/notes">数据说明与限制</router-link>
         </p>
       </div>

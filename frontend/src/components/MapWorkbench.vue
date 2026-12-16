@@ -1031,7 +1031,7 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
 
     <p class="scope-note tiny muted">
       口径：{{ state.quarter === 'ALL' ? (state.year ? state.year + '年累计' : '全部季度累计') : quarterLabel(state.quarter) + ' 单季' }}；
-      未知地域记录单列，不并入任何城市。采集更新时间：未记录（不以系统时间替代）。数据版本 {{ meta.versions?.release_id ?? '—' }} ·
+      未知地域记录单列，不并入任何城市。数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }}。数据版本 {{ meta.versions?.release_id ?? '—' }} ·
       <router-link to="/notes">数据说明</router-link>
     </p>
   </section>

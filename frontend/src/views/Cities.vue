@@ -628,7 +628,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
       与「地图统计口径」（有日期且分类成功）不同；身份总量另含已确认重复入库记录（仅从统计层排除，不物理删除）。
       「可简报季度」来自报告索引（{{ fmtInt(indexRows.length) }} 个城市季度组合，覆盖 {{ indexCityCount }} 个城市），
       与「记录覆盖季度数」的差额为无可用报告数据的季度。
-      数据采集更新时间：采集更新时间未记录。
+      数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }}。
     </p>
   </div>
 </template>
