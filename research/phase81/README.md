@@ -23,4 +23,4 @@
 - 数据包：`/root/autodl-tmp/rads/datasets/phase81/`（仅脱敏研究字段）。
 - 输出与适配器：`/root/autodl-tmp/rads/{checkpoints,outputs,logs,control}`。
 - 安全红线：系统盘可用 ≥5 GiB，数据盘可用 ≥8 GiB；不保存多份基座/合并权重/量化副本；不关闭/释放实例。
-- 不在仓库、交付、日志中写入凭据；SSH 入口仅通过本机 `~/.rads_ctl/.autodl_pw` 与 `autodlssh.sh`。
+- 不在仓库、交付、日志中写入凭据；SSH 入口仅通过受保护的本机凭据文件（工作区外，不写入仓库/日志/交付）与 `autodlssh.sh`。
