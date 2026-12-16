@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import { AbortedError } from '../api/http'
-import { cityName, ensureMeta, fmtInt, l1Name, l2Name, meta, quarterLabel } from '../state/meta'
+import { cityName, ensureMeta, fmtInt, isAttributeRetired, l1Name, l2Name, meta, quarterLabel } from '../state/meta'
 import type { SearchCoverage, SearchPayload } from '../types'
 
 const form = reactive({
@@ -27,6 +27,7 @@ const state = reactive({
 })
 
 let ac: AbortController | null = null
+const ctypeRetired = computed(() => isAttributeRetired('ctype'))
 
 const l2Options = computed(() => {
   const all = meta.topics?.l2 ?? []
@@ -69,7 +70,7 @@ async function run(offset = 0) {
     if (form.quarter) filters.quarter_effective = form.quarter
     if (form.l1) filters.v3_topic_l1_id = form.l1
     if (form.l2) filters.v3_topic_l2_id = form.l2
-    if (form.ctype) filters.predicted_ctype = form.ctype
+    if (form.ctype && !ctypeRetired.value) filters.predicted_ctype = form.ctype
     const r = await api.search(
       {
         mode,
@@ -202,7 +203,7 @@ onBeforeUnmount(() => ac?.abort())
               <option v-for="t in l2Options" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>
           </div>
-          <div class="field">
+          <div v-if="!ctypeRetired" class="field">
             <label>诉求性质</label>
             <select class="select" v-model="form.ctype" aria-label="诉求性质">
               <option value="">全部</option>
@@ -266,7 +267,7 @@ onBeforeUnmount(() => ac?.abort())
                 <p class="r-topics">
                   <span class="r-l2">{{ l2Name(r.v3_topic_l2_id) || '未分类' }}</span>
                   <span class="tiny muted">{{ l1Name(r.v3_topic_l1_id) }}</span>
-                  <span v-if="r.predicted_ctype" class="chip">{{ ctypeLabel(r.predicted_ctype) }}</span>
+                  <span v-if="r.predicted_ctype && !ctypeRetired" class="chip">{{ ctypeLabel(r.predicted_ctype) }}</span>
                 </p>
                 <p v-if="r.snippet" class="r-snippet">{{ r.snippet }}</p>
                 <p v-else class="r-snippet muted tiny">（结构化结果不含文本摘要）</p>

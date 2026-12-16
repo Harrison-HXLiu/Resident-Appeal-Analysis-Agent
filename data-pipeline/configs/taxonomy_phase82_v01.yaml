@@ -1,0 +1,1064 @@
+schema_version: '2.0'
+taxonomy_version: rads-taxonomy-v0.1-l1-confirmed
+taxonomy_status: CLIENT_CONFIRMED_L1_18__V0.1_158_L2_EMPIRICAL_BASELINE
+effective_date: '2026-12-14'
+owner: phase82-research
+language: zh-CN
+source_taxonomy_json: research/phase81/taxonomy_v01/TAXONOMY_V01.json
+source_sha256: b85a7ffd5db1b2052c2cdcb7dc4bd67f0125bb24f4a687539b7c9fe141b1c97b
+counts:
+  l1: 18
+  l2: 158
+  boundary_rules: 38
+l1_confirmed_rename:
+  L01:
+    from: 住房
+    to: 住房及服务
+    stable_id_preserved: true
+principles:
+- 一级标签18个领域由甲方确认，本轮不再开展一级合并、拆分和新增；L01稳定ID保留，名称统一为“住房及服务”。
+- 二级标签以甲方《居民政策诉求主题标签体系 V0.1.xlsx》的158类及分类边界为固定实证研究基线，不将旧分类结果简单改名冒充新版结果。
+- 单条留言保留唯一主要一级、主要二级及多个独立次要议题；次要议题可跨一级；仅能确定一级时允许二级为空。
+- 分类以居民希望解决的具体事项为准；多主题留言按核心诉求定主标签，独立次要诉求另行记录。
+- 二级标签实证状态区分沿用与改动类别；改动类别需在五项实证研究中定向验证，最终调整由甲方决定。
+- 稳定性：T001–T160为固定内部ID；原始Excel未使用T022、T028，保持空缺不复用。
+labels:
+- label_id: L01_l1
+  name: 住房及服务
+  level: 1
+  l2_count: 13
+  secondary:
+  - l2_id: T001
+    l2_name: 商品房交易与一般交付
+    l1_id: L01
+    l2_definition: 商品房认购、签约、交易退款及未进入实质性停工处置的一般逾期交付。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T002
+    l2_name: 物业服务与物业费
+    l1_id: L01
+    l2_definition: 物业保洁、安保、绿化、共用区域日常养护及物业费标准与收缴。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T003
+    l2_name: 业主自治与共同权益
+    l1_id: L01
+    l2_definition: 业主大会、业委会成立换届、共有收益与共有权、物业选聘与更换。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T004
+    l2_name: 房屋质量
+    l1_id: L01
+    l2_definition: 渗漏裂缝、精装修交付标准、施工质量缺陷与维修
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T005
+    l2_name: 产权办理
+    l1_id: L01
+    l2_definition: 不动产登记、办证进度、历史遗留产权问题
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T006
+    l2_name: 维修基金
+    l1_id: L01
+    l2_definition: 住宅专项维修资金的交存、使用与续筹
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T007
+    l2_name: 住房租赁
+    l1_id: L01
+    l2_definition: 租金押金、租赁合同、群租隔断与出租管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T008
+    l2_name: 公积金
+    l1_id: L01
+    l2_definition: 住房公积金的缴存、提取与贷款
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T009
+    l2_name: 保障性住房
+    l1_id: L01
+    l2_definition: 公租房、保障性租赁住房、限价房的申请、轮候与配租
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T010
+    l2_name: 危房及老旧住房改造
+    l1_id: L01
+    l2_definition: 老旧小区改造、危房鉴定与处置
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T011
+    l2_name: 住房补贴与市场调控
+    l1_id: L01
+    l2_definition: 购房补贴、车位与装修补贴、房价与住房政策意见
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T012
+    l2_name: 停工项目复工与保交楼
+    l1_id: L01
+    l2_definition: 商品房项目实质性停工、资金断裂、烂尾处置及保交楼项下资金监管、复工和交付。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T013
+    l2_name: 加装电梯
+    l1_id: L01
+    l2_definition: 既有住宅加装电梯的业主同意、资金分摊、审批与施工
+    empirical_status: 沿用，重点待验证
+    handling: 沿用原口径
+- label_id: L02_l1
+  name: 城市规划建设与更新
+  level: 1
+  l2_count: 6
+  secondary:
+  - l2_id: T014
+    l2_name: 城市规划
+    l1_id: L02
+    l2_definition: 控规调整、规划公示、用地性质与容积率变更
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T015
+    l2_name: 片区开发
+    l1_id: L02
+    l2_definition: 片区开发方案、土地整理与开发时序
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T016
+    l2_name: 棚改动迁
+    l1_id: L02
+    l2_definition: 棚改项目是否推进、动迁范围、批次、搬迁及整体过渡安排。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T017
+    l2_name: 征收拆迁安置
+    l1_id: L02
+    l2_definition: 具体被征收人的补偿、过渡费、安置房交付及强制拆迁程序争议。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T018
+    l2_name: 道路桥梁修建
+    l1_id: L02
+    l2_definition: 道路、桥梁、隧道等市政工程的新建与改扩建
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T019
+    l2_name: 工程建设管理
+    l1_id: L02
+    l2_definition: 工程施工组织、工期、围挡及施工占道撤除、渣土清运和工程款结算。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+- label_id: L03_l1
+  name: 城市管理
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_id: T020
+    l2_name: 市容市貌
+    l1_id: L03
+    l2_definition: 户外广告与门头招牌、沿街立面与环境卫生综合整治
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T021
+    l2_name: 占道经营与摊贩管理
+    l1_id: L03
+    l2_definition: 商铺外摆、夜市和流动摊贩的占道经营治理、疏导点设置及摊位秩序。
+    empirical_status: 改动未实证验证
+    handling: 合并
+  - l2_id: T023
+    l2_name: 违章建筑
+    l1_id: L03
+    l2_definition: 违法建设的认定、查处与拆除
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T024
+    l2_name: 垃圾清运与分类
+    l1_id: L03
+    l2_definition: 垃圾清运频次、分类投放点设置与分类管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T025
+    l2_name: 乱堆乱放
+    l1_id: L03
+    l2_definition: 杂物堆放、占用公共空间与清理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T026
+    l2_name: 公共场所活动秩序与养犬管理
+    l1_id: L03
+    l2_definition: 养犬管理及广场舞等公共活动的场地使用与日常秩序。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T027
+    l2_name: 市政设施与道路附属设施维护
+    l1_id: L03
+    l2_definition: 建成区公共道路、路灯、井盖、护栏、公厕等公共设施破损修复及日常养护。
+    empirical_status: 改动未实证验证
+    handling: 合并
+- label_id: L04_l1
+  name: 公用事业
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_id: T029
+    l2_name: 供暖
+    l1_id: L04
+    l2_definition: 供暖温度、停暖、报停与取暖费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T030
+    l2_name: 供水与停水
+    l1_id: L04
+    l2_definition: 供水运营主体负责的自来水水质、水压、停水及通知、接入、计费和恢复供水。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T031
+    l2_name: 供电
+    l1_id: L04
+    l2_definition: 停电、电费与转供电加价
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T032
+    l2_name: 燃气
+    l1_id: L04
+    l2_definition: 通气、改管、燃气安全与收费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T033
+    l2_name: 排水与下水道
+    l1_id: L04
+    l2_definition: 积水内涝、污水外溢与管网疏通
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T034
+    l2_name: 通信网络（宽带、话费、信号）
+    l1_id: L04
+    l2_definition: 宽带接入、移动通信覆盖与资费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T035
+    l2_name: 通用或综合公用事业计费
+    l1_id: L04
+    l2_definition: 跨项目通用收费规则或无法拆成单项的综合代收账单、抄表计费争议。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T036
+    l2_name: 充电设施安装
+    l1_id: L04
+    l2_definition: 充换电设施选址落地、安装接入、电力增容及安装障碍。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+- label_id: L05_l1
+  name: 交通出行
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_id: T037
+    l2_name: 公交地铁
+    l1_id: L05
+    l2_definition: 线路与站点调整、发车班次与准点
+    empirical_status: 沿用，重点待验证
+    handling: 沿用原口径
+  - l2_id: T038
+    l2_name: 道路通行与拥堵
+    l1_id: L05
+    l2_definition: 道路通行组织、拥堵、限行及工程期间绕行方案。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T039
+    l2_name: 停车供给与收费
+    l1_id: L05
+    l2_definition: 停车位供给、路内或场库停车管理及停车计费。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T040
+    l2_name: 交通信号
+    l1_id: L05
+    l2_definition: 信号配时、标志标线与交通设施
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T041
+    l2_name: 驾照车辆管理
+    l1_id: L05
+    l2_definition: 驾考、车辆登记、年检与车管业务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T042
+    l2_name: 共享单车
+    l1_id: L05
+    l2_definition: 共享单车的投放、停放与运维
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T043
+    l2_name: 客运班线
+    l1_id: L05
+    l2_definition: 城际与农村客运班线的开通、停运与票价
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T044
+    l2_name: 交通事故处理
+    l1_id: L05
+    l2_definition: 事故认定、报警处置与理赔协助
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L06_l1
+  name: 教育
+  level: 1
+  l2_count: 15
+  secondary:
+  - l2_id: T045
+    l2_name: 入学办理与学籍管理
+    l1_id: L06
+    l2_definition: 学校报名、录取、个人入学资格审核、注册学籍和转学。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T046
+    l2_name: 义务教育教学与课后服务
+    l1_id: L06
+    l2_definition: 义务教育阶段的课堂教学、课程落实、课后服务与作业负担。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T047
+    l2_name: 学前教育
+    l1_id: L06
+    l2_definition: 幼儿园园位、普惠办园及幼儿园报名和入园。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T048
+    l2_name: 校外培训
+    l1_id: L06
+    l2_definition: 校外培训机构的办学、课程与退费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T049
+    l2_name: 校园安全
+    l1_id: L06
+    l2_definition: 校园欺凌、校园周边安全与校内安全管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T050
+    l2_name: 教师师德
+    l1_id: L06
+    l2_definition: 教师职业行为、师德师风与师生关系
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T051
+    l2_name: 教育收费
+    l1_id: L06
+    l2_definition: 学费、住宿费、教辅校服与代收费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T052
+    l2_name: 毕业生档案
+    l1_id: L06
+    l2_definition: 毕业生档案的转递、查询与存放
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T053
+    l2_name: 考试组织与校历安排
+    l1_id: L06
+    l2_definition: 学校考试和升学考试的时间、流程、考点及学期、假期安排。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T054
+    l2_name: 教师队伍与教育人事
+    l1_id: L06
+    l2_definition: 教师招录、职称评聘与编制管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T055
+    l2_name: 高等教育与高校管理
+    l1_id: L06
+    l2_definition: 高校办学与转设、院系设置、研究生培养与高校内部管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T056
+    l2_name: 学生资助
+    l1_id: L06
+    l2_definition: 助学金、助学贷款、奖学金与困难补助
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T057
+    l2_name: 学校建设与布局调整
+    l1_id: L06
+    l2_definition: 学校新建、迁建、布局调整与建设进度
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T058
+    l2_name: 校园管理与后勤服务
+    l1_id: L06
+    l2_definition: 食堂与宿舍管理、校园开放与出入管理、学生日常管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T059
+    l2_name: 学区划片与入学规则
+    l1_id: L06
+    l2_definition: 学区范围划定、调整、多校划片以及地址与学校对应的适用规则。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+- label_id: L07_l1
+  name: 医疗
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_id: T060
+    l2_name: 就医与挂号
+    l1_id: L07
+    l2_definition: 号源、预约、就诊流程与专家号
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T061
+    l2_name: 医患纠纷
+    l1_id: L07
+    l2_definition: 诊疗争议、医疗事故认定与赔偿
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T062
+    l2_name: 药品供应与临床用药
+    l1_id: L07
+    l2_definition: 医疗服务中的药品供应、处方管理和临床用药。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T063
+    l2_name: 医院服务
+    l1_id: L07
+    l2_definition: 服务态度、住院床位、陪护与就诊环境
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T064
+    l2_name: 医疗费用
+    l1_id: L07
+    l2_definition: 检查费、药品费、自费项目与收费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T065
+    l2_name: 公共卫生服务
+    l1_id: L07
+    l2_definition: 疫苗接种、传染病防控、健康教育与基本公共卫生服务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T066
+    l2_name: 医疗机构与执业监管
+    l1_id: L07
+    l2_definition: 机构资质、执业登记、非法行医与医疗器械备案
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L08_l1
+  name: 社会保障与社会救助
+  level: 1
+  l2_count: 10
+  secondary:
+  - l2_id: T067
+    l2_name: 养老保险
+    l1_id: L08
+    l2_definition: 养老保险参保、缴费及补缴、关系转移、退休手续和养老金待遇。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T068
+    l2_name: 医保参保与待遇
+    l1_id: L08
+    l2_definition: 具体医疗保险的参保、缴费、转移、报销及待遇规则。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T069
+    l2_name: 综合社保缴纳、补缴与转移
+    l1_id: L08
+    l2_definition: 险种未指明或多险种合办的参保、缴纳、补缴、转移，包括灵活就业综合社保。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T070
+    l2_name: 低保与特困救助
+    l1_id: L08
+    l2_definition: 认定条件、动态调整与待遇发放
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T071
+    l2_name: 残疾人保障与优抚
+    l1_id: L08
+    l2_definition: 残疾人补贴、伤残抚恤与优待
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T072
+    l2_name: 临时救助
+    l1_id: L08
+    l2_definition: 突发困难临时救助的申请与发放
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T073
+    l2_name: 生育保险待遇
+    l1_id: L08
+    l2_definition: 生育保险参保缴费、待遇、津贴申领及涉及生育保险的产假待遇。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T074
+    l2_name: 退役军人安置
+    l1_id: L08
+    l2_definition: 退役安置、抚恤与就业扶持
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T075
+    l2_name: 医疗救助
+    l1_id: L08
+    l2_definition: 大病保险、医疗救助的申请与结算
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T076
+    l2_name: 生育支持与奖励扶助
+    l1_id: L08
+    l2_definition: 独生子女奖励扶助、育儿补贴与计生家庭扶助
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L09_l1
+  name: 劳动就业与收入
+  level: 1
+  l2_count: 15
+  secondary:
+  - l2_id: T077
+    l2_name: 欠薪与讨薪
+    l1_id: L09
+    l2_definition: 工资拖欠、讨薪与工资支付
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T078
+    l2_name: 劳动合同
+    l1_id: L09
+    l2_definition: 合同订立、解除与经济补偿
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T079
+    l2_name: 加班工时
+    l1_id: L09
+    l2_definition: 加班安排、工时与加班费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T080
+    l2_name: 招聘考试
+    l1_id: L09
+    l2_definition: 招录公告、考试组织与招录公平性
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T081
+    l2_name: 失业
+    l1_id: L09
+    l2_definition: 失业登记、失业保险待遇与再就业
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T082
+    l2_name: 劳动仲裁与争议处理
+    l1_id: L09
+    l2_definition: 劳动仲裁、劳动争议调解或执行等程序的启动与处理。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T083
+    l2_name: 职业资格
+    l1_id: L09
+    l2_definition: 职业资格与技能等级认定
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T084
+    l2_name: 个税
+    l1_id: L09
+    l2_definition: 个人所得税申报、扣除与汇算
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T085
+    l2_name: 就业创业扶持
+    l1_id: L09
+    l2_definition: 创业担保贷款、就业补贴与就业服务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T086
+    l2_name: 职称评审
+    l1_id: L09
+    l2_definition: 职称申报、评审与聘任
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T087
+    l2_name: 职业技能培训
+    l1_id: L09
+    l2_definition: 培训项目、培训补贴与技能提升
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T088
+    l2_name: 人才引进
+    l1_id: L09
+    l2_definition: 人才政策、落户与引进待遇
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T089
+    l2_name: 工伤与职业病
+    l1_id: L09
+    l2_definition: 工伤认定、伤残鉴定、职业病诊断及对应工伤保险待遇办理。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T090
+    l2_name: 平台用工与灵活就业服务
+    l1_id: L09
+    l2_definition: 平台用工规则、算法派单、账号用工限制及灵活就业专门服务。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T091
+    l2_name: 机关事业单位待遇与津补贴
+    l1_id: L09
+    l2_definition: 机关事业单位工资标准、津补贴与绩效待遇
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L10_l1
+  name: 生态环境
+  level: 1
+  l2_count: 10
+  secondary:
+  - l2_id: T092
+    l2_name: 噪音扰民
+    l1_id: L10
+    l2_definition: 施工、商业、生活噪音以及广场舞等活动的音量扰民
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T093
+    l2_name: 餐饮油烟
+    l1_id: L10
+    l2_definition: 餐饮油烟排放与净化设施
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T094
+    l2_name: 废气与大气污染
+    l1_id: L10
+    l2_definition: 工业废气、焚烧与大气环境质量
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T095
+    l2_name: 水污染
+    l1_id: L10
+    l2_definition: 河道水体、排污口与黑臭水体
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T096
+    l2_name: 土壤污染
+    l1_id: L10
+    l2_definition: 土壤污染、固废倾倒与场地修复
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T097
+    l2_name: 异味
+    l1_id: L10
+    l2_definition: 垃圾站、污水厂与其他异味源
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T098
+    l2_name: 扬尘
+    l1_id: L10
+    l2_definition: 工地扬尘、道路遗撒与裸土覆盖
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T099
+    l2_name: 生态保护与修复
+    l1_id: L10
+    l2_definition: 生态破坏与违法开发、荒漠化治理、造林绿化与水土保持
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T100
+    l2_name: 野生动物保护
+    l1_id: L10
+    l2_definition: 野生动物的捕猎、交易、饲养与保护
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T101
+    l2_name: 节能减排与低碳转型
+    l1_id: L10
+    l2_definition: 节能降耗、能耗管理、碳排放与绿色低碳
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L11_l1
+  name: 公共安全
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_id: T102
+    l2_name: 社会治安
+    l1_id: L11
+    l2_definition: 盗窃、治安案件与安全防范
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T103
+    l2_name: 消防安全
+    l1_id: L11
+    l2_definition: 消防通道、消防设施与火灾隐患
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T104
+    l2_name: 食品药品安全监管
+    l1_id: L11
+    l2_definition: 食品、药品质量安全风险、涉安全事件的控制、查处和监管执法。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T105
+    l2_name: 诈骗
+    l1_id: L11
+    l2_definition: 追查诈骗犯罪、报案追赃和针对诈骗的预防宣传。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T106
+    l2_name: 社会秩序
+    l1_id: L11
+    l2_definition: 公共场所秩序、娱乐场所与网吧经营秩序及治安管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T107
+    l2_name: 应急管理与突发事件处置
+    l1_id: L11
+    l2_definition: 突发事件中的即时预警响应、救援调度、疏散及疫情应急措施。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+  - l2_id: T108
+    l2_name: 安全生产
+    l1_id: L11
+    l2_definition: 生产经营安全、隐患排查与事故处置
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T109
+    l2_name: 防灾减灾与气象服务
+    l1_id: L11
+    l2_definition: 常态防汛、抗旱、防灾准备、气象监测预报和人工影响天气。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+- label_id: L12_l1
+  name: 市场监管与消费维权
+  level: 1
+  l2_count: 9
+  secondary:
+  - l2_id: T110
+    l2_name: 消费合同履约与售后服务
+    l1_id: L12
+    l2_definition: 一般商品或服务的交付、退款、换货、售后及三包义务兑现。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T111
+    l2_name: 预付式消费与商家跑路
+    l1_id: L12
+    l2_definition: 预付卡、储值消费与商家失联
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T112
+    l2_name: 虚假宣传
+    l1_id: L12
+    l2_definition: 虚假广告、夸大宣传与误导
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T113
+    l2_name: 产品质量缺陷与召回
+    l1_id: L12
+    l2_definition: 商品本身质量缺陷、抽检、质量整改及召回。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T114
+    l2_name: 企业经营与市场监管
+    l1_id: L12
+    l2_definition: 企业合规经营、经营行为及一般市场经营监管。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T115
+    l2_name: 营业执照
+    l1_id: L12
+    l2_definition: 执照的办理、变更与注销
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T116
+    l2_name: 招商
+    l1_id: L12
+    l2_definition: 招商引资政策与项目落地
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T117
+    l2_name: 价格与收费监管
+    l1_id: L12
+    l2_definition: 明码标价、价格行为与收费监管
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T118
+    l2_name: 消费补贴（以旧换新）
+    l1_id: L12
+    l2_definition: 家电、汽车等消费品补贴与以旧换新政策的申领与兑现
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L13_l1
+  name: 金融理财
+  level: 1
+  l2_count: 7
+  secondary:
+  - l2_id: T119
+    l2_name: 网络借贷纠纷
+    l1_id: L13
+    l2_definition: 网络借贷、催收与平台纠纷
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T120
+    l2_name: 非法集资清退与理财欺诈纠纷
+    l1_id: L13
+    l2_definition: 非法集资项目清退、投资资金处置及理财销售与兑付纠纷。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T121
+    l2_name: 银行服务与收费
+    l1_id: L13
+    l2_definition: 账户、贷款、收费与银行服务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T122
+    l2_name: 征信问题
+    l1_id: L13
+    l2_definition: 征信记录、异议与修复
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T123
+    l2_name: 保险纠纷
+    l1_id: L13
+    l2_definition: 保险理赔、退保与销售纠纷
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T124
+    l2_name: 民间借贷
+    l1_id: L13
+    l2_definition: 个人之间的借贷与追讨
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T125
+    l2_name: 证券与资本市场
+    l1_id: L13
+    l2_definition: 股票、基金与证券交易相关诉求
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L14_l1
+  name: 文体旅游
+  level: 1
+  l2_count: 8
+  secondary:
+  - l2_id: T126
+    l2_name: 景区与旅游服务
+    l1_id: L14
+    l2_definition: 景区门票、服务与旅游市场秩序
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T127
+    l2_name: 文体设施
+    l1_id: L14
+    l2_definition: 体育场馆、文化场馆与设施开放
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T128
+    l2_name: 文化活动
+    l1_id: L14
+    l2_definition: 文化活动组织与公共文化服务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T129
+    l2_name: 公园
+    l1_id: L14
+    l2_definition: 公园的建设、开放与管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T130
+    l2_name: 大型演出活动审批
+    l1_id: L14
+    l2_definition: 演出活动审批与安全保障
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T131
+    l2_name: 广播电视服务
+    l1_id: L14
+    l2_definition: 广播电视节目、广告播出与频道服务
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T132
+    l2_name: 文物与文化遗产
+    l1_id: L14
+    l2_definition: 文物保护、修缮与非物质文化遗产
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T133
+    l2_name: 网络文化与出版监管
+    l1_id: L14
+    l2_definition: 网络游戏、网络文化与出版物内容监管
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L15_l1
+  name: 农业农村
+  level: 1
+  l2_count: 9
+  secondary:
+  - l2_id: T134
+    l2_name: 土地承包与流转
+    l1_id: L15
+    l2_definition: 承包经营权、流转合同与确权
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T135
+    l2_name: 宅基地纠纷
+    l1_id: L15
+    l2_definition: 宅基地使用权、审批与纠纷
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T136
+    l2_name: 惠农补贴
+    l1_id: L15
+    l2_definition: 农业补贴的申报、核定与发放
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T137
+    l2_name: 村级公共设施与集中供水
+    l1_id: L15
+    l2_definition: 村级道路、路灯、绿化及村级集中供水项目建设和村管设施维护。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T138
+    l2_name: 农村人居环境
+    l1_id: L15
+    l2_definition: 农村生活垃圾、污水与村容整治
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T139
+    l2_name: 基层治理与村务公开
+    l1_id: L15
+    l2_definition: 村社换届选举、村务公开与集体资产管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T140
+    l2_name: 渔业资源与水产管理
+    l1_id: L15
+    l2_definition: 禁渔期管理、捕捞与垂钓、水产养殖
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T141
+    l2_name: 畜牧兽医与动物防疫
+    l1_id: L15
+    l2_definition: 畜禽养殖、动物疫病防控与检疫
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T142
+    l2_name: 农业机械管理
+    l1_id: L15
+    l2_definition: 农机购置、注册登记、作业与安全监管
+    empirical_status: 沿用，重点待验证
+    handling: 沿用原口径
+- label_id: L16_l1
+  name: 民政与社会事务
+  level: 1
+  l2_count: 6
+  secondary:
+  - l2_id: T143
+    l2_name: 婚姻登记
+    l1_id: L16
+    l2_definition: 结婚离婚登记与婚姻登记档案
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T144
+    l2_name: 殡葬服务
+    l1_id: L16
+    l2_definition: 殡葬服务、墓地与收费
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T145
+    l2_name: 社会组织
+    l1_id: L16
+    l2_definition: 社会组织的登记、管理与活动
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T146
+    l2_name: 社区养老服务
+    l1_id: L16
+    l2_definition: 社区养老服务、助餐与照护
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T147
+    l2_name: 收养与儿童福利
+    l1_id: L16
+    l2_definition: 收养登记、孤儿与困境儿童保障
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T148
+    l2_name: 宗教事务
+    l1_id: L16
+    l2_definition: 宗教活动场所、宗教活动与教职人员管理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+- label_id: L17_l1
+  name: 政务服务
+  level: 1
+  l2_count: 11
+  secondary:
+  - l2_id: T149
+    l2_name: 通用政务办事规则解释
+    l1_id: L17
+    l2_definition: 解释综合政务服务规则，涉及通用办事条件、办理对象或渠道。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T150
+    l2_name: 通用办事流程与材料规则
+    l1_id: L17
+    l2_definition: 要求解释或调整通用办事环节、材料要求、法定时限或办理渠道。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T151
+    l2_name: 通用证照申领与办理
+    l1_id: L17
+    l2_definition: 未设专项二级标签的行政证照申领、变更、材料及办理进度。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T152
+    l2_name: 户籍户政
+    l1_id: L17
+    l2_definition: 户口迁移、落户与身份证办理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T153
+    l2_name: 政府信息公开
+    l1_id: L17
+    l2_definition: 信息公开申请、答复与公开内容
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T154
+    l2_name: 政务窗口服务与办理时效
+    l1_id: L17
+    l2_definition: 要求整改窗口服务态度、排队、咨询响应或已受理的通用事项办理缓慢。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T155
+    l2_name: 行政受理与履责
+    l1_id: L17
+    l2_definition: 主要要求行政机关正式受理、答复或履行明确职责，表现为拒绝受理、推诿或到期无履责结果。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+  - l2_id: T156
+    l2_name: 税务（契税与规费）
+    l1_id: L17
+    l2_definition: 契税与各类规费的申报与缴纳
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T157
+    l2_name: 干部作风与违纪举报
+    l1_id: L17
+    l2_definition: 公职人员违纪、腐败与作风问题的举报与处理
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T158
+    l2_name: 政务网站服务
+    l1_id: L17
+    l2_definition: 政务网站、公众号与线上办事系统
+    empirical_status: 沿用，二级待验证
+    handling: 沿用原口径
+  - l2_id: T159
+    l2_name: 行政执法程序与处罚争议
+    l1_id: L17
+    l2_definition: 主要要求审查具体执法行为、纠正执法程序或撤销、变更行政处罚。
+    empirical_status: 改动未实证验证
+    handling: 更名及口径调整
+- label_id: L18_l1
+  name: 其他/综合
+  level: 1
+  l2_count: 1
+  secondary:
+  - l2_id: T160
+    l2_name: 其他明确事项
+    l1_id: L18
+    l2_definition: 已识别具体目标且18个领域均找不到合适业务归属的有效事项。
+    empirical_status: 改动未实证验证
+    handling: 口径调整
+retired_topics: []

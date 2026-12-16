@@ -16,10 +16,12 @@ import type {
   SearchQueryBody,
   TopicDictionaries,
   VersionInfo,
+  AttributesOverview,
 } from '../types'
 
 export const api = {
   versions: () => getJSON<VersionInfo>('/api/v1/data/versions'),
+  attributesOverview: (o?: RequestOptions) => getJSON<AttributesOverview>('/api/v1/attributes/overview', o),
   national: (o?: RequestOptions) => getJSON<NationalPayload>('/api/v1/statistics/national', o),
   cities: (limit = 500, o?: RequestOptions) => getJSON<CityRow[]>(`/api/v1/statistics/cities${qs({ limit })}`, o),
   cityQuarters: (cityId: string, o?: RequestOptions) =>

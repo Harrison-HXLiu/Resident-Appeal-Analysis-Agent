@@ -30,6 +30,7 @@ PROXY_PREFIXES = (
     "/api/v1/reports",
     "/api/v1/quality",
     "/api/v1/capabilities",
+    "/api/v1/attributes",
 )
 
 

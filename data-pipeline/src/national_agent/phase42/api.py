@@ -115,6 +115,12 @@ class ProductService:
 
             index_path = self.cfg.output_path("reports_dir") / "report_index.parquet"
             self.report_index = _read(index_path) if index_path.exists() else []
+            manifest_path = self.cfg.paths.release_root / "RELEASE_MANIFEST.json"
+            if manifest_path.exists():
+                try:
+                    self.release_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                except Exception:
+                    self.release_manifest = {}
             self._loaded = True
 
     def ensure(self) -> "ProductService":
@@ -127,6 +133,28 @@ def _read(path: Path) -> list[dict]:
     import polars as pl
 
     return pl.read_parquet(path).to_dicts()
+
+
+def release_metadata(cfg, manifest: dict | None = None) -> dict:
+    rel = dict(cfg.raw.get("release", {}))
+    out: dict[str, Any] = {}
+    for key in (
+        "topic_classification_version",
+        "ctype_classification_version",
+        "privacy_version",
+        "attributes_version",
+        "attribute_model_version",
+        "active_attributes",
+        "retired_attributes",
+    ):
+        if key in rel:
+            out[key] = rel[key]
+    manifest = manifest or {}
+    if manifest.get("generated_at_utc"):
+        out["release_generated_at"] = manifest["generated_at_utc"]
+    if rel.get("data_updated_at"):
+        out["data_updated_at"] = rel["data_updated_at"]
+    return out
 
 
 def envelope(service: ProductService, data: Any, **extra: Any) -> dict:
@@ -212,6 +240,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
                 "duplicate_policy_version": "statistical-duplicate-policy-v1/1.0.0",
                 "api_version": API_VERSION,
                 "schema_version": SCHEMA_VERSION,
+                **release_metadata(cfg, svc.release_manifest),
             },
         )
 
@@ -524,7 +553,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             svc,
             {
                 "data_quality": svc.quality_rows,
-                "model_quality": {
+                "model_quality": cfg.section("model_quality") or {
                     "reference_source": cfg.section("quality").get("reference_source"),
                     "manual_validation": cfg.section("quality").get("manual_validation"),
                     "l1_macro_f1": 0.7283,
@@ -539,9 +568,11 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
         )
 
     from .api_ext import register as _register_ext
+    from .attributes_api import register_attributes as _register_attributes
     from .search_api import register_search as _register_search
 
     _register_ext(app, service, check_release)
+    _register_attributes(app, service, check_release)
     _register_search(app, service, check_release)
 
     @app.post("/api/v1/tasks/report-export")

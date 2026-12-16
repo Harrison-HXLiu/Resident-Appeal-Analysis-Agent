@@ -5,6 +5,9 @@ one place while keeping `api.py` readable.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import polars as pl
 from fastapi import FastAPI, HTTPException, Query, Request
 
@@ -47,7 +50,17 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
     @app.get("/api/v1/capabilities")
     def capabilities() -> dict:
         svc = get_service()
-        return envelope(svc, CAPABILITIES)
+        cap = json.loads(json.dumps(CAPABILITIES))
+        rel = dict(svc.cfg.raw.get("release", {}))
+        attr_path = svc.cfg.output_path("statistics_dir") / "attributes_overview.json"
+        cap["release_features"] = {
+            "four_dim_attributes": bool(attr_path.exists()),
+            "attributes_endpoint": "/api/v1/attributes/overview",
+            "active_attributes": rel.get("active_attributes"),
+            "retired_attributes": rel.get("retired_attributes", []),
+            "attributes_version": rel.get("attributes_version"),
+        }
+        return envelope(svc, cap)
 
     @app.get("/dictionaries/{kind}")
     @app.get("/api/v1/dictionaries/{kind}")

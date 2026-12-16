@@ -94,10 +94,11 @@ def build_package(cfg: Phase42Config, out_dir: Path) -> dict:
                 }
             )
 
+    taxonomy_src = cfg.input_path("taxonomy")
     dictionary_sources = {
-        "dictionaries/taxonomy_v1.1.yaml": cfg.input_path("taxonomy"),
+        f"dictionaries/{taxonomy_src.name}": taxonomy_src,
         "dictionaries/ctype_mapping_v1.yaml": cfg.input_path("ctype_mapping"),
-        "configs/rads_v3.yaml": cfg.paths.config_path,
+        f"configs/{cfg.paths.config_path.name}": cfg.paths.config_path,
     }
     for rel_name, source in dictionary_sources.items():
         if not source.exists():
@@ -161,6 +162,9 @@ def build_package(cfg: Phase42Config, out_dir: Path) -> dict:
         },
         "skipped": skipped,
     }
+    for _opt in ("topic_classification_version", "ctype_classification_version", "attributes_version", "attribute_model_version", "active_attributes", "retired_attributes", "data_updated_at"):
+        if _opt in cfg.raw.get("release", {}):
+            manifest[_opt] = cfg.raw["release"][_opt]
     manifest_path = staging / "RELEASE_MANIFEST.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 

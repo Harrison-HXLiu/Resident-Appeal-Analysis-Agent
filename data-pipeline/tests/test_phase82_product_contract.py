@@ -1,0 +1,135 @@
+"""Phase 8.2 product contract tests: V0.1 taxonomy, four-dim attributes, version metadata."""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from national_agent.phase42.api import release_metadata
+from national_agent.phase42.attributes_api import register_attributes
+from national_agent.phase42.config import Phase42Config, Phase42Paths
+from national_agent.phase42.taxonomy import Taxonomy
+
+PIPE = Path(__file__).resolve().parents[1]
+
+
+def test_phase82_taxonomy_v01_loads_18_l1_158_l2():
+    cfg = yaml.safe_load((PIPE / "configs" / "rads_v82_candidate.yaml").read_text(encoding="utf-8"))
+    tax_path = PIPE / "configs" / "taxonomy_phase82_v01.yaml"
+    tax = Taxonomy(tax_path, department_map=cfg["taxonomy_departments"])
+    assert tax.version == "rads-taxonomy-v0.1-l1-confirmed"
+    assert len(tax.l1_ids) == 18
+    assert len(tax.l2_ids) == 158
+    assert tax.l1_name("L01") == "住房及服务"
+    assert tax.l2_name("T001") == "商品房交易与一般交付"
+    assert tax.l2_parent("T001") == "L01"
+    assert tax.l2_parent("T160") == "L18"
+    assert len(tax.l1_children("L05")) == 8
+    assert tax.department_for_l1("L01") == "住建"
+    assert set(cfg["taxonomy_departments"]) == {f"L{i:02d}" for i in range(1, 19)}
+    assert cfg["release"]["taxonomy_version"] == tax.version
+    assert cfg["release"]["release_id"] == "rads-product-8.2.0-candidate"
+    assert cfg["release"]["active_attributes"] == ["nature", "sentiment", "response_efficiency", "response_mode"]
+    assert cfg["release"]["retired_attributes"] == ["ctype"]
+
+
+def test_release_metadata_includes_phase82_fields_and_legacy_has_none():
+    raw = {
+        "release": {
+            "release_id": "rads-product-8.2.0-candidate",
+            "statistics_version": "s",
+            "taxonomy_version": "t",
+            "template_version": "tp",
+            "approval_status": "candidate_pending_approval",
+            "manual_validation": "PENDING_MANUAL_VALIDATION",
+            "privacy_version": "p",
+            "attributes_version": "phase82-four-dim-v1",
+            "attribute_model_version": "phase82-attr_r16",
+            "active_attributes": ["nature", "sentiment", "response_efficiency", "response_mode"],
+            "retired_attributes": ["ctype"],
+            "data_updated_at": "2026-12-16",
+        }
+    }
+    cfg = SimpleNamespace(raw=raw)
+    meta = release_metadata(cfg, {"generated_at_utc": "2026-12-16T00:00:00Z"})
+    assert meta["attributes_version"] == "phase82-four-dim-v1"
+    assert meta["retired_attributes"] == ["ctype"]
+    assert meta["release_generated_at"] == "2026-12-16T00:00:00Z"
+    assert meta["data_updated_at"] == "2026-12-16"
+    legacy = SimpleNamespace(raw={"release": {"release_id": "old", "privacy_version": "p"}})
+    legacy_meta = release_metadata(legacy, {})
+    assert "attributes_version" not in legacy_meta and "retired_attributes" not in legacy_meta
+
+
+def _load_builder():
+    path = PIPE / "scripts" / "rads_build_phase82_attributes.py"
+    spec = importlib.util.spec_from_file_location("rads_build_phase82_attributes", path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_phase82_attributes_builder_restructures_four_dims(tmp_path: Path):
+    mod = _load_builder()
+    source = {
+        "limitations": ["No human gold"],
+        "version_manifest": {"topic_taxonomy": "V0.1"},
+        "dimensions": {
+            "nature": {"sample_n": 10, "distribution_ai_pass1": {"投诉": 6, "咨询": 4}, "sft_dev_vs_ai_ref": 0.925},
+            "sentiment": {"sample_n": 10, "distribution_ai_pass1": {"负面": 7, "中性": 3}, "sft_dev_vs_ai_ref": 0.92},
+            "response_efficiency": {"metric_name": "已记录回复时间差", "duration_nonnegative": {"n": 100, "median_days": 4.0}},
+            "response_mode": {"n": 20, "final_label_counts": {"政策解释": 8, "已采取措施": 2}, "final_is_applicable_rate": 0.9},
+        },
+    }
+    src = tmp_path / "four.json"
+    src.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+    out = mod.build_overview(src, generated_at="2026-12-16T00:00:00+0800")
+    assert out["schema"] == "rads-phase82-attributes-overview-v1"
+    assert list(out["dimensions"]) == ["nature", "sentiment", "response_efficiency", "response_mode"]
+    nature = out["dimensions"]["nature"]
+    assert nature["label"] == "诉求性质"
+    assert nature["distribution"][0] == {"label": "投诉", "count": 6, "share_pct": 60.0}
+    assert out["limitations"] == ["No human gold"]
+    out_path = tmp_path / "statistics" / "attributes_overview.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    assert out_path.exists()
+
+
+class _FakeService:
+    def __init__(self, cfg):
+        self.cfg = cfg
+
+    def ensure(self):
+        return self
+
+
+def test_attributes_endpoint_present_and_absent(tmp_path: Path):
+    stats = tmp_path / "statistics"
+    stats.mkdir()
+    payload = {"schema": "rads-phase82-attributes-overview-v1", "dimensions": {"nature": {"label": "诉求性质"}}, "limitations": ["AI ref"]}
+    (stats / "attributes_overview.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    paths = Phase42Paths(data_root=tmp_path, release_root=tmp_path, cache_root=tmp_path, report_root=tmp_path, config_path=tmp_path / "cfg.yaml")
+    cfg = Phase42Config(paths=paths, raw={"release": {"release_id": "rads-product-8.2.0-candidate", "statistics_version": "s", "taxonomy_version": "t", "template_version": "tp", "approval_status": "candidate_pending_approval", "manual_validation": "PENDING_MANUAL_VALIDATION"}, "outputs": {"statistics_dir": "statistics"}})
+    app = FastAPI()
+    register_attributes(app, _FakeService(cfg), lambda request: None)
+    client = TestClient(app)
+    r = client.get("/api/v1/attributes/overview")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["release_id"] == "rads-product-8.2.0-candidate"
+    assert body["data"]["dimensions"]["nature"]["label"] == "诉求性质"
+    assert body["limitations"] == ["AI ref"]
+    (stats / "attributes_overview.json").unlink()
+    r2 = client.get("/api/v1/attributes/overview")
+    assert r2.status_code == 503
+    b2 = r2.json()
+    detail = (b2.get("error") or {}).get("detail") or b2.get("detail") or ""
+    assert "expected statistics/attributes_overview.json" in detail

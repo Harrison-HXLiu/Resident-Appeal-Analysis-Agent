@@ -142,6 +142,49 @@ export interface VersionInfo {
   manual_validation?: string
   duplicate_policy_version?: string
   approval_status?: string
+  topic_classification_version?: string
+  ctype_classification_version?: string
+  attributes_version?: string
+  attribute_model_version?: string
+  active_attributes?: string[]
+  retired_attributes?: string[]
+  release_generated_at?: string
+  data_updated_at?: string
+  [k: string]: unknown
+}
+
+export interface AttributeDistributionRow {
+  label: string
+  count: number
+  share_pct: number | null
+}
+
+export interface AttributeDimension {
+  key: string
+  label: string
+  sample_n?: number
+  n?: number
+  distribution?: AttributeDistributionRow[]
+  primary_distribution?: AttributeDistributionRow[]
+  final_is_applicable_rate?: number
+  multi_label_rate_among_applicable?: number
+  metric_name?: string
+  duration_nonnegative?: Record<string, number>
+  observation_window_reply_rates_pct?: Record<string, number>
+  sft_dev_vs_ai_ref?: number
+  base_zero_shot_dev_vs_ai_ref?: number
+  [k: string]: unknown
+}
+
+export interface AttributesOverview {
+  schema: string
+  generated_at: string
+  version?: string
+  attribute_model_version?: string
+  label_source?: string
+  four_dim_status?: string
+  dimensions: Record<string, AttributeDimension>
+  limitations?: string[]
   [k: string]: unknown
 }
 

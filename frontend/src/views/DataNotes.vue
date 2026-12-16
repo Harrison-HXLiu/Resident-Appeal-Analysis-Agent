@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import AsyncBlock from '../components/AsyncBlock.vue'
 import { ensureMeta, fmtInt, meta } from '../state/meta'
-import type { NationalPayload, SearchCoverage } from '../types'
+import type { AttributeDimension, AttributesOverview, NationalPayload, SearchCoverage } from '../types'
 
 const loading = ref(true)
 const error = ref('')
@@ -13,6 +13,7 @@ const provenance = ref<Record<string, unknown> | null>(null)
 const generatedAt = ref('')
 const mapCodes = ref<string[]>([])
 const versions = reactive<Record<string, string>>({})
+const attributes = ref<AttributesOverview | null>(null)
 
 function num(key: string): number | null {
   const ov = national.value?.overview as Record<string, unknown> | undefined
@@ -34,6 +35,7 @@ onMounted(async () => {
     ])
     national.value = nat.data
     generatedAt.value = nat.generated_at ?? ''
+    api.attributesOverview().then((r) => { attributes.value = r.data }).catch(() => { attributes.value = null })
     coverage.value = cov?.data ?? null
     provenance.value = prov
     mapCodes.value = codes
@@ -47,6 +49,34 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+/* ---- 四维研究属性（仅四维；旧 ctype 接口保留兼容，不在新版展示） ---- */
+
+const attributeDims = computed<AttributeDimension[]>(() => {
+  const dims = attributes.value?.dimensions
+  if (!dims) return []
+  const order = ['nature', 'sentiment', 'response_efficiency', 'response_mode']
+  return order.map((k) => dims[k]).filter((d): d is AttributeDimension => !!d)
+})
+
+function pctOrDash(v: number | null | undefined): string {
+  return typeof v === 'number' ? `${(v * 100).toFixed(2)}%` : '—'
+}
+
+function dimSummary(d: AttributeDimension): string {
+  if (d.key === 'response_efficiency') {
+    const dur = d.duration_nonnegative ?? {}
+    return `${d.metric_name ?? '已记录回复时间差'} · 有效样本 ${fmtInt(Number(dur.n ?? 0))} · 中位数 ${dur.median_days ?? '—'} 天 · P90 ${dur.p90_days ?? '—'} 天`
+  }
+  if (d.key === 'response_mode') {
+    return `可归类率 ${pctOrDash(d.final_is_applicable_rate)} · 多标签率 ${pctOrDash(d.multi_label_rate_among_applicable)} · n=${fmtInt(d.n)}`
+  }
+  return `SFT dev 与 AI 参考一致 ${pctOrDash(d.sft_dev_vs_ai_ref)}（基座 ${pctOrDash(d.base_zero_shot_dev_vs_ai_ref)}；样本 n=${fmtInt(d.sample_n)}）`
+}
+
+function dimTop(d: AttributeDimension) {
+  return (d.distribution ?? []).slice(0, 5)
+}
 
 /* ---- 地图编码匹配（运行时计算，不写死数字） ---- */
 
@@ -95,13 +125,19 @@ const limitNotes = [
   '主要回复部门为回复部门口径，不代表实际承办部门。',
   '典型市民声音：真实脱敏原声与匿名化摘要需逐条复核与展示授权，当前公开服务以议题级聚合描述呈现（非居民原话）。',
   '语义检索尚未建设：无全国向量语料与索引服务；检索页的「联合检索」仅为结构化条件与关键词全文的联合过滤，不是语义检索。',
+  '四维研究属性（诉求性质、情感倾向、政府回应效率、政府回应方式）为研究候选/AI 参考或确定性日期算术结果，无人工金标；旧版诉求性质（ctype）仅保留接口兼容，不在新版研究展示中呈现。',
 ]
 
 const technicalRows = computed(() => [
   { k: '发布版本标识', v: versions.release_id ?? '—' },
   { k: '统计口径标识', v: versions.statistics_version ?? '—' },
   { k: '主题标签体系标识', v: versions.taxonomy_version ?? '—' },
+  { k: '主题分类模型标识', v: versions.topic_classification_version ?? '—' },
+  { k: '四维属性版本', v: versions.attributes_version ?? '—' },
+  { k: '属性模型版本', v: versions.attribute_model_version ?? '—' },
   { k: '报告模板标识', v: versions.template_version ?? '—' },
+  { k: '发布包生成时间', v: versions.release_generated_at ?? '—' },
+  { k: '数据更新时间', v: versions.data_updated_at ?? '未记录' },
   { k: '接口 / 响应结构版本', v: `${versions.api_version ?? '—'} / ${versions.schema_version ?? '—'}` },
   { k: '数据状态码', v: versions.data_status ?? versions.approval_status ?? '—' },
   { k: '人工验证状态码', v: versions.manual_validation ?? '—' },
@@ -126,7 +162,8 @@ const technicalRows = computed(() => [
                 <tr><th>数据状态</th><td><span class="chip warn">{{ statusLabel }}</span></td></tr>
                 <tr><th>人工验证</th><td><span class="chip warn">{{ validationLabel }}</span></td></tr>
                 <tr><th>语义检索</th><td><span class="chip warn">未建设</span> · 联合检索 ≠ 语义检索</td></tr>
-                <tr><th>数据采集更新时间</th><td><span class="chip warn">采集更新时间未记录</span></td></tr>
+                <tr><th>数据更新时间</th><td><span :class="versions.data_updated_at ? 'chip' : 'chip warn'">{{ versions.data_updated_at || '采集更新时间未记录' }}</span></td></tr>
+                <tr><th>发布包生成时间</th><td class="num">{{ versions.release_generated_at || '—' }}</td></tr>
                 <tr><th>数据发布生成时间</th><td class="num">{{ generatedAt || '—' }}（接口响应生成时间，不是数据更新时间）</td></tr>
               </tbody>
             </table>
@@ -219,6 +256,27 @@ const technicalRows = computed(() => [
             <p class="note warn small" style="margin-top: 10px">
               {{ (provenance as any)?.license_note ?? '边界数据仅用于研究可视化；正式对外发布前需负责人确认授权，并按要求使用自然资源部标准地图或标注审图号。' }}
             </p>
+          </div>
+        </section>
+
+        <section v-if="attributes" class="panel span-2">
+          <div class="panel-head"><span class="panel-title">四维研究属性（AI 参考，非人工金标）</span></div>
+          <div class="panel-body">
+            <p class="tiny muted">
+              版本：{{ attributes.version || '—' }} · 属性模型：{{ attributes.attribute_model_version || '—' }} ·
+              状态：{{ attributes.four_dim_status || 'research_candidate_pending_client_confirmation' }}；旧版 ctype 仅保留接口兼容，不在新版页面展示。
+            </p>
+            <div class="denoms" style="margin-top: 10px">
+              <article v-for="d in attributeDims" :key="d.key">
+                <p class="d-label">{{ d.label }}</p>
+                <p class="tiny muted">{{ dimSummary(d) }}</p>
+                <ul class="limits" style="margin-top: 6px">
+                  <li v-for="row in dimTop(d)" :key="row.label" class="small">
+                    {{ row.label }}：{{ fmtInt(row.count) }}（{{ row.share_pct == null ? '—' : row.share_pct + '%' }}）
+                  </li>
+                </ul>
+              </article>
+            </div>
           </div>
         </section>
 

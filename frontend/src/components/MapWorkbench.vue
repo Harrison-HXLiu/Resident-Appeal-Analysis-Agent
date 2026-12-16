@@ -7,7 +7,7 @@ import BarList from './BarList.vue'
 import KpiStrip from './KpiStrip.vue'
 import { AbortedError } from '../api/http'
 import { disposeOnUnmount, echarts, ensureChinaMap, ensureChinaMapLegacy, ensureProvinceMap, ensureScsMap, tooltipBase } from '../charts/echarts'
-import { ensureMeta, fmtInt, fmtShare, l2Name, meta, quarterLabel } from '../state/meta'
+import { ensureMeta, fmtInt, fmtShare, isAttributeRetired, l2Name, meta, quarterLabel } from '../state/meta'
 import type { CityTopicRow, MapRow, NationalPayload } from '../types'
 
 const router = useRouter()
@@ -31,6 +31,9 @@ const state = reactive({
   ctype: (route.query.ctype as string) || '',
   provAdcode: (route.query.prov as string) || '',
 })
+
+const ctypeRetired = computed(() => isAttributeRetired('ctype'))
+const ctypeFilter = computed(() => (ctypeRetired.value ? '' : state.ctype))
 
 const provincesMeta = ref<Record<string, string>>({})
 const centroids = ref<Record<string, [number, number]>>({})
@@ -132,7 +135,7 @@ function topicKey(cityId: string): string {
 }
 
 async function fetchTopics(cityId: string): Promise<CityTopicRow[]> {
-  const filters = { l1: state.l1 || undefined, ctype: state.ctype || undefined }
+  const filters = { l1: state.l1 || undefined, ctype: ctypeFilter.value || undefined }
   if (state.quarter !== 'ALL') return (await api.cityTopics(cityId, state.quarter, filters)).data ?? []
   if (state.year) {
     const qs = meta.quarters.filter((q) => q.startsWith(state.year + '-'))
@@ -473,7 +476,7 @@ function buildOption() {
             )
           }
           const tips = topicCache.get(topicKey(city.city_id))
-          const filterTag = state.l1 || state.ctype ? '（当前筛选）' : ''
+          const filterTag = state.l1 || ctypeFilter.value ? '（当前筛选）' : ''
           const tipLabel = state.quarter !== 'ALL' ? `本季热点 TOP3${filterTag}` : state.year ? `本年热点 TOP3${filterTag}` : `累计热点 TOP3${filterTag}`
           lines.push(`<div class="tt-sub">${tipLabel}</div>`)
           lines.push(
@@ -558,7 +561,7 @@ async function load() {
       year: state.quarter === 'ALL' && state.year ? state.year : undefined,
       quarter: state.quarter !== 'ALL' ? state.quarter : undefined,
       l1: state.l1 || undefined,
-      ctype: state.ctype || undefined,
+      ctype: ctypeFilter.value || undefined,
     }
     if (!state.provAdcode) {
       const [prov, city] = await Promise.all([
@@ -594,7 +597,7 @@ function syncQuery() {
   if (state.quarter !== 'ALL') q.q = state.quarter
   else if (state.year) q.y = state.year
   if (state.l1) q.l1 = state.l1
-  if (state.ctype) q.ctype = state.ctype
+  if (ctypeFilter.value) q.ctype = ctypeFilter.value
   if (state.provAdcode) q.prov = state.provAdcode
   router.replace({ query: q })
 }
@@ -721,7 +724,7 @@ onMounted(async () => {
 })
 
 watch(
-  () => [state.quarter, state.year, state.l1, state.ctype, state.provAdcode],
+  () => [state.quarter, state.year, state.l1, ctypeFilter.value, state.provAdcode],
   async () => {
     if (!chart) return
     try {
@@ -803,7 +806,7 @@ const recon = computed(() => {
 })
 
 const showRecon = computed(
-  () => !state.provAdcode && !state.l1 && !state.ctype && state.quarter === 'ALL' && !state.year && !!recon.value
+  () => !state.provAdcode && !state.l1 && !ctypeFilter.value && state.quarter === 'ALL' && !state.year && !!recon.value
 )
 
 function l2L1Name(id: string): string {
@@ -823,7 +826,7 @@ const nationalHot = computed(() => {
 // filtered national topic endpoint in the frozen API contract, so the panel
 // must say so rather than sit next to a filtered map looking like it follows.
 const hotPanelFiltered = computed(
-  () => !!state.l1 || !!state.ctype || state.quarter !== 'ALL' || !!state.year
+  () => !!state.l1 || !!ctypeFilter.value || state.quarter !== 'ALL' || !!state.year
 )
 const hotScopeLabel = computed(() =>
   hotPanelFiltered.value ? '全国口径 · 不随筛选变化' : '全部季度累计'
@@ -868,7 +871,7 @@ const emptyScope = computed(() => !loading.value && !error.value && cityRows.val
           <option v-for="t in meta.topics?.l1 ?? []" :key="t.id" :value="t.id">{{ t.name }}</option>
         </select>
       </div>
-      <div class="field">
+      <div v-if="!ctypeRetired" class="field">
         <label>诉求性质</label>
         <select class="select" v-model="state.ctype" @change="onCtypeChange" aria-label="诉求性质">
           <option value="">全部性质</option>

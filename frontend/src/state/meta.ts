@@ -66,6 +66,11 @@ export function l1Name(id: string | null | undefined): string {
   return l1Cache.get(id) ?? id
 }
 
+export function isAttributeRetired(key: string): boolean {
+  const retired = meta.versions?.retired_attributes
+  return Array.isArray(retired) && retired.includes(key)
+}
+
 export function cityName(id: string | null | undefined): string {
   if (!id) return ''
   return meta.cities.find((c) => c.reporting_city_id === id)?.reporting_city_name ?? id
