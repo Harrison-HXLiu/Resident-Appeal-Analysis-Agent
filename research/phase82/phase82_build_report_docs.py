@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import time
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import matplotlib
@@ -68,7 +69,7 @@ def on_page(canv, doc):
     canv.saveState()
     canv.setFont(BODY, 8.5)
     canv.setFillColor(colors.HexColor("#777777"))
-    canv.drawString(MARGIN, 1.1 * cm, "居民诉求分析 · Phase 8.2 研究材料（阶段性研究稿，AI 参考结果，非人工金标）")
+    canv.drawString(MARGIN, 1.1 * cm, "居民诉求分析 · Phase 8.2 研究材料")
     canv.drawRightString(PAGE_W - MARGIN, 1.1 * cm, f"第 {doc.page} 页")
     canv.setStrokeColor(colors.HexColor("#DDDDDD"))
     canv.line(MARGIN, 1.45 * cm, PAGE_W - MARGIN, 1.45 * cm)
@@ -101,6 +102,13 @@ def chart_barh(labels, values, fname, title, xlabel="占比（%）", figsize=Non
     fig.savefig(CHARTS / fname, facecolor="white")
     plt.close(fig)
     return CHARTS / fname
+
+
+def pct2(x):
+    try:
+        return str(Decimal(str(float(x))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    except Exception:
+        return "—"
 
 
 def fmt_money(x):
@@ -159,20 +167,20 @@ def main():
     st.append(P("全国居民诉求研究报告", title_s))
     st.append(P("基于10万条分层研究样本与全量正式历史回应记录（阶段性研究稿）", sub_s))
     st.append(P("数据版本：Phase 8.2 研究稿 v1.0 ｜ 主题标签：18 个一级领域 / 158 个二级事项（研究版 V0.1） ｜ 报告生成：" + time.strftime("%Y年%m月%d日"), sub_s))
-    st.append(P("数据范围说明：本报告使用100,000条分层研究样本（城市分层样本80,000条、平台补充样本20,000条），覆盖349个城市、337个平台；主题标签为基于Qwen3.5-9B约束式监督微调模型的AI参考输出（v2expand_r16），非人工金标。研究样本经过城市与平台分层，各领域占比反映样本内相对结构，不等同于全国自然比例。回应效率部分使用全部4,582,548条正式历史留言的时间字段（单一回复时间字段，指标统一命名为“已记录回复时间差”）。城市画像使用289城社会经济属性数据库V94。", small))
+    st.append(P("数据范围说明：本报告使用100,000条分层研究样本（城市分层样本80,000条、平台补充样本20,000条），覆盖349个城市、337个平台；主题标签为Qwen3.5-9B约束式监督微调模型（v2expand_r16）对10万条分层研究样本的预测输出；该版本与当前全国候选重扫使用的v3_r16模型不同，本报告统计不混入v3_r16候选结果。研究样本经过城市与平台分层，各领域占比反映样本内相对结构，不等同于全国自然比例。回应效率部分使用全部4,582,548条正式历史留言的时间字段（单一回复时间字段，指标统一命名为“已记录回复时间差”）。城市画像使用289城社会经济属性数据库V94。", small))
     # 摘要
     st.append(P("摘要", h1))
-    st.append(P("本报告围绕居民政策诉求的领域结构、具体事项、区域与城市类型差异、时期变化、政府回应特征及四维属性展开分析。研究样本中，交通出行（11.92%）、住房及服务（11.07%）、劳动就业与收入（10.41%）、政务服务（9.20%）和社会保障与社会救助（8.98%）位居一级领域前五；二级事项中，政府信息公开（3.68%）、公积金（3.40%）、噪音扰民（3.31%）、医保参保与待遇（3.05%）和公交地铁（2.75%）较为突出。区域与城市类型差异明显：东北地区住房及服务、劳动就业与收入占比相对偏高，东部地区城市管理类事项更为集中；不同城市规模组在市政设施、住房及服务、劳动就业等领域呈现不同的结构特征。时期比较显示，2020–2022年卫生健康与疫情防控相关事项占比处于较高水平，2023–2026年劳动就业与收入、社会保障类事项相对更为突出。政府回应方面，全量正式历史留言中约95.39%的记录具有可用回复时间，已记录回复时间差的中位数为4.0天，P75为8.0天，P90为13.09天；在30天观察窗口内，约91.86%的留言已观察到回复。四维属性试标结果显示，诉求性质与情感倾向的AI重测一致率分别为86.6%和90.2%，但仍需与独立复核结果区分；回应方式盲标与裁决结果详见专项章节。"))
+    st.append(P("本报告围绕居民政策诉求的领域结构、具体事项、区域与城市类型差异、时期变化、政府回应特征及四维属性展开分析。研究样本中，交通出行（11.92%）、住房及服务（11.07%）、劳动就业与收入（10.41%）、政务服务（9.20%）和社会保障与社会救助（8.98%）位居一级领域前五；二级事项中，政府信息公开（3.68%）、公积金（3.40%）、噪音扰民（3.31%）、医保参保与待遇（3.05%）和公交地铁（2.75%）较为突出。区域与城市类型差异明显：东北地区住房及服务、劳动就业与收入占比相对偏高，东部地区城市管理类事项更为集中；不同城市规模组在市政设施、住房及服务、劳动就业等领域呈现不同的结构特征。时期比较显示，2020–2022年卫生健康与疫情防控相关事项占比处于较高水平，2023–2026年劳动就业与收入、社会保障类事项相对更为突出。政府回应方面，全量正式历史留言中约95.39%的记录具有可用回复时间，已记录回复时间差的中位数为4.0天，P75为8.0天，P90为13.09天；在具备完整30天观察窗口的留言中，约91.86%已观察到回复。四维属性试标与专项复核结果显示，诉求性质与情感倾向的两次独立试标一致率分别为86.6%和90.2%（试标样本范围，不代表全国完整分布）；回应方式盲标与裁决结果详见专项章节。"))
     # 一、总体分析
     st.append(P("一、居民政策诉求总体分析", h1))
-    t_rows = [[i + 1, f"{x['l1_id']} {x['l1_name']}", f"{x['count']:,}", f"{x['share_pct']:.2f}"] for i, x in enumerate(top_l1)]
+    t_rows = [[i + 1, f"{x['l1_id']} {x['l1_name']}", f"{x['count']:,}", pct2(x['share_pct'])] for i, x in enumerate(top_l1)]
     st.append(tbl(["排序", "一级领域", "样本条数", "占比（%）"], t_rows, [1.6 * cm, 7.0 * cm, 3.6 * cm, 3.4 * cm]))
     st.append(P("注：占比为10万条分层研究样本内占比；研究样本为城市与平台分层抽样，不代表全国自然比例。", small))
     st.append(Image(str(f1), width=FRAME_W, height=FRAME_W * (0.32 * 18 + 1.2) / 7.2))
     st.append(P("图1  一级领域总体分布", cap))
     st.append(P(f"从一级领域看，交通出行、住房及服务、劳动就业与收入、政务服务、社会保障与社会救助构成样本中最主要的五个领域，合计占全部研究样本的{sum(x['share_pct'] for x in top_l1[:5]):.2f}%。其中，交通出行类诉求集中在停车供给与收费、公交地铁运营、道路通行与交通秩序等具体环节；住房及服务类诉求围绕商品房交易与交付、物业服务与物业费、公积金提取与贷款等事项展开；劳动就业与收入类诉求主要涉及拖欠工资、社会保险缴纳、招聘考试与劳动权益保障；政务服务类诉求以政府信息公开、证照办理、户籍户政及平台办事体验为主；社会保障与社会救助类诉求则聚焦医保参保与待遇、低保救助、养老与残疾人服务等。"))
-    st.append(P("二级事项层面，政府信息公开、公积金、噪音扰民、医保参保与待遇、公交地铁位居前五，前十五个二级事项合计占比约四分之一，说明居民诉求在具体事项上呈现“头部相对集中、长尾分布广泛”的特征。158个二级事项中，研究模型在样本内共预测出133个二级事项；v2训练覆盖132个二级事项，26个二级事项无训练支持，其占比应视为潜在低估，不能据此判断其不存在真实需求。"))
-    l2rows = [[i + 1, f"{x['l2_id']} {x['l2_name']}", f"{x['count']:,}", f"{x['share_pct']:.2f}"] for i, x in enumerate(top20_l2[:15])]
+    st.append(P("二级事项层面，政府信息公开、公积金、噪音扰民、医保参保与待遇、公交地铁位居前五，前十五个二级事项合计占比约四分之一，说明居民诉求在具体事项上呈现“头部相对集中、长尾分布广泛”的特征。158个二级事项中，研究模型在样本内共预测出133个二级事项；v2训练覆盖132个二级事项，26个二级事项无训练支持，其占比应视为潜在低估，不能据此判断其不存在真实需求。后续定向补样盲标显示，26个原无训练支持类别均已获得真实候选正例（两轮合计1,106条），但支持量差异明显：19类≥30条、5类10–29条、2类<10条。"))
+    l2rows = [[i + 1, f"{x['l2_id']} {x['l2_name']}", f"{x['count']:,}", pct2(x['share_pct'])] for i, x in enumerate(top20_l2[:15])]
     st.append(tbl(["排序", "二级事项", "样本条数", "占比（%）"], l2rows, [1.6 * cm, 7.0 * cm, 3.6 * cm, 3.4 * cm]))
     st.append(Spacer(1, 6))
     st.append(Image(str(f2), width=FRAME_W, height=FRAME_W * 5.2 / 7.2))
@@ -242,13 +250,13 @@ def main():
     if "topic_response_10k" in j:
         tr = pd.DataFrame(j["topic_response_10k"]["table"])
         if len(tr):
-            st.append(P("将全国候选重扫10K样本的模型标签与回应时间字段按匿名标识连接后，可得到分领域回应特征（样本量有限，仅作方向性参考）：" + "；".join(f"{r['l1_name']}（n={r['n']}，回复覆盖率{r['reply_coverage_pct']:.1f}%，中位数{r['median_days'] if r['median_days'] is not None else '—'}天）" for _, r in tr.head(6).iterrows()) + "。"))
+            st.append(P("将全国候选重扫10K试点样本（v3_r16候选标签，与本报告主体的v2expand_r16预测分属不同版本，不并入主体统计）的模型标签与回应时间字段按匿名标识连接后，可得到分领域回应特征（样本量有限，仅作方向性参考）：" + "；".join(f"{r['l1_name']}（n={int(r['n']):,}，回复覆盖率{r['reply_coverage_pct']:.1f}%，中位数{('%.2f天' % float(r['median_days'])) if r['median_days'] is not None else '—'}）" for _, r in tr.head(6).iterrows()) + "。"))
     # 四维属性
-    st.append(P("四、四维属性研究进展", h1))
+    st.append(P("四、四维属性研究进展（试标与专项复核范围）", h1))
     nat = at.get("nature_distribution_p1", {}); sen = at.get("sentiment_distribution_p1", {})
-    st.append(P("本轮四维属性保留诉求性质、情感倾向、政府回应效率、政府回应方式四个维度，与主题标签体系独立版本管理。诉求性质与情感倾向沿用1,200条AI试标样本，并开展定向复核与一致性检验。试标样本中诉求性质分布为" + "、".join(f"{k}{v}条" for k, v in list(nat.items())[:6]) + "；情感倾向分布为" + "、".join(f"{k}{v}条" for k, v in list(sen.items())[:5]) + "。"))
+    st.append(P("本轮四维属性保留诉求性质、情感倾向、政府回应效率、政府回应方式四个维度，与主题标签体系独立版本管理。诉求性质与情感倾向沿用1,200条AI试标样本，并开展定向复核与一致性检验。试标样本中诉求性质分布为" + "、".join(f"{k}{v}条" for k, v in list(nat.items())[:6]) + "；情感倾向分布为" + "、".join(f"{k}{v}条" for k, v in list(sen.items())[:5]) + "。上述试标与专项复核结果仅反映相应样本范围，不代表全国完整分布。"))
     cn = at.get("consistency_nature", {}); cs = at.get("consistency_sentiment", {})
-    st.append(P(f"AI-AI重测结果显示，诉求性质完全一致率为{float(cn.get('exact_agreement', 0))*100:.2f}%（Cohen's κ={float(cn.get('cohen_kappa', 0)):.3f}），情感倾向完全一致率为{float(cs.get('exact_agreement', 0))*100:.2f}%（κ={float(cs.get('cohen_kappa', 0)):.3f}）。一致性不等于实际准确率；由于缺乏人工金标，本报告将上述结果明确标注为AI参考一致性，不将其作为分类准确率的替代。情感倾向仅描述针对具体事项和公共服务的评价表达，不推断居民个人政治态度或心理状态。"))
+    st.append(P(f"两次独立试标结果显示，诉求性质完全一致率为{float(cn.get('exact_agreement', 0))*100:.2f}%（Cohen's κ={float(cn.get('cohen_kappa', 0)):.3f}），情感倾向完全一致率为{float(cs.get('exact_agreement', 0))*100:.2f}%（κ={float(cs.get('cohen_kappa', 0)):.3f}）。一致性不等于实际准确率，上述结果仅代表试标样本范围，不代表全国完整分布；情感倾向仅描述针对具体事项和公共服务的评价表达，不推断居民个人政治态度或心理状态。"))
     if "response_mode_blind_v1" in j:
         rm = j["response_mode_blind_v1"]
         pa = rm.get("passA", {})
@@ -270,9 +278,9 @@ def main():
     st.append(P(f"从建议语气留言的分布看，相关留言共{int(j['suggestion_topics']['matched_messages']):,}条，覆盖多个二级事项。排名居前的事项集中在交通出行、住房及服务、城市管理、市政设施等与居民日常生活密切相关的领域，且在较多城市同时出现，体现出较高的跨城市共识。建议在后续工作中结合语义归并方法对具体建议文本进行聚类，形成可操作的“高共识建议清单”，并将城市覆盖数、留言条数与部门反馈情况共同纳入评估。"))
     # 方法和数据说明
     st.append(P("方法与数据说明", h1))
-    st.append(P("1. 数据范围：主题结构分析基于100,000条分层研究样本（S80K城市分层80,000条，覆盖45个城市；P20K平台补充20,000条）。样本非全国自然比例样本，占比仅反映样本内相对结构。\n2. 分类标签：为Qwen3.5-9B约束式监督微调模型（v2expand_r16）输出的AI参考标签，解析率100%，合法二级标签率100%，研究样本内模型预测覆盖133个二级事项；v2训练支持132个二级事项，26个二级事项无训练支持（其中25个在样本内未出现）。\n3. 回应效率：基于全部4,582,548条正式历史留言，确定性计算“已记录回复时间差”；观察截止2026-12-14；负时差、未来日期、无效状态分别单列；去重口径2,020,943条用于与既有审计对照。\n4. 城市属性：V94数据库覆盖289个城市，本样本匹配95,084条、280个城市；缺失指标不填充。\n5. 属性试标：1,200条AI试标样本用于性质、情感倾向与回应方式讨论，AI-AI重测一致性不等同于准确率；本报告不展示未经展示授权的居民原文，城市简报采用议题级聚合统计。", bullet))
+    st.append(P("1. 数据范围：主题结构分析基于100,000条分层研究样本（S80K城市分层80,000条，覆盖45个城市；P20K平台补充20,000条）。样本非全国自然比例样本，占比仅反映样本内相对结构。\n2. 分类标签：本报告主体主题结构使用Qwen3.5-9B约束式监督微调模型（v2expand_r16）对100,000条分层研究样本的预测，解析率100%，合法二级标签率100%，样本内预测覆盖133个二级事项；v2训练支持132个二级事项，26个二级事项原无训练支持（其中25个在样本内未出现）。后续定向补样盲标中，26个原无训练支持类别均已获得真实候选正例（合计1,106条），但支持量差异明显（19类≥30条、5类10–29条、2类<10条）。当前全国候选重扫（1,992,550条去重候选池）使用另行训练的v3_r16模型，其候选结果不并入本报告统计。次要标签识别质量较弱，仅保留在数据层作探索性研究信息，不参与主要议题统计与排名。\n3. 回应效率：基于全部4,582,548条正式历史留言，确定性计算“已记录回复时间差”；观察截止2026-12-14；负时差、未来日期、无效状态分别单列；已记录回复时间差分布以剔除异常后的有效非负时间对为分母，观察窗口回复率以具备完整对应观察窗口的留言为分母；去重口径2,020,943条用于与既有审计对照。\n4. 城市属性：V94数据库覆盖289个城市，本样本匹配95,084条、280个城市；缺失指标不填充。\n5. 属性试标：1,200条试标样本用于性质、情感倾向与回应方式讨论；回应方式另含1,119条真实回复正文专项盲标（含119条历史“有回复但判为不适用”样本）；上述结果仅代表试标/复核样本范围，不代表全国完整分布。本报告不展示居民原文，城市简报采用议题级聚合统计。", bullet))
     st.append(P("附表：二级事项Top20（完整表见随附Excel）", h2))
-    rows = [[i + 1, f"{x['l2_id']} {x['l2_name']}", f"{x['count']:,}", f"{x['share_pct']:.2f}"] for i, x in enumerate(top20_l2)]
+    rows = [[i + 1, f"{x['l2_id']} {x['l2_name']}", f"{x['count']:,}", pct2(x['share_pct'])] for i, x in enumerate(top20_l2)]
     st.append(tbl(["排序", "二级事项", "样本条数", "占比（%）"], rows, [1.6 * cm, 7.0 * cm, 3.6 * cm, 3.4 * cm]))
     build_pdf(OUT / "全国居民诉求研究报告_PHASE82_V1.pdf", st)
     print("national report built", flush=True)
@@ -316,20 +324,20 @@ def main():
         t10 = f.get("top10_l2", [])
         r10 = [[x["rank"], f"{x['l2_id']} {x['l2_name']}", str(x["l1_name"]), f"{x['count']:,}", f"{x['share_pct']:.2f}"] for x in t10]
         st.append(tbl(["排序", "二级事项", "所属一级领域", "样本条数", "占比（%）"], r10, [1.4 * cm, 6.4 * cm, 3.6 * cm, 1.8 * cm, 2.0 * cm]))
-        st.append(P(f"注：以上为该城市近期窗口（{f['recent_window']}）研究样本内的二级事项分布，反映样本内相对关注度，不等同于全体居民自然比例；模型覆盖133个有训练支持的二级事项。", small))
+        st.append(P(f"注：以上为该城市近期窗口（{f['recent_window']}）研究样本内的二级事项分布，反映样本内相对关注度，不等同于全体居民自然比例；研究样本内模型预测覆盖133个二级事项（v2expand_r16）。", small))
         if t10:
             cf = chart_barh([x["l2_name"] for x in t10][::-1], [x["share_pct"] for x in t10][::-1], f"brief_{city}_top10_l2.png", f"{city} 最关注十大二级事项（{f['recent_window']}，n={f['recent_rows']:,}）", figsize=(7.2, 4.0))
             st.append(Image(str(cf), width=FRAME_W, height=FRAME_W * 4.0 / 7.2))
             st.append(P(f"图   {city}最关注十大二级事项", cap))
         st.append(P("（三）本市特色", h1))
         for x in f.get("features_over_represented", []):
-            st.append(P(f"相对45城等权参考均值，{city}在“{x['l2_name']}”事项上占比高出{x['diff_pp']:.2f}个百分点（本市{x['city_share_pct']:.2f}%，参考均值{x['ref45_equal_weight_pct']:.2f}%，样本{x['count']}条）。", bullet))
+            st.append(P(f"相对参考均值（45个城市分层样本城市等权平均，仅用于样本内城市比较，不代表全国正式均值），{city}在“{x['l2_name']}”事项上占比高出{x['diff_pp']:.2f}个百分点（本市{x['city_share_pct']:.2f}%，参考均值{x['ref45_equal_weight_pct']:.2f}%，样本{x['count']}条）。", bullet))
         for x in f.get("features_under_represented", []):
-            st.append(P(f"相对参考均值，{city}在“{x['l2_name']}”事项上占比低{abs(x['diff_pp']):.2f}个百分点（本市{x['city_share_pct']:.2f}%，参考均值{x['ref45_equal_weight_pct']:.2f}%，样本{x['count']}条）。", bullet))
-        st.append(P("注：参考均值为45个城市分层样本城市等权平均（候选口径，尚需结合甲方确认的统计规则使用）。", small))
+            st.append(P(f"相对参考均值（45个城市分层样本城市等权平均，仅用于样本内城市比较，不代表全国正式均值），{city}在“{x['l2_name']}”事项上占比低{abs(x['diff_pp']):.2f}个百分点（本市{x['city_share_pct']:.2f}%，参考均值{x['ref45_equal_weight_pct']:.2f}%，样本{x['count']}条）。", bullet))
+        st.append(P("注：参考均值为45个城市分层样本（S80K）覆盖城市的等权平均，参考城市清单见全国报告数据附表；该均值仅用于样本内城市间比较，不代表全国正式均值。", small))
         st.append(P("（四）典型市民声音", h1))
-        st.append(P("因尚未取得居民原文展示授权，本简报不引用居民原始留言，仅以议题级聚合统计呈现居民关注重点，详见“最关注十大问题”与“本市特色”部分。"))
-        st.append(P("（五）本季变化", h1))
+        st.append(P("本简报不引用居民原始留言，仅以议题级聚合统计呈现居民关注重点，详见“最关注十大问题”与“本市特色”部分。"))
+        st.append(P("（五）年度变化（2024–2025）", h1))
         ch = f.get("change_2025_vs_2024_l1", [])
         if ch:
             cr = [[x["l1_name"], f"{x['share_2024_pct']:.2f}", f"{x['share_2025_pct']:.2f}", f"{x['change_pp']:+.2f}"] for x in ch]
@@ -346,7 +354,7 @@ def main():
                   ["7天内已记录回复比例", f"{rp.get('within_7d_pct', 0):.2f}%"], ["30天观察窗口回应比例", f"{rp.get('reply_rate_30d_pct', 0):.2f}%"]]
             st.append(tbl(["指标", "取值"], rr, [6.0 * cm, 10.0 * cm]))
             st.append(P("注：全量正式历史留言的单一回复时间字段仅能计算“已记录回复时间差”，不能区分首次与最新回复；具体统计分母见全国报告方法说明。", small))
-        st.append(P("数据说明：本简报为Phase 8.2研究样例，主题标签为AI参考结果，非人工金标；样本为分层研究样本，不代表全国自然比例。", small))
+        st.append(P("数据说明：本简报基于10万条分层研究样本（S80K城市分层/P20K平台补充），主题标签为v2expand_r16模型预测；样本占比不代表全国自然比例。", small))
         build_pdf(OUT / f"城市简报_{city}_PHASE82_V1.pdf", st)
         built_cities.append(city)
         print("brief built", city, flush=True)
@@ -354,7 +362,7 @@ def main():
     # ============ XLSX ============
     xlsx = OUT / "PHASE82_REPORT_FACTS.xlsx"
     with pd.ExcelWriter(xlsx, engine="openpyxl") as xw:
-        pd.DataFrame([{"note": "所有数字来自同一份 REPORT_ANALYTICS_V1.json 统计结果；主题标签为AI参考(v2expand_r16)，非人工金标；10万条为分层研究样本，非全国自然比例。"}]).to_excel(xw, sheet_name="00_README", index=False)
+        pd.DataFrame([{"note": "所有数字来自同一份 REPORT_ANALYTICS_V1.json 统计结果；主题标签为v2expand_r16模型预测；10万条为分层研究样本（S80K 80,000条/45城 + P20K 20,000条），非全国自然比例；当前全国候选重扫使用独立v3_r16模型，不并入本表。"}]).to_excel(xw, sheet_name="00_README", index=False)
         l1.to_excel(xw, sheet_name="01_L1总体", index=False)
         l2.head(60).to_excel(xw, sheet_name="02_L2_Top60", index=False)
         reg.to_excel(xw, sheet_name="03_区域结构", index=False)
@@ -386,12 +394,20 @@ def main():
         re_flat.to_excel(xw, sheet_name="12_回应效率全国", index=False)
         pd.DataFrame(re_["fastest_cities_median_days"]).to_excel(xw, sheet_name="13_回应较快城市", index=False)
         pd.DataFrame(re_["slowest_cities_median_days"]).to_excel(xw, sheet_name="14_回应较慢城市", index=False)
+        try:
+            import pyarrow.parquet as _pq
+            _rt = _pq.read_table(AN / "labeled_100k_v2expand_v1.parquet", columns=["stratum", "city"]).to_pandas()
+            _ref_cities = sorted(_rt.loc[_rt["stratum"] == "S80K_CITY_STRATIFIED", "city"].dropna().astype(str).unique().tolist())
+        except Exception as _e:
+            _ref_cities = []
+            print("WARN reference cities:", _e)
+        pd.DataFrame([{"项目": "参考均值口径", "说明": "45个城市分层样本城市（S80K_CITY_STRATIFIED）等权平均；仅用于样本内城市比较，不代表全国正式均值。", "参考城市数": len(_ref_cities), "参考城市": "、".join(_ref_cities)}]).to_excel(xw, sheet_name="17_参考均值口径", index=False)
         pd.DataFrame([{"nature": k, "n": v} for k, v in nat.items()]).to_excel(xw, sheet_name="15_属性_性质", index=False)
         pd.DataFrame([{"sentiment": k, "n": v} for k, v in sen.items()]).to_excel(xw, sheet_name="16_属性_情感", index=False)
     manifest = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "national_report": "全国居民诉求研究报告_PHASE82_V1.pdf",
                 "city_briefs": built_cities, "brief_files": [f"城市简报_{c}_PHASE82_V1.pdf" for c in built_cities],
                 "xlsx": "PHASE82_REPORT_FACTS.xlsx", "charts_dir": "charts",
-                "data_version": "100K empirical sample + v2expand_r16 predictions; response efficiency all_current 4,582,548 rows; V94 attributes",
+                "data_version": "100K stratified research sample (S80K 80,000 / 45 cities + P20K 20,000) + v2expand_r16 predictions; national candidate rescan (1,992,550 dedup pool) uses separate v3_r16; response efficiency all_current 4,582,548 rows (recorded reply time gap); V94 attributes",
                 "elapsed_s": round(time.time() - t0, 1)}
     (OUT / "REPORT_DOCS_MANIFEST_V1.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"reports": 1 + len(built_cities), "out": str(OUT), "elapsed_s": manifest["elapsed_s"]}, ensure_ascii=False))

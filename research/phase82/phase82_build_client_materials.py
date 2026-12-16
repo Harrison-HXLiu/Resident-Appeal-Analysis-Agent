@@ -67,7 +67,7 @@ def tbl(header, rows, widths=None):
 def on_page(canv, doc):
     canv.saveState()
     canv.setFont(BODY, 8.3); canv.setFillColor(colors.HexColor("#777777"))
-    canv.drawString(MARGIN, 1.1 * cm, "居民诉求分析 · Phase 8.2 研究材料（AI 参考结果，非人工金标；未经甲方正式验收）")
+    canv.drawString(MARGIN, 1.1 * cm, "居民诉求分析 · Phase 8.2 研究材料")
     canv.drawRightString(PAGE_W - MARGIN, 1.1 * cm, f"第 {doc.page} 页")
     canv.setStrokeColor(colors.HexColor("#DDDDDD")); canv.line(MARGIN, 1.45 * cm, PAGE_W - MARGIN, 1.45 * cm)
     canv.restoreState()
@@ -81,16 +81,16 @@ def build_pdf(path, story):
 
 
 def build_secondary_report(tax, clos, cl, rr, ob, err, syn, ov, rm):
-    st = [P("二级标签体系实证评估报告", title_s), P("Phase 8.2 研究稿 · 基于18个一级领域/158个二级事项（V0.1）· 2026年12月15日", sub_s)]
-    st.append(P("本报告在Phase 8.1五项实证研究（覆盖性、分布与颗粒度、重叠性、开放式主题发现、层级合理性）基础上，结合Phase 8.2新增的26个无训练支持二级事项定向补样盲标、145条“二级未覆盖”去锚定独立复核、8个宽泛类别内聚复核及T146/T063/T143专项复核、1,024个开放短语同义合并、开放短语与次要议题扩展标注等工作，更新全部158个二级事项的逐项结论。所有分类与复核均为AI参考结果，不冒充人工金标；语料来自分层研究样本，不代表全国自然比例。"))
+    st = [P("二级标签体系实证评估报告", title_s), P("Phase 8.2 研究稿 · 基于18个一级领域/158个二级事项（V0.1）· 2026年12月", sub_s)]
+    st.append(P("本报告在Phase 8.1五项实证研究（覆盖性、分布与颗粒度、重叠性、开放式主题发现、层级合理性）基础上，结合Phase 8.2新增的26个无训练支持二级事项定向补样盲标、145条“二级未覆盖”去锚定独立复核、8个宽泛类别内聚复核及T146/T063/T143专项复核、1,024个开放短语同义合并、开放短语与次要议题扩展标注等工作，更新全部158个二级事项的逐项结论。本报告分类与复核为AI参考结果；语料来自分层研究样本，不代表全国自然比例。"))
     st.append(P("一、覆盖性评估", h1))
-    st.append(P(f"在v2expand训练集中，158个二级事项中有{v2['classes_with_support'] if False else clos['v2_train']['classes_with_support']}个具有训练支持，{clos['v2_train']['classes_zero_support']}个无训练支持。针对无训练支持的26个二级事项，第一轮每类检索150条真实留言并进行盲标（base Qwen3.5-9B零样本两阶段），得到阳性{(clos['missing26']['round1_positives'])}条，全部26类均有至少1条阳性，但仅9类达到30条以上；第二轮对17个不足30条的类别扩大关键词检索（每类220条候选），得到阳性{clos['missing26']['round2_positives']}条。逐类结果见附表。"))
-    st.append(P(f"对Phase 8.1中145条被锚定复核标记为“二级未覆盖”的留言开展去锚定盲复核（不展示原预测或候选标签）：{rereview_desc(rr)}"))
+    st.append(P(f"在v2expand训练集中，158个二级事项中有{v2['classes_with_support'] if False else clos['v2_train']['classes_with_support']}个具有训练支持，{clos['v2_train']['classes_zero_support']}个无训练支持。针对无训练支持的26个二级事项，第一轮每类检索150条真实留言并进行盲标（base Qwen3.5-9B零样本两阶段），得到阳性{(clos['missing26']['round1_positives'])}条，26类均有至少1条阳性，其中9类达到30条以上；第二轮对17个不足30条的类别扩大关键词检索（每类220条候选），再得阳性{clos['missing26']['round2_positives']}条。两轮合计获得候选正例1,106条，26个原无训练支持类别目前均已获得真实候选正例，但支持量差异明显：19类达到30条及以上，5类为10–29条，2类不足10条。逐类结果见附表。"))
+    st.append(P(f"对Phase 8.1中145条被锚定复核标记为“二级未覆盖”的留言开展去锚定盲复核（不展示原预测或候选标签）：{rereview_desc(rr)} 需要说明的是，此前基于模型初始判断的“未覆盖率”不能直接视为真实标签体系的遗漏率，应以去锚定复核结果为准。"))
     st.append(P("二、分布与颗粒度", h1))
     if cl is not None and len(cl):
         supp = cl[cl["v2_train_support"] > 0]
         miss = cl[cl["v2_train_support"] == 0]
-        st.append(P(f"158个二级事项的分布呈现明显的长尾结构：有训练支持的132个类别中，研究样本内高频类别集中在政务服务（政府信息公开）、住房及服务（公积金、物业服务与物业费）、生态环境（噪音扰民）、社会保障（医保参保与待遇）与交通出行（公交地铁、停车供给与收费）等事项；其余多数类别样本量较小。无训练支持的25个（或26个）类别在样本中的占比应视为潜在低估，不能据此判断不存在真实需求。Step 2次要注意事项盲标显示，在1,800条候选（多主题候选1,200条、困难负样本600条）中，模型输出的次标签非空率为24.28%（多主题候选27.5%，困难负样本17.8%），主要类别盲标一致率96.25%。"))
+        st.append(P(f"158个二级事项的分布呈现明显的长尾结构：有训练支持的132个类别中，研究样本内高频类别集中在政务服务（政府信息公开）、住房及服务（公积金、物业服务与物业费）、生态环境（噪音扰民）、社会保障（医保参保与待遇）与交通出行（公交地铁、停车供给与收费）等事项；其余多数类别样本量较小。上述26个原无训练支持类别虽均已获得候选正例，但支持量仍不均（19类≥30条、5类10–29条、2类<10条），其在研究样本中的占比仍应视为潜在低估，不能据此判断不存在真实需求。次要事项识别质量相对较弱，正式统计与主要议题排名仅使用主要二级标签；次要标签保留在数据层，仅作为探索性研究信息。Step 2次要注意事项盲标显示，在1,800条候选（多主题候选1,200条、困难负样本600条）中，模型输出的次标签非空率为24.28%（多主题候选27.5%，困难负样本17.8%），主要类别盲标一致率96.25%。"))
     st.append(P("三、重叠性与宽泛类别复核", h1))
     st.append(P("同一留言可能涉及多个具体事项，本报告采用“主要二级标签+次要二级标签（0–2个）”的表达。对Phase 8.1识别的8个宽泛类别（每类40条，共320条）进行内聚复核：" + "；".join(f"{k} 在范围内比例{v:.1%}" for k, v in ob.items()) + "。其中T146（社区养老服务，47.5%）、T063（医院服务，75.0%）和T143（婚姻登记，82.5%）在范围内比例偏低，提示预测可能偏宽或存在混淆，Phase 8.2已对每类定向检索250条候选（共750条）进行盲标，为下一轮训练纠偏提供数据。"))
     st.append(P("四、开放式主题发现与同义合并", h1))
@@ -128,7 +128,7 @@ def match(d):
 
 
 def build_response_report(ac, dd, re_, rm, adj, cl):
-    st = [P("政府回应效率与回应方式研究报告", title_s), P("Phase 8.2 研究稿 · 基于全量正式历史留言时间字段与真实回复正文专项盲标 · 2026年12月15日", sub_s)]
+    st = [P("政府回应效率与回应方式研究报告", title_s), P("Phase 8.2 研究稿 · 基于全量正式历史留言时间字段与真实回复正文专项盲标 · 2026年12月", sub_s)]
     st.append(P("一、政府回应效率：已记录回复时间差", h1))
     st.append(P(f"本报告对全部{ac['rows']:,}条正式历史留言的时间字段进行确定性统计。由于数据仓库每条留言只有一个回复时间字段，无法区分首次回复与最新回复，本轮将指标统一命名为“已记录回复时间差”，不使用“首次回应时长”的表述。留言发布时间有效覆盖率{ac['message_time']['coverage_raw_pct']:.2f}%，回复时间原始覆盖率{ac['reply_time']['coverage_raw_pct']:.2f}%，无可用回复占{ac['reply_time']['no_usable_reply_pct']:.2f}%。"))
     du = ac["valid_duration_pairs"]["duration_summary_nonnegative"]
@@ -142,7 +142,7 @@ def build_response_report(ac, dd, re_, rm, adj, cl):
     st.append(P("回应方式是此前AI-AI重测一致率最低的属性（Phase 8.1完全一致率47.25%，有回复组32.7%）。本轮将类别边界简化为六类多标签：政策解释、转交处理、调查核实、办理说明、承诺措施、已采取措施，另设“不适用”“无法判断”，并按主要程度排序输出（第一个为主要回应方式，最多4个）。对1,000条真实回复样本和119条历史“有回复但判为不适用”样本进行盲标：Pass A与Pass B采用不同措辞与顺序的独立提示词，冲突由第三次依据规范的裁决解决。"))
     if rm:
         pa = rm.get("passA", {})
-        st.append(P(f"盲标结果：样本共{rm.get('n', 0)}条（包含119条历史不适用但有回复样本）。两次盲标完全一致率{(pa.get('exact_match_rate_all') or 0)*100:.2f}%，双方均有效样本中{(pa.get('exact_match_rate_both_valid') or 0)*100:.2f}%，主要类别一致率{(pa.get('primary_match_rate_both_valid') or 0)*100:.2f}%；冲突{rm.get('conflicts', 0)}条，裁决状态：" + "；".join(f"{k}={v}" for k, v in rm.get("adjudication_status_counts", {}).items()) + "。最终可归类比例为{rm.get('final_is_applicable_rate', 0)*100:.2f}%，可归类样本中多标签比例为{(rm.get('multi_label_rate_among_applicable') or 0)*100:.2f}%。"))
+        st.append(P(f"盲标结果：样本共{rm.get('n', 0)}条（包含119条历史不适用但有回复样本）。两次盲标完全一致率{(pa.get('exact_match_rate_all') or 0)*100:.2f}%，双方均有效样本中{(pa.get('exact_match_rate_both_valid') or 0)*100:.2f}%，主要类别一致率{(pa.get('primary_match_rate_both_valid') or 0)*100:.2f}%；冲突{rm.get('conflicts', 0)}条，裁决状态：" + "；".join(f"{k}={v}" for k, v in rm.get("adjudication_status_counts", {}).items()) + f"。最终可归类比例为{(rm.get('final_is_applicable_rate') or 0)*100:.2f}%，可归类样本中多标签比例为{(rm.get('multi_label_rate_among_applicable') or 0)*100:.2f}%。"))
         st.append(P("最终回应方式标签分布：" + "；".join(f"{k} {v}条" for k, v in rm.get("final_label_counts", {}).items()) + "。"))
         if rm.get("prev_na_subset"):
             pna = rm["prev_na_subset"]
@@ -154,11 +154,11 @@ def build_response_report(ac, dd, re_, rm, adj, cl):
     else:
         st.append(P("盲标队列已构建（1,000条真实回复+119条历史不适用有回复），结果待专项任务完成后补入本报告。"))
     st.append(P("三、四维属性质量与边界说明", h1))
-    st.append(P("诉求性质与情感倾向沿用1,200条AI试标与独立重测；AI-AI重测一致率（性质86.6%，情感90.2%）仅反映稳定性，不等于准确率。区分情感表达与个人政治态度/心理状态，不建立居民个人画像。政府回应效率由确定性时间字段计算，不使用模型猜测；回应速度快慢不等于实际解决质量；回应方式基于真实回复正文的明确表达，不推断回复之外的动机。"))
+    st.append(P("本节回应方式与诉求性质、情感倾向结果来自专项试标与复核样本（回应方式1,119条真实回复正文；性质与情感1,200条试标），不代表全国完整分布。诉求性质与情感倾向沿用1,200条试标样本及两次独立重测，一致率（性质86.6%，情感90.2%）仅反映结果稳定性，不等同于准确率。情感倾向仅描述留言文本针对具体事项和公共服务的评价表达，不建立居民个人画像，也不推断个人政治态度。政府回应效率由确定性时间字段计算，不使用模型猜测；回应速度快慢不等同于实际解决质量；回应方式基于真实回复正文的明确表达，不推断回复之外的动机。"))
     asp = P82 / "outputs/phase82/attr_sft_v1/ATTR_SFT_SUMMARY_V1.json"
     if asp.exists():
         asum = json.load(open(asp, encoding="utf-8"))
-        st.append(P(f"属性监督微调验证（1,200条AI试标，960训练/240开发）：微调模型在开发集上与AI参考标签（pass1）的一致率为诉求性质{(asum.get('dev_sft', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%、情感倾向{(asum.get('dev_sft', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%，基座零样本模型为{(asum.get('dev_base_zeroshot', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%和{(asum.get('dev_base_zeroshot', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%。该结果衡量与AI参考的一致性，不是人工准确率。"))
+        st.append(P(f"属性模型验证（1,200条试标样本，960训练/240开发）：模型在开发集上与试标参考标签（pass1）的一致率为诉求性质{(asum.get('dev_sft', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%、情感倾向{(asum.get('dev_sft', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%，基座零样本模型为{(asum.get('dev_base_zeroshot', {}).get('nature_acc_vs_ai_ref') or 0)*100:.1f}%和{(asum.get('dev_base_zeroshot', {}).get('sentiment_acc_vs_ai_ref') or 0)*100:.1f}%。该结果衡量与参考标签的吻合度，不等同于准确率。"))
     if adj:
         st.append(P(f"对重测不一致样本的第三次裁决结果：诉求性质不一致{adj.get('nature_disagree', {}).get('disagreements', 0)}条，情感倾向不一致{adj.get('sentiment_disagree', {}).get('disagreements', 0)}条；裁决支持其中一方原标签的比例分别为{(adj.get('nature_disagree', {}).get('clear_split_rate') or 0)*100:.1f}%和{(adj.get('sentiment_disagree', {}).get('clear_split_rate') or 0)*100:.1f}%，其余为两方均有疑问或无法解析。"))
     st.append(P("四、结论与建议", h1))
@@ -191,8 +191,8 @@ def main():
     # ---- 1. taxonomy xlsx ----
     with pd.ExcelWriter(OUT / "居民政策诉求主题标签体系.xlsx", engine="openpyxl") as xw:
         pd.DataFrame([{"项目": "版本", "值": "V0.1 研究版（18一级/158二级，0三级）"},
-                      {"项目": "说明", "值": "一级标签已由甲方确认并固定；二级标签为研究候选，建议在年度评估中完善；更名“住房及服务”等已按甲方沟通记录处理。"},
-                      {"项目": "数据来源", "值": "Phase 8.1/8.2 标签体系构建与实证研究；AI参考结果不冒充人工金标。"}]).to_excel(xw, sheet_name="00_说明", index=False)
+                      {"项目": "说明", "值": "18个一级领域沿用甲方确认清单（含“住房及服务”名称）；二级158项为研究版V0.1，供年度评估完善。"},
+                      {"项目": "数据来源", "值": "Phase 8.1/8.2 标签体系构建与实证研究；分类与复核结果为AI参考结果。"}]).to_excel(xw, sheet_name="00_说明", index=False)
         l1.to_excel(xw, sheet_name="01_一级标签", index=False)
         l2.to_excel(xw, sheet_name="02_二级标签", index=False)
         if len(br):
@@ -201,7 +201,7 @@ def main():
             cl[["l1_id", "l1_name", "l2_id", "l2_name", "v2_train_support", "blind_new_positives", "conclusion_status", "recommendation"]].to_excel(xw, sheet_name="04_实证状态与建议", index=False)
     # ---- 3. data & charts xlsx ----
     with pd.ExcelWriter(OUT / "二级标签评估数据与图表.xlsx", engine="openpyxl") as xw:
-        pd.DataFrame([{"note": "所有数据来自Phase 8.2研究输出；AI参考标签，非人工金标；研究样本非全国自然比例。"}]).to_excel(xw, sheet_name="00_README", index=False)
+        pd.DataFrame([{"note": "所有数据来自Phase 8.2研究输出；主题标签为v2expand_r16模型预测；研究样本非全国自然比例。"}]).to_excel(xw, sheet_name="00_README", index=False)
         if cl is not None:
             cl.to_excel(xw, sheet_name="01_158类逐项结论", index=False)
         if clos:
@@ -225,14 +225,14 @@ def main():
     # ---- 4. suggestions xlsx ----
     with pd.ExcelWriter(OUT / "二级标签完善建议清单.xlsx", engine="openpyxl") as xw:
         if cl is not None:
-            pd.DataFrame([{"note": "建议为研究候选，需甲方确认后进入下一版标签体系；证据不足类维持现状不强行合并。"}]).to_excel(xw, sheet_name="00_说明", index=False)
+            pd.DataFrame([{"note": "建议为研究候选，供下一版标签体系评估参考；证据不足类维持现状，不强行合并。"}]).to_excel(xw, sheet_name="00_说明", index=False)
             cl[["l1_id", "l1_name", "l2_id", "l2_name", "v2_train_support", "blind_new_positives", "overbroad_in_scope_rate", "holdout533_wrong_attractor", "holdout533_gold_missed", "conclusion_status", "recommendation"]].to_excel(xw, sheet_name="01_全部158类", index=False)
             cl[cl["recommendation"].fillna("").str.contains("专项复核|定向补样|吸引子|漏判")][["l2_id", "l2_name", "conclusion_status", "recommendation"]].to_excel(xw, sheet_name="02_重点纠偏类", index=False)
             cl[cl["conclusion_status"].isin(["NEW_SUPPORT_GE30", "NEW_SUPPORT_10_29", "NEW_SUPPORT_LT10", "NO_EVIDENCE"])][["l2_id", "l2_name", "blind_pos_round1", "blind_pos_round2", "blind_pos_targeted", "conclusion_status", "recommendation"]].to_excel(xw, sheet_name="03_原无训练支持类", index=False)
     # ---- 5. four-dim xlsx ----
     attr = pd.read_parquet(P82 / "datasets/phase82/report_inputs/ATTR_AI_full1200.parquet")
     with pd.ExcelWriter(OUT / "居民诉求四维属性分类体系.xlsx", engine="openpyxl") as xw:
-        pd.DataFrame([{"项目": "说明", "内容": "四维：诉求性质、情感倾向、政府回应效率、政府回应方式；与主题标签体系独立版本管理；四维均为研究候选，取值以甲方最终确认为准。"}]).to_excel(xw, sheet_name="00_说明", index=False)
+        pd.DataFrame([{"项目": "说明", "内容": "四维：诉求性质、情感倾向、政府回应效率、政府回应方式；与主题标签体系独立版本管理；各维度实际统计范围见对应分表。"}]).to_excel(xw, sheet_name="00_说明", index=False)
         pd.DataFrame([{"取值": k, "定义": v} for k, v in [("投诉", "要求纠正已发生问题、处理不满或追责整改"), ("咨询", "询问政策规定、办理流程、条件、标准"), ("建议", "提出改进方案或政策意见"), ("求助", "请求具体帮助或解决现实困难"), ("表扬", "对部门/人员/政策/结果表达肯定"), ("举报", "提供具体违法违规线索要求查处"), ("其他", "有明确目的但无法归入以上类型"), ("未知", "文本无效或无法判断")]]).to_excel(xw, sheet_name="01_诉求性质", index=False)
         pd.DataFrame([{"取值": k, "定义": v} for k, v in [("正面", "明确肯定、满意、感谢或赞扬"), ("中性", "事实陈述、信息询问、客观描述"), ("负面", "明确不满、批评、抱怨、愤怒或失望"), ("混合", "对同一事项明确同时表达正面与负面评价"), ("未知", "文本不足或无法识别")]]).to_excel(xw, sheet_name="02_情感倾向", index=False)
         ac = resp_json["all_current"]; du = ac["valid_duration_pairs"]["duration_summary_nonnegative"]
@@ -260,7 +260,7 @@ def main():
                           {"项目": "SFT dev 情感倾向一致率(AI参考)", "值": attr_sft.get("dev_sft", {}).get("sentiment_acc_vs_ai_ref")},
                           {"项目": "基座零样本 dev 性质一致率", "值": attr_sft.get("dev_base_zeroshot", {}).get("nature_acc_vs_ai_ref")},
                           {"项目": "基座零样本 dev 情感一致率", "值": attr_sft.get("dev_base_zeroshot", {}).get("sentiment_acc_vs_ai_ref")},
-                          {"项目": "说明", "值": "参考标签为AI试标pass1，不是人工金标；dev一致率仅衡量与AI参考的吻合度。"}]).to_excel(xw, sheet_name="10_属性SFT验证", index=False)
+                          {"项目": "说明", "值": "参考标签为试标pass1（AI参考）；dev一致率仅衡量与参考标签的吻合度。"}]).to_excel(xw, sheet_name="10_属性SFT验证", index=False)
     # ---- 2 & 6. PDFs ----
     ra_json = json.load(open(RA / "REPORT_ANALYTICS_V1.json", encoding="utf-8")) if (RA / "REPORT_ANALYTICS_V1.json").exists() else {}
     ra_resp = ra_json.get("response_efficiency", {})

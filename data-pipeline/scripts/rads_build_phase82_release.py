@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", default=str(PROJECT_ROOT / "configs" / "rads_v82_candidate.yaml"))
     ap.add_argument("--taxonomy", default=str(PROJECT_ROOT / "configs" / "taxonomy_phase82_v01.yaml"))
     ap.add_argument("--release-id", default="rads-phase82-v3_r16-research-candidate")
+    ap.add_argument("--pool-chunks", default=None, help="controlled dedup pool chunks (pid/content_hash) to enable content_hash inheritance")
+    ap.add_argument("--apply-overrides", action="store_true", help="apply reviewed geography overrides + statistics_eligible (streaming, low memory)")
+    ap.add_argument("--geography-overrides", default=None, help="override yaml (default repo configs/geography_overrides_v1.yaml)")
     ap.add_argument("--report-out", required=True)
     args = ap.parse_args(argv)
 
@@ -60,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     cfg_dst = build_root / "configs" / "rads_v82_candidate.yaml"
     tax_dst = build_root / "configs" / "taxonomy_phase82_v01.yaml"
     shutil.copy2(args.config, cfg_dst)
+    _cfg_text = cfg_dst.read_text(encoding="utf-8")
+    if "data_updated_at:" not in _cfg_text.split("inputs:", 1)[0]:
+        _stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        _cfg_text = _cfg_text.replace("release:\n", "release:\n  data_updated_at: '" + _stamp + "'\n", 1)
+        cfg_dst.write_text(_cfg_text, encoding="utf-8")
     shutil.copy2(args.taxonomy, tax_dst)
     shutil.copy2(args.taxonomy, build_root / "dictionaries" / "taxonomy_phase82_v01.yaml")
     # attributes overview
@@ -73,13 +81,23 @@ def main(argv: list[str] | None = None) -> int:
     else:
         raise SystemExit("provide --attributes-overview or --four-dim")
 
-    # 1) merge V0.1 labels into formal facts copy
+    # 1) merge V0.1 labels into formal facts copy (streaming path for real full facts:
+    #    PID direct + content_hash dedup inheritance + reviewed geography overrides)
     merge_mod = _load_script("rads_merge_phase82_v01_labels")
-    labels = merge_mod.load_labels(Path(args.labels))
-    facts = pl.read_parquet(args.facts_in)
-    merged, merge_report = merge_mod.merge_facts(facts, labels, args.release_id)
     facts_out = build_root / "facts" / "research_facts_v3.parquet"
-    merged.write_parquet(facts_out, compression="zstd")
+    if args.pool_chunks or args.apply_overrides:
+        ovp = Path(args.geography_overrides) if args.geography_overrides else (PROJECT_ROOT / "configs" / "geography_overrides_v1.yaml")
+        merge_report = merge_mod.merge_facts_streaming(
+            Path(args.facts_in), Path(args.labels), facts_out,
+            pool_chunks=args.pool_chunks,
+            overrides_path=ovp if args.apply_overrides else None,
+            release_id=args.release_id,
+        )
+    else:
+        labels = merge_mod.load_labels(Path(args.labels))
+        facts = pl.read_parquet(args.facts_in)
+        merged, merge_report = merge_mod.merge_facts(facts, labels, args.release_id)
+        merged.write_parquet(facts_out, compression="zstd")
     merge_report["facts_out"] = str(facts_out)
 
     # 2) env + build_statistics
@@ -118,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "build_root": str(build_root),
         "package_out": str(package_out),
-        "merge": {k: merge_report[k] for k in ("rows", "matched_rows", "unmatched_rows", "ok_rows", "flagged_rows", "label_rows", "release_id", "taxonomy_version")},
+        "merge": {k: merge_report.get(k) for k in ("rows", "matched_rows", "matched_direct_rows", "matched_inherited_rows", "unmatched_rows", "ok_rows", "flagged_rows", "label_rows", "statistics_eligible_rows", "release_id", "taxonomy_version", "inheritance_policy", "override")},
         "statistics": {
             "rows": stats_report["overview"].get("current_identity_rows"),
             "topic_ok_rows": stats_report["overview"].get("topic_ok_rows"),
