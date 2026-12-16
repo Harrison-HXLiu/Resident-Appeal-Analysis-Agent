@@ -44,8 +44,12 @@ def main():
         mf = META / f"fullscan_shard_{tag}.parquet"
         if not mf.exists():
             continue
-        d = pd.read_parquet(pf, columns=["sample_id", "primary_l1", "primary_l2"]).astype({"sample_id": str})
-        m = pd.read_parquet(mf, columns=["sample_id", "city", "message_date"]).astype({"sample_id": str}).drop_duplicates("sample_id")
+        try:
+            d = pd.read_parquet(pf, columns=["sample_id", "primary_l1", "primary_l2"]).astype({"sample_id": str})
+            m = pd.read_parquet(mf, columns=["sample_id", "city", "message_date"]).astype({"sample_id": str}).drop_duplicates("sample_id")
+        except Exception as e:
+            print("skip invalid shard files", pf, str(e)[:120], flush=True)
+            continue
         j = d.merge(m, on="sample_id", how="left")
         rows_total += len(j); used += 1
         q = j["message_date"].astype(str).map(quarter_of)
