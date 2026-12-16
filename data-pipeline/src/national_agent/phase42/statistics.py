@@ -629,8 +629,8 @@ def build_statistics(cfg: Phase42Config, log=print) -> dict:
     artifacts.append({"path": str(stats_dir / "national_overview.json"), "rows": 1})
 
     interval_summary = {
-        "metric_name": "公开回复日期间隔",
-        "definition": "calendar days between the post date and the reply date; not an administrative completion time",
+        "metric_name": str(policy.get("reply_interval_metric_name", "公开回复日期间隔")),
+        "definition": str(policy.get("reply_interval_definition", "calendar days between the post date and the reply date; not an administrative completion time")),
         "zero_day_policy": "same-day reply counts as 0 calendar days apart and is included by default",
         "valid_interval_rows": int(interval_national["n"][0]),
         "valid_interval_stats": interval_national.to_dicts()[0],

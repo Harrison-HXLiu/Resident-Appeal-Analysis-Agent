@@ -545,7 +545,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
                       <span class="dq-v num">{{ fmtPct(r.datePct, 1) }}</span>
                     </div>
                     <div class="dq-row">
-                      <span class="dq-k">回复间隔</span>
+                      <span class="dq-k">回复时间差</span>
                       <span class="dq-bar"><i :class="meterClass(r.replyPct)" :style="{ width: Math.min(100, r.replyPct) + '%' }"></i></span>
                       <span class="dq-v num">{{ fmtPct(r.replyPct, 1) }}</span>
                     </div>
@@ -624,7 +624,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
 
     <p class="tiny muted foot">
       主题分类覆盖率 = 主题分类成功记录 / 统计可用记录；有效发帖日期率决定记录能否归属到自然季度；
-      回复间隔可用率 = 有效来件与回复日期间隔 / 统计可用记录。列表合计为地图可归属城市全部记录（含无有效日期与未分类），
+      回复时间差可用率 = 有效来件与回复时间差（已记录回复时间差）/ 统计可用记录。列表合计为地图可归属城市全部记录（含无有效日期与未分类），
       与「地图统计口径」（有日期且分类成功）不同；身份总量另含已确认重复入库记录（仅从统计层排除，不物理删除）。
       「可简报季度」来自报告索引（{{ fmtInt(indexRows.length) }} 个城市季度组合，覆盖 {{ indexCityCount }} 个城市），
       与「记录覆盖季度数」的差额为无可用报告数据的季度。

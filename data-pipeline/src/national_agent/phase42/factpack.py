@@ -1823,7 +1823,7 @@ def assemble_fact_pack(
         f"人工质量验证状态：{quality_cfg.get('manual_validation', 'PENDING_MANUAL_VALIDATION')}。",
         "V3 独立测试 L1 Macro-F1 0.7283、L2 支持类≥3 Macro-F1 0.6461；未达到挑战目标，低支持议题不得作为强结论。",
         "诉求性质（ctype）为模型预测候选；高置信度子集仅作辅助展示，不代表全部诉求结构。",
-        "回复日期间隔为公开的来件与回复日期间隔，不等同于行政办结耗时。",
+        store.cfg.section("policy").get("reply_interval_note", "回复日期间隔为公开的来件与回复日期间隔，不等同于行政办结耗时。"),
         "未知与未确认归属的地域记录单列，未并入任何城市。",
         "主要回复部门为回复部门口径，不代表实际承办部门。",
     ]

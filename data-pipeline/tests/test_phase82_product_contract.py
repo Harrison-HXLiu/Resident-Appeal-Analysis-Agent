@@ -37,6 +37,7 @@ def test_phase82_taxonomy_v01_loads_18_l1_158_l2():
     assert cfg["release"]["release_id"] == "rads-product-8.2.0-candidate"
     assert cfg["release"]["active_attributes"] == ["nature", "sentiment", "response_efficiency", "response_mode"]
     assert cfg["release"]["retired_attributes"] == ["ctype"]
+    assert cfg["policy"]["reply_interval_metric_name"] == "已记录回复时间差"
 
 
 def test_release_metadata_includes_phase82_fields_and_legacy_has_none():

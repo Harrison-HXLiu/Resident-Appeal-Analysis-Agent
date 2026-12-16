@@ -71,6 +71,9 @@ policy:
   min_reference_cities: 3
   min_feature_issue_messages: 20
   min_reference_city_issue_messages: 10
+  reply_interval_metric_name: 已记录回复时间差
+  reply_interval_definition: 平台记录的回复时间减留言发布时间（天）；单一回复时间字段无法区分首次与最新回复，不等同于行政办结耗时。
+  reply_interval_note: 回应效率使用“已记录回复时间差”（平台记录的回复时间减留言发布时间），单一回复时间字段不能区分首次与最新回复，不等同于行政办结耗时。
 quality:
   min_l2_national_support: 1000
   non_conclusive_ctype:
