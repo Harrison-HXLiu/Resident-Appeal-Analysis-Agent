@@ -236,12 +236,37 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    labels = load_labels(labels_path)
-    pool_map = load_pool_content_map(pool_chunks) if pool_chunks else None
-    pid_to_label, ch_to_label = _label_lookup(labels, pool_map)
+    # Build small override lookup first (polars temporary memory is released before labels/pool maps load).
     override_lookup, ov_report = ({}, None)
     if overrides_path is not None:
         override_lookup, ov_report = build_override_lookup(Path(facts_in), Path(overrides_path))
+
+    labels = load_labels(labels_path)
+    label_rows = labels.height
+    has_ok = "v01_parse_ok" in labels.columns
+    has_lg = "v01_legal_l2" in labels.columns
+    has_mlp = "v01_mean_logprob" in labels.columns
+    _l1 = labels["l1_id"].to_list()
+    _l2 = labels["l2_id"].to_list()
+    _st = labels["label_v3_status"].to_list()
+    _ok = labels["v01_parse_ok"].to_list() if has_ok else None
+    _lg = labels["v01_legal_l2"].to_list() if has_lg else None
+    _mlp = labels["v01_mean_logprob"].to_list() if has_mlp else None
+    pid_to_idx = {pid: i for i, pid in enumerate(labels["pid"].to_list())}
+    ch_to_idx: dict[str, int] = {}
+    pool_content_rows = None
+    if pool_chunks:
+        pool_map = load_pool_content_map(pool_chunks)
+        pool_content_rows = len(pool_map)
+        for i, pid in enumerate(labels["pid"].to_list()):
+            ch = pool_map.get(pid)
+            if ch is None:
+                raise ValueError(f"label pid {pid} missing from pool content map")
+            if ch in ch_to_idx:
+                raise ValueError(f"duplicate content_hash in label pool: {ch}")
+            ch_to_idx[ch] = i
+        del pool_map
+    del labels
 
     pf = pq.ParquetFile(facts_in)
     schema_names = pf.schema_arrow.names
@@ -268,18 +293,20 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
         l1 = [None] * n; l2 = [None] * n; st = ["not_in_rescan_pool"] * n; has = [False] * n; method = ["unmapped"] * n
         ok_ = [None] * n; lg_ = [None] * n; mlp_ = [None] * n
         for i in range(n):
-            r = pid_to_label.get(pids[i])
+            ix = pid_to_idx.get(pids[i])
             m = "pid"
-            if r is None and chs[i] is not None:
-                r = ch_to_label.get(chs[i])
-                m = "content_hash_dedup" if r is not None else "unmapped"
-            if r is not None:
-                l1[i] = r["l1_id"]; l2[i] = r["l2_id"]; st[i] = r["label_v3_status"]; has[i] = True; method[i] = m
-                ok_[i] = r.get("v01_parse_ok"); lg_[i] = r.get("v01_legal_l2"); mlp_[i] = r.get("v01_mean_logprob")
+            if ix is None and chs[i] is not None:
+                ix = ch_to_idx.get(chs[i])
+                m = "content_hash_dedup" if ix is not None else "unmapped"
+            if ix is not None:
+                l1[i] = _l1[ix]; l2[i] = _l2[ix]; st[i] = _st[ix]; has[i] = True; method[i] = m
+                if has_ok: ok_[i] = _ok[ix]
+                if has_lg: lg_[i] = _lg[ix]
+                if has_mlp: mlp_[i] = _mlp[ix]
                 if m == "pid": counters["direct"] += 1
                 else: counters["inherited"] += 1
-                if r["label_v3_status"] == "ok": counters["ok"] += 1
-                elif r["label_v3_status"] == "flagged": counters["flagged"] += 1
+                if _st[ix] == "ok": counters["ok"] += 1
+                elif _st[ix] == "flagged": counters["flagged"] += 1
             else:
                 counters["unmapped"] += 1
         counters["rows"] += n
@@ -296,11 +323,11 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
             "v3_label_match_method": pa.array(method, type=pa.string()),
         }
         # optional label metadata (already collected in the main loop)
-        if "v01_parse_ok" in labels.columns:
+        if has_ok:
             new_cols["v01_parse_ok"] = pa.array(ok_, type=pa.bool_())
-        if "v01_legal_l2" in labels.columns:
+        if has_lg:
             new_cols["v01_legal_l2"] = pa.array(lg_, type=pa.bool_())
-        if "v01_mean_logprob" in labels.columns:
+        if has_mlp:
             new_cols["v01_mean_logprob"] = pa.array(mlp_, type=pa.float64())
         for k, v in new_cols.items():
             if k in tab.column_names:
@@ -359,11 +386,11 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
         "unmatched_rows": counters["unmapped"],
         "ok_rows": counters["ok"],
         "flagged_rows": counters["flagged"],
-        "label_rows": labels.height,
+        "label_rows": label_rows,
         "statistics_eligible_rows": counters["eligible"],
-        "pool_content_rows": len(pool_map) if pool_map else None,
+        "pool_content_rows": pool_content_rows,
         "unmatched_policy": "flag_as_not_in_rescan_pool_preserve_identity_rows",
-        "inheritance_policy": "content_hash_dedup_exact_only" if pool_map is not None else "disabled",
+        "inheritance_policy": "content_hash_dedup_exact_only" if ch_to_idx else "disabled",
         "override": ov_report,
         "taxonomy_version": TAXONOMY_VERSION,
         "release_id": release_id,
