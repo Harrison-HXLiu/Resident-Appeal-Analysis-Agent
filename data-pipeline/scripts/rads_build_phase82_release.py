@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pool-chunks", default=None, help="controlled dedup pool chunks (pid/content_hash) to enable content_hash inheritance")
     ap.add_argument("--apply-overrides", action="store_true", help="apply reviewed geography overrides + statistics_eligible (streaming, low memory)")
     ap.add_argument("--geography-overrides", default=None, help="override yaml (default repo configs/geography_overrides_v1.yaml)")
+    ap.add_argument("--facts-projection-report", default=None, help="privacy projection audit json when overrides were pre-applied before server-side build")
     ap.add_argument("--report-out", required=True)
     args = ap.parse_args(argv)
 
@@ -93,6 +94,11 @@ def main(argv: list[str] | None = None) -> int:
             overrides_path=ovp if args.apply_overrides else None,
             release_id=args.release_id,
         )
+        if args.facts_projection_report and Path(args.facts_projection_report).exists():
+            _proj = json.loads(Path(args.facts_projection_report).read_text(encoding="utf-8"))
+            merge_report["preapplied_overrides"] = _proj.get("override")
+            merge_report["preapplied_override_hits"] = _proj.get("override_hits")
+            merge_report["facts_projection_report"] = args.facts_projection_report
     else:
         labels = merge_mod.load_labels(Path(args.labels))
         facts = pl.read_parquet(args.facts_in)

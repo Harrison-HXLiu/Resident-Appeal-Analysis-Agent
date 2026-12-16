@@ -234,6 +234,7 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
     """Low-memory controlled merge: labels (PID + content_hash dedup inheritance) and
     optional reviewed geography overrides / statistics_eligible, streamed by row groups."""
     import pyarrow as pa
+    import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
     # Build small override lookup first (polars temporary memory is released before labels/pool maps load).
@@ -270,6 +271,12 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
 
     pf = pq.ParquetFile(facts_in)
     schema_names = pf.schema_arrow.names
+    has_message_id = "message_id" in schema_names
+    has_pid = "pid" in schema_names
+    if not has_message_id and not has_pid:
+        raise ValueError("facts table must contain message_id or a precomputed pid column")
+    if overrides_path is not None and not has_message_id:
+        raise ValueError("geography overrides require message_id; pre-apply overrides before redaction")
     rename_legacy = {}
     for col in ("v3_topic_l1_id", "v3_topic_l2_id", "v3_status", "v3_model_confidence", "v3_l1_confidence", "v3_l2_confidence", "has_v3_topic"):
         if col in schema_names:
@@ -286,10 +293,10 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
 
     for batch in pf.iter_batches(batch_size=batch_size):
         tab = pa.Table.from_batches([batch]).rename_columns(legacy_names)
-        mids = tab["message_id"].to_pylist()
+        mids = tab["message_id"].to_pylist() if has_message_id else None
         chs = tab["v3_content_hash"].to_pylist()
-        n = len(mids)
-        pids = [make_pid(m) for m in mids]
+        n = tab.num_rows
+        pids = [make_pid(m) for m in mids] if mids is not None else tab["pid"].to_pylist()
         l1 = [None] * n; l2 = [None] * n; st = ["not_in_rescan_pool"] * n; has = [False] * n; method = ["unmapped"] * n
         ok_ = [None] * n; lg_ = [None] * n; mlp_ = [None] * n
         for i in range(n):
@@ -367,7 +374,7 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
             tab = tab.append_column("statistics_eligible", pa.array([True] * n, type=pa.bool_()))
             counters["eligible"] += n
         else:
-            counters["eligible"] += int(pa.compute.sum(pa.compute.cast(tab["statistics_eligible"], pa.int64())).as_py() or 0)
+            counters["eligible"] += int(pc.sum(pc.cast(tab["statistics_eligible"], pa.int64())).as_py() or 0)
         if writer is None:
             writer = pq.ParquetWriter(tmp_out, tab.schema, compression="zstd")
         writer.write_table(tab)
