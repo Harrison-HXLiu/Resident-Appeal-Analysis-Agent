@@ -24,6 +24,11 @@ ATTR_CONS = "/root/autodl-tmp/rads/datasets/phase82/report_inputs/ATTR_AI_CONSIS
 RESP_EFF_CHUNKS = "/root/autodl-tmp/rads/datasets/phase82/response_v1/eff_chunk_*.parquet"
 OUT = "/root/autodl-tmp/rads/outputs/phase82/report_analytics_v1"
 PREF_CITIES = ["深圳市", "杭州市", "成都市", "苏州市", "青岛市", "厦门市", "南宁市", "襄阳市", "大庆市", "乐山市", "十堰市", "双鸭山市", "温州市", "东营市"]
+# Sample cities absent from the 289-city V94 profile with UNKNOWN source geography: official administrative-division fallback.
+CITY_GEO_FALLBACK = {
+    "东营市": {"province": "山东省", "region_official": "东部"},
+    "温州市": {"province": "浙江省", "region_official": "东部"},
+}
 
 
 def share_table(df, col, name, top=None):
@@ -270,19 +275,48 @@ def main():
             for k in keys[:4]:
                 changes.append({"l1_id": k, "l1_name": l1_name.get(k), "share_2024_pct": round(float(s24.get(k, 0)), 2), "share_2025_pct": round(float(s25.get(k, 0)), 2),
                                 "change_pp": round(float(s25.get(k, 0) - s24.get(k, 0)), 2), "n_2024": int(len(y24)), "n_2025": int(len(y25))})
-        # V94 attrs
+        # V94 attrs (with official geography fallback only when V94 lacks the city and source geo is UNKNOWN)
         v = v94s[v94s["city"] == c]
-        attrs = v.iloc[0].dropna().to_dict() if len(v) else {}
+        raw_prov = str(sub_all["province"].iloc[0]) if len(sub_all) else "UNKNOWN"
+        if len(v):
+            province = str(v["province"].iloc[0]) if raw_prov in ("UNKNOWN", "nan", "None", "") else raw_prov
+            attrs = v.iloc[0].dropna().to_dict()
+            geo_source = "v94"
+        elif c in CITY_GEO_FALLBACK:
+            geo_fb = CITY_GEO_FALLBACK[c]
+            province = geo_fb["province"]
+            attrs = {"province": geo_fb["province"], "region_official": geo_fb["region_official"]}
+            geo_source = "official_fallback"
+        else:
+            province = "—" if raw_prov in ("UNKNOWN", "nan", "None", "") else raw_prov
+            attrs = {}
+            geo_source = "missing"
         r = city_resp.get(c, {})
+        resp = {}
+        for k in ["rows", "reply_usable_pct", "valid_pairs", "median_days", "p75_days", "p90_days", "within_7d_pct", "reply_rate_30d_pct"]:
+            if k in r:
+                val = r[k]
+                if isinstance(val, (np.floating, float)):
+                    val = None if pd.isna(val) else float(val)
+                elif isinstance(val, (np.integer,)):
+                    val = int(val)
+                resp[k] = val
+        if int(resp.get("valid_pairs", 0) or 0) == 0:
+            resp["reply_time_missing"] = True
+            for k in ("reply_usable_pct", "median_days", "p75_days", "p90_days", "within_7d_pct", "reply_rate_30d_pct"):
+                resp[k] = None
+        else:
+            resp["reply_time_missing"] = False
         city_briefs[c] = {
-            "city": c, "province": (str(v94s.loc[v94s["city"] == c, "province"].iloc[0]) if len(v94s[v94s["city"] == c]) and str(sub_all["province"].iloc[0]) in ("UNKNOWN", "nan") else str(sub_all["province"].iloc[0])), "sample_rows": int(len(sub_all)),
+            "city": c, "province": province, "sample_rows": int(len(sub_all)),
             "recent_window": "2023-2026" if len(sub_recent) >= 150 else "all-years", "recent_rows": int(len(sub_rec)),
             "stratum_counts": sub_all["stratum"].value_counts().to_dict(),
+            "geo_source": geo_source,
             "v94_attributes": {k: (float(vv) if isinstance(vv, (np.floating, float)) and not pd.isna(vv) else (int(vv) if isinstance(vv, (np.integer,)) else str(vv))) for k, vv in attrs.items()},
             "top10_l2": top10,
             "features_over_represented": features_pos, "features_under_represented": features_neg,
             "change_2025_vs_2024_l1": changes,
-            "response_full_history": {k: (float(r[k]) if isinstance(r[k], (np.floating, float)) else r[k]) for k in ["rows", "reply_usable_pct", "valid_pairs", "median_days", "p75_days", "p90_days", "within_7d_pct", "reply_rate_30d_pct"] if k in r},
+            "response_full_history": resp,
         }
     res["city_briefs"] = {"cities": chosen, "reference": "45-city equal-weight mean of S80K city shares (candidate metric, not client-confirmed)", "facts": city_briefs}
     # ---------- suggestion cues (exploratory, rule-based) ----------
