@@ -12,6 +12,16 @@ if [ ! -f "$B/FULL_BUILD_DONE.json" ]; then echo "TIMEOUT waiting FULL_BUILD_DON
 echo "FULL_BUILD_DONE_FOUND $(date '+%F %T')"
 rm -rf "$OUT/analytics" "$OUT/reports"
 mkdir -p "$OUT"
+echo "MAPPING_AUDIT_START $(date '+%F %T')"
+"$PY" "$C/phase82_full_mapping_audit.py" \
+  --facts "$B/full_build/facts/research_facts_v3.parquet" \
+  --build-report "$B/REAL_CANDIDATE_FULL_BUILD_REPORT_V1.json" \
+  --package-dir "$B/package_full" \
+  --out "$B/REAL_CANDIDATE_FULL_MAPPING_AUDIT_V1.json" > "$OUT/full_mapping_audit.log" 2>&1
+rc=$?
+echo "MAPPING_AUDIT_RC=$rc $(date '+%F %T')"
+if [ "$rc" != "0" ]; then tail -40 "$OUT/full_mapping_audit.log"; exit "$rc"; fi
+cat "$OUT/full_mapping_audit.log"
 echo "FULL_ANALYTICS_START $(date '+%F %T')"
 "$PY" "$C/phase82_full_report_analytics.py" \
   --facts "$B/full_build/facts/research_facts_v3.parquet" \
