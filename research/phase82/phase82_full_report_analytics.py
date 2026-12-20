@@ -108,6 +108,16 @@ def main():
         l2_rows.append({"l2_id": k, "l2_name": l2_name.get(k, k), "l1_id": l2_to_l1.get(k), "count": int(v), "share_pct": round(100.0 * v / topic_ok_rows, 3)})
     pd.DataFrame(l1_dist).rename(columns={"l1_id": "name", "l1_name": "name_cn"}).to_csv(out_dir / "L1_DIST_ALL.csv", index=False)
     pd.DataFrame(l2_rows).to_csv(out_dir / "L2_DIST_ALL.csv", index=False)
+    top5_l1_top_l2 = []
+    for x in l1_dist[:5]:
+        sub_l1 = t[t["primary_l1"] == x["l1_id"]]
+        top_sub = []
+        for k, v in sub_l1["primary_l2"].value_counts().head(3).items():
+            top_sub.append({"l2_id": k, "l2_name": l2_name.get(k, k), "count": int(v),
+                            "share_in_l1_pct": round(100.0 * v / max(1, len(sub_l1)), 2),
+                            "share_overall_pct": round(100.0 * v / max(1, topic_ok_rows), 2)})
+        top5_l1_top_l2.append({"l1_id": x["l1_id"], "l1_name": x["l1_name"], "count": x["count"],
+                               "share_pct": x["share_pct"], "top_l2": top_sub})
 
     # response efficiency (existing full history audit, independent of model labels)
     resp_json = json.loads((Path(args.resp_dir) / "RESPONSE_EFFICIENCY_FULL_V1.json").read_text(encoding="utf-8"))
@@ -116,6 +126,15 @@ def main():
     city_ok = city_resp_df[city_resp_df["valid_pairs"] >= 1000].copy()
     fast = city_ok.sort_values("median_days").head(5)
     slow = city_ok.sort_values("median_days", ascending=False).head(5)
+    resp_by_l1 = []
+    rl1_path = pkg / "statistics" / "reply_interval_by_l1.parquet"
+    if rl1_path.exists():
+        rl1 = pd.read_parquet(rl1_path)
+        for _, r in rl1.iterrows():
+            lid = str(r["v3_topic_l1_id"])
+            resp_by_l1.append({"l1_id": lid, "l1_name": l1_name.get(lid, lid), "n": int(r["n"]),
+                               "median_days": round(float(r["median_days"]), 2), "mean_days": round(float(r["mean_days"]), 2)})
+        resp_by_l1.sort(key=lambda x: (x["median_days"], x["mean_days"], x["l1_id"]))
     resp_payload = {
         "metric_name": resp_json["naming"]["metric_name"],
         "naming_restriction": resp_json["naming"]["restriction"],
@@ -128,6 +147,7 @@ def main():
                   "window_reply_rates": {k: v["rate_pct"] for k, v in dd["observation_window_reply_rates"].items()}},
         "fastest_cities_median_days": fast[["city", "rows", "valid_pairs", "median_days", "p75_days", "p90_days", "reply_rate_30d_pct"]].round(3).to_dict(orient="records"),
         "slowest_cities_median_days": slow[["city", "rows", "valid_pairs", "median_days", "p75_days", "p90_days", "reply_rate_30d_pct"]].round(3).to_dict(orient="records"),
+        "by_l1": resp_by_l1,
         "year_table_top": pd.read_csv(Path(args.resp_dir) / "BY_YEAR_DEDUP.csv").tail(6).to_dict(orient="records"),
     }
     city_resp = city_resp_df.set_index("city").to_dict(orient="index")
@@ -143,7 +163,8 @@ def main():
             return float(v) if isinstance(v, (float, np.floating, int, np.integer)) else v
         except Exception:
             return None
-    t["city_size_group"] = t["city"].map(lambda c: str(city_attr(c, "city_size_group_2022")) if city_attr(c, "city_size_group_2022") not in (None, "nan") else "UNKNOWN")
+    _size_map = {c: (str(city_attr(c, "city_size_group_2022")) if city_attr(c, "city_size_group_2022") not in (None, "nan") else "UNKNOWN") for c in v94.index}
+    t["city_size_group"] = t["city"].map(_size_map).fillna("UNKNOWN")
     share_table(t, "region", "L1_BY_REGION", out_dir)
     share_table(t, "city_size_group", "L1_BY_CITY_SIZE", out_dir)
     share_table(t, "period", "L1_BY_PERIOD", out_dir)
@@ -158,8 +179,10 @@ def main():
                 rows.append({gcol: str(g), "l2_id": k, "l2_name": l2_name.get(k), "l1_id": l2_to_l1.get(k), "count": int(v), "share_pct": round(100.0 * v / len(sub), 2)})
         pd.DataFrame(rows).to_csv(out_dir / f"{nm}.csv", index=False)
     # V94 economic quartiles (city attribute assigned to rows; missing kept as 缺失)
-    t["_gdp"] = t["city"].map(lambda c: city_attr(c, "gdp_per_capita_yuan"))
-    t["_inc"] = t["city"].map(lambda c: city_attr(c, "urban_income_yuan"))
+    _gdp_map = {c: city_attr(c, "gdp_per_capita_yuan") for c in v94.index}
+    _inc_map = {c: city_attr(c, "urban_income_yuan") for c in v94.index}
+    t["_gdp"] = t["city"].map(_gdp_map)
+    t["_inc"] = t["city"].map(_inc_map)
     for col, nm in [("_gdp", "L1_BY_GDP_QUARTILE"), ("_inc", "L1_BY_INCOME_QUARTILE")]:
         vals = pd.to_numeric(t[col], errors="coerce")
         if vals.notna().sum() > 1000:
@@ -171,6 +194,34 @@ def main():
                 t["_q"] = np.where(vals.notna(), labels, "缺失")
                 share_table(t, "_q", nm, out_dir)
 
+    # industry structure grouping (V94: second industry share; resource city listed separately per 2013 list)
+    ind_meta = {"secondary_share_q25": None, "secondary_share_q75": None, "cities_with_industry_data": 0,
+                "cities_in_v94": int(len(v94)), "note": "资源型城市按2013名单单列；其余城市按第二产业占比的样本25%/75%分位分组；缺失不推断"}
+    if "second_industry_share" in v94.columns:
+        sec_all = pd.to_numeric(v94["second_industry_share"], errors="coerce")
+        non_res = v94[v94["resource_city_2013"].astype(str) != "YES"]
+        sec_nonres = pd.to_numeric(non_res["second_industry_share"], errors="coerce").dropna()
+        if len(sec_nonres) >= 20:
+            q25, q75 = float(sec_nonres.quantile(0.25)), float(sec_nonres.quantile(0.75))
+            ind_meta.update({"secondary_share_q25": round(q25, 2), "secondary_share_q75": round(q75, 2),
+                             "cities_with_industry_data": int(sec_all.notna().sum())})
+            _ind_map = {}
+            for city, row in v94.iterrows():
+                if str(row.get("resource_city_2013")) == "YES":
+                    _ind_map[city] = "资源型城市"
+                    continue
+                sec = pd.to_numeric(row.get("second_industry_share"), errors="coerce")
+                if pd.isna(sec):
+                    _ind_map[city] = "缺失"
+                elif sec >= q75:
+                    _ind_map[city] = "生产制造型"
+                elif sec <= q25:
+                    _ind_map[city] = "服务业主导型"
+                else:
+                    _ind_map[city] = "综合型"
+            t["_industry_group"] = t["city"].map(_ind_map).fillna("缺失")
+            share_table(t, "_industry_group", "L1_BY_INDUSTRY_GROUP", out_dir)
+
     # city-quarter platform report coverage counts
     city_pkg = pd.read_parquet(pkg / "statistics" / "city.parquet")
     report_index_rows = 0
@@ -178,48 +229,69 @@ def main():
     if ri_path.exists():
         report_index_rows = int(pq.ParquetFile(ri_path).metadata.num_rows)
 
-    # 45-city equal-weight reference (candidate metric) based on full-data topic shares
+    # 45-city stratified-sample candidate reference, computed in the same time window as the city
+    # (recent 2023-2026 if the city has >=150 recent topic rows, otherwise all years) and only from
+    # reference cities with >=150 topic rows in that window.
+    MIN_CITY_FEATURE_ROWS = 150
     ref_cities = []
     try:
         emp = pd.read_parquet("/root/autodl-tmp/rads/datasets/phase81/empirical_sample_100k_v1.parquet", columns=["city", "stratum"])
         ref_cities = sorted(emp.loc[emp["stratum"] == "S80K_CITY_STRATIFIED", "city"].dropna().unique().tolist())
     except Exception:
         ref_cities = sorted(t["city"].unique().tolist())
-    ref_l2 = {}
-    for c in ref_cities:
-        sub = t[t["city"] == c]
-        if not len(sub):
-            continue
-        vc = sub["primary_l2"].value_counts(normalize=True) * 100.0
-        for k, v in vc.items():
-            ref_l2.setdefault(k, []).append(float(v))
-    ref_mean = {k: float(np.mean(v)) for k, v in ref_l2.items()}
+
+    def ref_mean_for(frame):
+        ref_l2 = {}
+        used = 0
+        for c in ref_cities:
+            sub = frame[frame["city"] == c]
+            if len(sub) < MIN_CITY_FEATURE_ROWS:
+                continue
+            used += 1
+            vc = sub["primary_l2"].value_counts(normalize=True) * 100.0
+            for k, v in vc.items():
+                ref_l2.setdefault(k, []).append(float(v))
+        return {k: float(np.mean(v)) for k, v in ref_l2.items()}, used
 
     # group tables for city briefs
     t_recent = t[t["year_i"] >= 2023]
+    ref_mean_all, ref_n_all = ref_mean_for(t)
+    ref_mean_recent, ref_n_recent = ref_mean_for(t_recent)
     by_city = {c: g for c, g in t.groupby("city")}
     # precompute city top10 + features + year change
     city_facts = {}
-    all_cities = [c for c in city_pkg["reporting_city_name"].fillna("").astype(str).tolist() if c.strip() and c.strip() not in ("UNKNOWN", "未知")]
-    extra = [c for c in t["city"].unique() if c not in set(all_cities) and str(c).strip() and str(c).strip() not in ("UNKNOWN", "未知")]
+    all_cities = [c for c in city_pkg["reporting_city_name"].fillna("").astype(str).tolist() if c.strip() and c.strip().lower() not in ("nan", "none", "unknown", "未知")]
+    extra = [c for c in t["city"].unique() if c not in set(all_cities) and str(c).strip() and str(c).strip().lower() not in ("nan", "none", "unknown", "未知")]
     for c in list(dict.fromkeys(all_cities + extra)):
         sub_all = by_city.get(c, t.iloc[0:0])
         sub_recent = sub_all[sub_all["year_i"] >= 2023] if len(sub_all) else sub_all
-        sub_rec = sub_recent if len(sub_recent) >= 150 else sub_all
+        use_recent = len(sub_recent) >= MIN_CITY_FEATURE_ROWS
+        sub_rec = sub_recent if use_recent else sub_all
+        ref_mean = ref_mean_recent if use_recent else ref_mean_all
+        ref_n = ref_n_recent if use_recent else ref_n_all
+        ref_window = "2023-2026" if use_recent else "all-years"
         vc_l2 = sub_rec["primary_l2"].value_counts() if len(sub_rec) else pd.Series(dtype=int)
         top10 = [{"rank": i + 1, "l2_id": k, "l2_name": l2_name.get(k, k), "l1_id": l2_to_l1.get(k),
                   "l1_name": l1_name.get(l2_to_l1.get(k), l2_to_l1.get(k)), "count": int(v),
                   "share_pct": round(100.0 * v / max(1, len(sub_rec)), 2)} for i, (k, v) in enumerate(vc_l2.head(10).items())]
         features_pos, features_neg = [], []
-        if len(sub_rec):
+        feature_unavailable_reason = None
+        if len(sub_rec) < MIN_CITY_FEATURE_ROWS:
+            feature_unavailable_reason = f"该城市本时段主题有效记录不足{MIN_CITY_FEATURE_ROWS}条，暂不展示本市特色比较，避免小样本波动误导。"
+        else:
             base_l2 = sub_rec["primary_l2"].value_counts(normalize=True) * 100.0
             diffs = []
             for k, cnt in sub_rec["primary_l2"].value_counts().items():
                 if cnt >= 3 and k in ref_mean and k in base_l2.index:
                     diffs.append((k, float(base_l2[k] - ref_mean[k]), int(cnt), float(base_l2[k]), ref_mean[k]))
-            diffs.sort(key=lambda x: -x[1])
-            features_pos = [{"l2_id": k, "l2_name": l2_name.get(k, k), "city_share_pct": round(cs, 2), "ref45_equal_weight_pct": round(rs, 2), "diff_pp": round(d, 2), "count": cnt} for k, d, cnt, cs, rs in diffs[:2]]
-            features_neg = [{"l2_id": k, "l2_name": l2_name.get(k, k), "city_share_pct": round(cs, 2), "ref45_equal_weight_pct": round(rs, 2), "diff_pp": round(d, 2), "count": cnt} for k, d, cnt, cs, rs in sorted(diffs, key=lambda x: x[1])[:2]]
+            pos = sorted([x for x in diffs if x[1] > 0], key=lambda x: -x[1])[:2]
+            neg = sorted([x for x in diffs if x[1] < 0], key=lambda x: x[1])[:2]
+            def _feat(rows):
+                return [{"l2_id": k, "l2_name": l2_name.get(k, k), "city_share_pct": round(cs, 2),
+                         "ref45_equal_weight_pct": round(rs, 2), "diff_pp": round(d, 2), "count": cnt,
+                         "reference_window": ref_window, "reference_city_count": ref_n}
+                        for k, d, cnt, cs, rs in rows]
+            features_pos, features_neg = _feat(pos), _feat(neg)
         y25 = sub_all[sub_all["year_i"] == 2025]; y24 = sub_all[sub_all["year_i"] == 2024]
         changes = []
         if len(y25) >= 30 and len(y24) >= 30:
@@ -270,6 +342,9 @@ def main():
             "sample_rows": int(len(sub_rec)), "all_topic_rows": int(len(sub_all)), "recent_window": "2023-2026" if len(sub_recent) >= 150 else "all-years",
             "recent_rows": int(len(sub_rec)), "v94_attributes": va, "top10_l2": top10,
             "features_over_represented": features_pos, "features_under_represented": features_neg,
+            "feature_unavailable_reason": feature_unavailable_reason,
+            "feature_reference": {"window": ref_window, "city_count": int(ref_n), "min_city_rows": MIN_CITY_FEATURE_ROWS,
+                                  "method": "equal_weight_mean_of_reference_city_shares_in_same_window"},
             "change_2025_vs_2024_l1": changes, "response_full_history": resp,
         }
 
@@ -310,19 +385,25 @@ def main():
             "Response efficiency uses all 4,582,548 current formal-history records (single reply-time field; 已记录回复时间差).",
         ],
         "overview": {
-            "rows": topic_ok_rows, "cities": int(len(all_cities)), "provinces": int(t.loc[t["province"] != "", "province"].nunique()),
+            "rows": topic_ok_rows, "cities": int(len(city_facts)), "provinces": int(t.loc[t["province"] != "", "province"].nunique()),
             "years": [int(t["year_i"].min()), int(t["year_i"].max())] if t["year_i"].notna().any() else [],
             "l1_active": int(t["primary_l1"].nunique()), "l2_active": int(t["primary_l2"].nunique()),
             "l1_distribution": l1_dist,
             "top20_l2": l2_rows[:20],
-            "top5_l1_top_l2": {},
+            "top5_l1_top_l2": top5_l1_top_l2,
         },
-        "reference": {"cities": ref_cities, "note": "45-city equal-weight mean of full-data city shares (candidate metric; not client-confirmed national mean)"},
+        "reference": {"cities": ref_cities,
+                      "note": "45-city stratified-sample equal-weight candidate reference; computed on the same time window as the target city (recent 2023-2026 or all-years) using reference cities with >=150 topic rows in that window; not client-confirmed national mean",
+                      "recent_window": {"city_count": int(ref_n_recent), "min_city_rows": MIN_CITY_FEATURE_ROWS},
+                      "all_years": {"city_count": int(ref_n_all), "min_city_rows": MIN_CITY_FEATURE_ROWS}},
+        "industry_grouping": ind_meta,
         "response_efficiency": resp_payload,
         "attributes": attrs,
         "response_mode_blind_v1": resp_mode,
         "attributes_overview": pkg_attr,
-        "city_briefs": {"cities": list(city_facts.keys()), "reference": "45-city equal-weight mean of full-data city shares (candidate metric)", "facts": city_facts},
+        "city_briefs": {"cities": list(city_facts.keys()),
+                        "reference": "45-city stratified-sample equal-weight candidate reference, computed in the same time window as each target city (reference cities need >=150 topic rows in that window)",
+                        "facts": city_facts},
         "suggestion_topics": {"method": "not recomputed in full redacted projection (no raw text); omitted from full report", "rows": [], "matched_messages": 0},
         "elapsed_s": round(time.time() - t0, 1),
     }

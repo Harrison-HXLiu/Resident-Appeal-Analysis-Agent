@@ -51,3 +51,9 @@ done={"schema":"rads-phase82-full-build-v2-done-v1","completed_at":time.strftime
 print(json.dumps(done,ensure_ascii=False))
 PY
 echo "P82_FULL_REBUILD_AFTER_ATTR_DONE $(date '+%F %T')"
+# Refresh reports with v2 package (updated full four-dim attributes overview); do not fail package if report refresh errors.
+if bash "$CODE/run_p82_full_report_refresh_v2_auto.sh" >> "$B/report_refresh_v2_auto.log" 2>&1; then
+  echo "P82_FULL_REPORT_REFRESH_V2_OK $(date '+%F %T')"
+else
+  echo "P82_FULL_REPORT_REFRESH_V2_FAILED (package_full_v2 ready; rerun run_p82_full_report_refresh_v2_auto.sh) $(date '+%F %T')"
+fi

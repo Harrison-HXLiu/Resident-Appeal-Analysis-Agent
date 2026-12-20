@@ -3,7 +3,6 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { releaseEvents } from './api/http'
 import { ensureMeta, meta } from './state/meta'
 
-const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
 const releaseWarn = ref('')
 let off: (() => void) | null = null
 
@@ -24,7 +23,7 @@ onBeforeUnmount(() => off?.())
           <img src="/brand/logo.png" alt="中国社会科学院数量经济与技术经济研究所" class="brand-logo" />
           <span class="brand-text">
             <strong>居民政策诉求监测分析平台</strong>
-            <small>全国居民诉求研究 · 研究候选系统</small>
+            <small>全国居民诉求研究</small>
           </span>
         </router-link>
         <nav class="main-nav" aria-label="主导航">
@@ -34,14 +33,14 @@ onBeforeUnmount(() => off?.())
           <router-link to="/notes" active-class="active">数据说明</router-link>
         </nav>
         <div class="header-meta">
-          <span class="chip">版本 {{ appVersion }}</span>
-          <span v-if="meta.versions" class="chip info">研究候选数据</span>
+          <span class="chip">全量数据版</span>
+          <span v-if="meta.versions" class="chip info">研究分析版</span>
         </div>
       </div>
     </header>
 
-    <p v-if="releaseWarn" class="release-warn no-print" :title="`技术标识：${releaseWarn}`">
-      检测到数据版本已切换，为保证统计口径一致，请
+    <p v-if="releaseWarn" class="release-warn no-print">
+      数据版本已更新，为保证口径一致，请
       <a href="javascript:location.reload()">刷新页面</a>。
     </p>
 
@@ -52,12 +51,11 @@ onBeforeUnmount(() => off?.())
     <footer class="app-footer">
       <div class="footer-inner">
         <p>
-          研究候选系统：主题与性质标签为模型候选（同源 AI 盲标，非人工真值，人工质量验证尚未完成）；
-          回应效率口径为“已记录回复时间差”（单一回复时间字段，非行政办结耗时）；未知地域单列；案例声音以议题级聚合描述呈现，真实脱敏原声待逐条展示授权。
+          研究分析版：主题与性质标签由模型辅助生成（AI参考，非人工金标）；回应效率口径为“已记录回复时间差”，不等同于行政办结耗时；未知地域单列，典型市民声音以议题级聚合描述呈现。
         </p>
         <p class="tiny">
-          数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }} · 数据版本 {{ meta.versions?.release_id || '—' }} · 数据版本与统计口径见
-          <router-link to="/notes">数据说明与限制</router-link>
+          数据更新时间：{{ meta.versions?.data_updated_at || '—' }} · 研究口径与数据限制见
+          <router-link to="/notes">数据说明</router-link>
         </p>
       </div>
     </footer>

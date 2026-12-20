@@ -201,7 +201,7 @@ const featureRows = computed<FeatureRow[]>(() => {
     .filter(Boolean) as FeatureRow[]
 })
 const featureShowRef = computed(() => featureDisplay.value?.level !== 'structure_observation' && featureRows.value.some((r) => r.refPct !== null))
-const featureLegend = computed(() => featureDisplay.value?.label || '参考均值')
+const featureLegend = computed(() => model.value?.sections.features.level_label || featureDisplay.value?.label || '参考均值')
 const featureOfficial = computed(() => !!model.value?.sections.features.official_feature_met)
 const featureSection = computed(() => model.value?.sections.features ?? null)
 
@@ -369,7 +369,7 @@ onBeforeUnmount(() => ac?.abort())
 
     <p v-if="exportState.error" class="note bad small no-print">导出失败：{{ exportState.error }}</p>
     <p v-else-if="exportState.sha" class="note small no-print">
-      导出完成 · {{ exportState.bytes.toLocaleString() }} 字节 · sha256 <code>{{ exportState.sha.slice(0, 16) }}…</code>（任务 {{ exportState.taskId.slice(0, 8) }}…）
+      导出完成，已开始下载 · {{ exportState.bytes.toLocaleString() }} 字节
     </p>
 
     <AsyncBlock :loading="loading || resolving" :error="error" :min-height="420">
@@ -380,7 +380,7 @@ onBeforeUnmount(() => ac?.abort())
       <article v-if="noQuarter" class="brief empty-brief">
         <header class="brief-head">
           <div>
-            <p class="kicker">{{ cityInfo?.reporting_province ?? '' }}<template v-if="cityInfo?.reporting_region"> · {{ cityInfo.reporting_region }}</template></p>
+            <p class="kicker">{{ cityInfo?.reporting_province ?? '' }}<template v-if="cityInfo?.reporting_macro_region || cityInfo?.reporting_region"> · {{ cityInfo.reporting_macro_region || cityInfo.reporting_region }}</template></p>
             <h1>{{ cityInfo?.reporting_city_name ?? cityId }} · 季度简报</h1>
           </div>
         </header>
@@ -401,7 +401,7 @@ onBeforeUnmount(() => ac?.abort())
         <header class="brief-head report-section">
           <div class="brief-head-row">
             <div>
-              <p class="kicker">{{ model?.kicker || `${pack.city.province}${pack.city.region ? ' · ' + pack.city.region : ''}` }}</p>
+              <p class="kicker">{{ model?.kicker || `${pack.city.province}${pack.city.macro_region || pack.city.region ? ' · ' + (pack.city.macro_region || pack.city.region) : ''}` }}</p>
               <h1>{{ title }}</h1>
               <p class="period-line">
                 <span class="period num">{{ model?.period_label || pack.period.label }}</span>
@@ -417,7 +417,7 @@ onBeforeUnmount(() => ac?.abort())
         </header>
 
         <p v-if="pack.degradations?.length" class="note warn small report-section degradation">
-          降级说明：{{ pack.degradations.map(degradationLabel).join('；') }}。本简报按实际数据就绪等级呈现，不生成虚构内容。
+          数据说明：{{ pack.degradations.map(degradationLabel).join('；') }}。本简报仅呈现数据可支持的内容。
         </p>
 
         <template v-for="sid in sectionOrder" :key="sid">
@@ -430,7 +430,7 @@ onBeforeUnmount(() => ac?.abort())
                 <p v-if="c.sub_text" class="p-sub tiny muted">{{ c.sub_text }}</p>
               </article>
             </div>
-            <p class="tiny muted mt8">{{ sectionBlock.profile?.note || '画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。' }}</p>
+            <p class="tiny muted mt8">{{ sectionBlock.profile?.note || '画像卡口径：诉求总量为该季度保留记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。' }}</p>
           </section>
 
           <section v-else-if="sid === 'data_note'" class="report-section">
@@ -461,8 +461,6 @@ onBeforeUnmount(() => ac?.abort())
             <template v-if="featureRows.length">
               <div class="cohort-strip">
                 <span class="chip" :class="featureOfficial ? 'info' : 'warn'">{{ featureLegend }}</span>
-                <span v-if="!featureOfficial" class="chip warn">未达甲方特色口径（替代分析）</span>
-                <span v-else class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
               </div>
               <p class="sec-lead">{{ featureSection?.lead || '柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。' }}</p>
               <FeatureDiff :rows="featureRows" :legend-label="featureLegend" :show-reference="featureShowRef" />
@@ -522,7 +520,7 @@ onBeforeUnmount(() => ac?.abort())
             <li v-for="(l, i) in limitations" :key="i">{{ l }}</li>
           </ul>
           <p class="tiny muted">{{ footerBinding || '数据绑定：见事实包。' }}</p>
-          <p class="tiny muted">{{ footerDisclaimer || '本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。' }}</p>
+          <p class="tiny muted">{{ footerDisclaimer || '本简报为研究分析结果，人工质量验证尚未完成，不构成官方结论。' }}</p>
         </footer>
       </article>
     </AsyncBlock>

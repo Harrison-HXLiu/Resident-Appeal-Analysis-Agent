@@ -29,6 +29,8 @@ AN = Path("/root/autodl-tmp/rads/outputs/phase82/report_analytics_v1")
 OUT = Path("/root/autodl-tmp/rads/outputs/phase82/reports_v1")
 CHARTS = OUT / "charts"
 FONT_PATH = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
+PDF_FOOTER_TEXT = "居民诉求分析 · 研究材料"
+PDF_AUTHOR = "居民政策诉求研究"
 pdfmetrics.registerFont(TTFont("WQY", FONT_PATH, subfontIndex=0))
 plt.rcParams["font.sans-serif"] = ["WenQuanYi Zen Hei"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -69,7 +71,7 @@ def on_page(canv, doc):
     canv.saveState()
     canv.setFont(BODY, 8.5)
     canv.setFillColor(colors.HexColor("#777777"))
-    canv.drawString(MARGIN, 1.1 * cm, "居民诉求分析 · Phase 8.2 研究材料")
+    canv.drawString(MARGIN, 1.1 * cm, PDF_FOOTER_TEXT)
     canv.drawRightString(PAGE_W - MARGIN, 1.1 * cm, f"第 {doc.page} 页")
     canv.setStrokeColor(colors.HexColor("#DDDDDD"))
     canv.line(MARGIN, 1.45 * cm, PAGE_W - MARGIN, 1.45 * cm)
@@ -78,7 +80,7 @@ def on_page(canv, doc):
 
 def build_pdf(path, story):
     doc = BaseDocTemplate(str(path), pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=1.6 * cm, bottomMargin=1.8 * cm,
-                          title=path.stem, author="RADS Phase 8.2")
+                          title=path.stem, author=PDF_AUTHOR)
     frame = Frame(MARGIN, 1.8 * cm, FRAME_W, PAGE_H - 3.4 * cm, id="main")
     doc.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=on_page)])
     doc.build(story)

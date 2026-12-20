@@ -79,6 +79,11 @@ const state = reactive({
 
 const cities = ref<CityRow[]>([])
 const citiesTotal = ref<number | null>(null)
+const regionOptions = computed(() => {
+  const order = ['东部', '中部', '西部', '东北']
+  const present = new Set(cities.value.map((c) => c.reporting_macro_region || c.reporting_region).filter(Boolean))
+  return order.filter((r) => present.has(r)).concat([...present].filter((r) => !order.includes(r)).sort())
+})
 const indexRows = ref<ReportIndexRow[]>([])
 const provinceAdcodes = ref<Record<string, string>>({})
 const expanded = reactive<Record<string, boolean>>({})
@@ -234,7 +239,7 @@ const rows = computed<WorkbenchRow[]>(() =>
 const filtered = computed(() => {
   let list = rows.value
   if (state.province) list = list.filter((r) => r.city.reporting_province === state.province)
-  if (state.region) list = list.filter((r) => r.city.reporting_region === state.region)
+  if (state.region) list = list.filter((r) => (r.city.reporting_macro_region || r.city.reporting_region) === state.region)
   const t = state.text.trim()
   if (t) {
     list = list.filter(
@@ -242,7 +247,7 @@ const filtered = computed(() => {
         r.city.reporting_city_name.includes(t) ||
         r.city.reporting_city_id.includes(t) ||
         r.city.reporting_province.includes(t) ||
-        r.city.reporting_region.includes(t)
+        (r.city.reporting_macro_region || r.city.reporting_region).includes(t)
     )
   }
   if (state.level) {
@@ -355,8 +360,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
     <header class="page-head">
       <h1>城市分析</h1>
       <p class="muted small">
-        以「城市 × 季度」为单位的报告工作台：每个城市列出实际可生成简报的季度、最新可用季度与数据就绪等级。
-        共 {{ fmtInt(cities.length) }} 个候选报告城市（仅含已验证城市编码的记录，未知地域单列不并入）。
+        以城市和季度为单位查看各地诉求统计、可生成简报的季度与数据完整性；共 {{ fmtInt(cities.length) }} 个报告城市，未知地域记录单列，不并入城市。
       </p>
     </header>
 
@@ -419,7 +423,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
         <label>区域</label>
         <select class="select" v-model="state.region" aria-label="区域">
           <option value="">全部区域</option>
-          <option v-for="r in meta.regions" :key="r" :value="r">{{ r }}</option>
+          <option v-for="r in regionOptions" :key="r" :value="r">{{ r }}</option>
         </select>
       </div>
       <div class="field">
@@ -499,7 +503,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
                 </td>
                 <td class="small" data-label="省份 / 区域">
                   <div class="cell-v">
-                    {{ r.city.reporting_province }} <span class="muted">/ {{ r.city.reporting_region }}</span>
+                    {{ r.city.reporting_province }} <span class="muted">/ {{ r.city.reporting_macro_region || r.city.reporting_region }}</span>
                   </div>
                 </td>
                 <td class="r num" data-label="累计统计诉求量">{{ fmtInt(r.city.messages) }}</td>
@@ -623,12 +627,9 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
     </section>
 
     <p class="tiny muted foot">
-      主题分类覆盖率 = 主题分类成功记录 / 统计可用记录；有效发帖日期率决定记录能否归属到自然季度；
-      回复时间差可用率 = 有效来件与回复时间差（已记录回复时间差）/ 统计可用记录。列表合计为地图可归属城市全部记录（含无有效日期与未分类），
-      与「地图统计口径」（有日期且分类成功）不同；身份总量另含已确认重复入库记录（仅从统计层排除，不物理删除）。
-      「可简报季度」来自报告索引（{{ fmtInt(indexRows.length) }} 个城市季度组合，覆盖 {{ indexCityCount }} 个城市），
-      与「记录覆盖季度数」的差额为无可用报告数据的季度。
-      数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }}。
+      主题分类覆盖率 = 主题分类成功记录 / 统计可用记录；有效发帖日期率决定记录能否归属到自然季度；回复时间差可用率 = 有效回复时间差记录 / 统计可用记录。
+      合计为地图可归属城市全部记录（含无有效日期与未分类），与「地图统计口径」（有日期且分类成功）不同。
+      「可简报季度」来自报告索引（{{ fmtInt(indexRows.length) }} 个城市季度组合，覆盖 {{ indexCityCount }} 个城市）；数据更新时间：{{ meta.versions?.data_updated_at || '—' }}。
     </p>
   </div>
 </template>

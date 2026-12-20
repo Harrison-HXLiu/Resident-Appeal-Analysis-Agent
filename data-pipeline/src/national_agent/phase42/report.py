@@ -62,7 +62,6 @@ def render_markdown(pack: dict) -> str:
     lines.append(f"- 数据状态：{model.get('level_text') or ''}")
     if model.get("mode_label"):
         lines.append(f"- 报告类型：{model['mode_label']}")
-    lines.append(f"- 报告编号：{pack.get('report_id') or ''}")
     lines.append("")
 
     for section_id in order:

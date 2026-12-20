@@ -31,7 +31,7 @@ export const api = {
   cityTopics: (
     cityId: string,
     quarter: string | null,
-    filters: { year?: string; l1?: string; ctype?: string } = {},
+    filters: { year?: string; l1?: string } = {},
     o?: RequestOptions
   ) =>
     getJSON<CityTopicRow[]>(
@@ -39,7 +39,6 @@ export const api = {
         quarter: quarter ?? undefined,
         year: filters.year,
         l1: filters.l1,
-        ctype: filters.ctype,
         level: 'l2',
         limit: 10,
       })}`,
@@ -54,7 +53,6 @@ export const api = {
       city_id?: string
       l1?: string
       l2?: string
-      ctype?: string
       group_by?: 'national' | 'province' | 'city'
       limit?: number
     },

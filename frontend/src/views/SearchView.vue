@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import { AbortedError } from '../api/http'
-import { cityName, ensureMeta, fmtInt, isAttributeRetired, l1Name, l2Name, meta, quarterLabel } from '../state/meta'
+import { cityName, ensureMeta, fmtInt, l1Name, l2Name, meta, quarterLabel } from '../state/meta'
 import type { SearchCoverage, SearchPayload } from '../types'
 
 const form = reactive({
@@ -12,7 +12,6 @@ const form = reactive({
   quarter: '',
   l1: '',
   l2: '',
-  ctype: '',
   limit: 20,
 })
 
@@ -27,18 +26,11 @@ const state = reactive({
 })
 
 let ac: AbortController | null = null
-const ctypeRetired = computed(() => isAttributeRetired('ctype'))
 
 const l2Options = computed(() => {
   const all = meta.topics?.l2 ?? []
   return form.l1 ? all.filter((t) => t.l1_id === form.l1) : all
 })
-
-/** 诉求性质字典：meta.ctypes 只提供 { id, messages }，id 本身即中文名称。 */
-function ctypeLabel(id: string | null | undefined): string {
-  if (!id) return ''
-  return meta.ctypes.find((c) => c.id === id)?.id ?? id
-}
 
 function onL1Change() {
   if (form.l2 && !l2Options.value.some((t) => t.id === form.l2)) form.l2 = ''
@@ -70,7 +62,6 @@ async function run(offset = 0) {
     if (form.quarter) filters.quarter_effective = form.quarter
     if (form.l1) filters.v3_topic_l1_id = form.l1
     if (form.l2) filters.v3_topic_l2_id = form.l2
-    if (form.ctype && !ctypeRetired.value) filters.predicted_ctype = form.ctype
     const r = await api.search(
       {
         mode,
@@ -101,7 +92,6 @@ function clearAll() {
   form.quarter = ''
   form.l1 = ''
   form.l2 = ''
-  form.ctype = ''
   state.payload = null
   state.ran = false
   state.error = ''
@@ -146,8 +136,7 @@ onBeforeUnmount(() => ac?.abort())
     <header class="page-head">
       <h1>全国诉求检索</h1>
       <p class="muted small">
-        输入关键词即可检索居民诉求文本（数据库中文分词全文索引）。「联合检索」= 结构化条件与关键词同时过滤，
-        <b>不是</b>向量语义检索；语义检索尚未建设。检索结果为匹配样本，精确排名与占比请使用统计页面。
+        输入关键词检索居民诉求文本。「联合检索」为结构化条件与关键词同时过滤，采用关键词全文检索，不是语义检索；检索结果为匹配样本，精确排名与占比请使用统计页面。
       </p>
     </header>
 
@@ -171,7 +160,7 @@ onBeforeUnmount(() => ac?.abort())
         </div>
       </div>
       <details class="advanced">
-        <summary class="tiny muted">高级筛选（城市 / 季度 / 主题 / 性质）</summary>
+        <summary class="tiny muted">高级筛选（城市 / 季度 / 主题）</summary>
         <div class="row wrap adv-row">
           <div class="field">
             <label>城市</label>
@@ -201,13 +190,6 @@ onBeforeUnmount(() => ac?.abort())
             <select class="select" v-model="form.l2" aria-label="二级议题">
               <option value="">全部</option>
               <option v-for="t in l2Options" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-          </div>
-          <div v-if="!ctypeRetired" class="field">
-            <label>诉求性质</label>
-            <select class="select" v-model="form.ctype" aria-label="诉求性质">
-              <option value="">全部</option>
-              <option v-for="c in meta.ctypes" :key="c.id" :value="c.id">{{ ctypeLabel(c.id) }}（{{ fmtInt(c.messages) }} 条）</option>
             </select>
           </div>
         </div>
@@ -267,7 +249,6 @@ onBeforeUnmount(() => ac?.abort())
                 <p class="r-topics">
                   <span class="r-l2">{{ l2Name(r.v3_topic_l2_id) || '未分类' }}</span>
                   <span class="tiny muted">{{ l1Name(r.v3_topic_l1_id) }}</span>
-                  <span v-if="r.predicted_ctype && !ctypeRetired" class="chip">{{ ctypeLabel(r.predicted_ctype) }}</span>
                 </p>
                 <p v-if="r.snippet" class="r-snippet">{{ r.snippet }}</p>
                 <p v-else class="r-snippet muted tiny">（结构化结果不含文本摘要）</p>
@@ -289,9 +270,7 @@ onBeforeUnmount(() => ac?.abort())
     </section>
 
     <p class="tiny muted foot-note">
-      检索仅用于获准的研究访问场景；不提供个人身份、联系方式或政治观点画像，不展示原始未脱敏全文。
-      受控内部访问：正式权限体系上线前，明细检索不对外公开。检索保留原始入库记录，可能包含近似重复条目；统计口径已按重复政策排除。检索展示的文本为脱敏摘要，不代表可直接引用。
-      数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }}。
+      检索结果展示脱敏摘要，不代表可直接引用；检索保留原始入库记录，可能包含近似重复条目，统计口径已按重复规则排除。数据更新时间：{{ meta.versions?.data_updated_at || '—' }}。
     </p>
   </div>
 </template>

@@ -13,7 +13,6 @@ export const meta = reactive({
   years: [] as string[],
   regions: [] as string[],
   provinces: [] as string[],
-  ctypes: [] as { id: string; messages: number }[],
   ready: false,
   loading: false,
 })
@@ -39,7 +38,6 @@ export function ensureMeta(): Promise<void> {
     tasks.push(api.dictionaries('years').then((r) => { meta.years = (r.data.values as string[]) ?? [] }))
     tasks.push(api.dictionaries('regions').then((r) => { meta.regions = (r.data.values as string[]) ?? [] }))
     tasks.push(api.dictionaries('provinces').then((r) => { meta.provinces = (r.data.values as string[]) ?? [] }))
-    tasks.push(api.dictionaries('ctypes').then((r) => { meta.ctypes = (r.data.values as { id: string; messages: number }[]) ?? [] }))
     await Promise.allSettled(tasks)
     meta.loading = false
     meta.ready = !!meta.topics && meta.cities.length > 0
@@ -64,11 +62,6 @@ export function l1Name(id: string | null | undefined): string {
     for (const t of meta.topics.l1) l1Cache.set(t.id, t.name ?? t.id)
   }
   return l1Cache.get(id) ?? id
-}
-
-export function isAttributeRetired(key: string): boolean {
-  const retired = meta.versions?.retired_attributes
-  return Array.isArray(retired) && retired.includes(key)
 }
 
 export function cityName(id: string | null | undefined): string {
