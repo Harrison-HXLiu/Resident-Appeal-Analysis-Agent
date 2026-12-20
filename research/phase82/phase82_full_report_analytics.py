@@ -200,8 +200,8 @@ def main():
     by_city = {c: g for c, g in t.groupby("city")}
     # precompute city top10 + features + year change
     city_facts = {}
-    all_cities = city_pkg["reporting_city_name"].fillna("").astype(str).tolist()
-    extra = [c for c in t["city"].unique() if c not in set(all_cities)]
+    all_cities = [c for c in city_pkg["reporting_city_name"].fillna("").astype(str).tolist() if c.strip() and c.strip() not in ("UNKNOWN", "未知")]
+    extra = [c for c in t["city"].unique() if c not in set(all_cities) and str(c).strip() and str(c).strip() not in ("UNKNOWN", "未知")]
     for c in list(dict.fromkeys(all_cities + extra)):
         sub_all = by_city.get(c, t.iloc[0:0])
         sub_recent = sub_all[sub_all["year_i"] >= 2023] if len(sub_all) else sub_all

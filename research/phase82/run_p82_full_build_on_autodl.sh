@@ -61,7 +61,7 @@ pkg=B/"package_full"
 man=json.loads((pkg/"RELEASE_MANIFEST.json").read_text(encoding="utf-8"))
 files=sorted(str(p.relative_to(pkg)).replace("\\","/") for p in pkg.rglob("*") if p.is_file())
 facts=[f for f in files if f.startswith("facts/") or f.endswith("research_facts_v3.parquet")]
-val=r.get("validation",{})
+val=r.get("validator") or r.get("validation") or {}
 assert not facts, f"facts leaked into package: {facts}"
 assert r["merge"]["rows"]==4582548 and r["merge"]["statistics_eligible_rows"]==4558403
 assert r["merge"]["matched_rows"]==4533384 and r["merge"]["unmatched_rows"]==49164
