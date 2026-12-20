@@ -366,7 +366,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail="invalid quarter")
         if year is not None and not re.match(r"^\d{4}$", str(year)):
             raise HTTPException(status_code=422, detail="invalid year")
-        if l1 is not None and l1 not in svc.store.taxonomy.l1_ids():
+        if l1 is not None and l1 not in svc.store.taxonomy.l1_ids:
             raise HTTPException(status_code=422, detail=f"unknown l1 {l1}")
         if ctype is not None and ctype not in set(
             svc.store.cq_ctype["v3_predicted_type"].unique().to_list()
