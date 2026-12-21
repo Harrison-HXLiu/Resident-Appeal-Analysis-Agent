@@ -54,3 +54,29 @@ def test_aggregate_scope(monkeypatch):
     assert r.facts(store,2025,2025,topics=["A","B"])["matched"] == 24
     with pytest.raises(HTTPException):
         r.facts(store,2024,2024)
+
+
+def test_annual_change_and_constant_sample():
+    pl = pytest.importorskip("polars")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"data-pipeline/src"))
+    from national_agent.phase42 import research as r
+    cq = pl.DataFrame({r.CITY:["110000"]*8+["120000"],
+        r.Q:[f"{y}-Q{q}" for y in (2024,2025) for q in (1,2,3,4)]+["2025-Q1"],
+        "topic_ok_rows":[10]*9, "observed_days":[85]*9})
+    rows = cq.select(r.CITY,r.Q).with_columns(
+        pl.Series(r.L1,["A"]*4+["B"]*4+["A"]),pl.Series(r.L2,["a"]*4+["b"]*4+["a"]),
+        pl.lit(10).alias("messages"))
+    store = SimpleNamespace(cq=cq,cq_l2=rows,
+        taxonomy=SimpleNamespace(l2_name=str,l2_parent=str.upper,l1_name=str),
+        cfg=SimpleNamespace(section=lambda _: {"min_messages_descriptive":30, "max_change_cards":4}))
+    data = dict(periods=list(range(4)),days=340,classified=40,l2=[],l1=[{"id":"A"}],
+        annual=[{"year":"2024"},{"year":"2025"}],start=2024,end=2025)
+    r.annual_detail(store,data,"110000",rows.slice(4,4),2025)
+    assert [x["diff_pp"] for x in data["changes"]] == [-100,100]
+    r.add_trends(data,cq,rows,store.taxonomy)
+    assert data["continuous_cities"] == 1
+    assert data["annual"][1]["shares"]["A"] == 20
+    assert data["annual"][1]["continuous_shares"]["A"] == 0
+    data["periods"] = ["2025-Q1"]
+    r.annual_detail(store,data,"110000",rows.slice(4,1),2025)
+    assert not data["changes"] and data["comparison_note"]

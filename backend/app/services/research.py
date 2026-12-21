@@ -16,6 +16,7 @@ from .data_client import DataServiceClient, DataServiceError
 PATH = "/api/v1/statistics/research"
 MODEL = os.getenv("RADS_REPORT_MODEL", "deepseek-v4-pro")
 PROMPT_VERSION = "city-research-1"
+REPORT_PROMPT = Path(__file__).with_name("report_prompt.txt").read_text(encoding="utf8")
 LOCK = threading.BoundedSemaphore(2)
 
 
@@ -69,7 +70,8 @@ topics 只能用目录中对应的一级或二级代码，多个主题按并集�
 
 
 def path_for(root, facts, question=""):
-    key = hashlib.sha256(encode([MODEL, PROMPT_VERSION, facts, question]).encode()).hexdigest()
+    template = PROMPT_VERSION if "periods" in facts and not question else REPORT_PROMPT
+    key = hashlib.sha256(encode([MODEL, template, facts, question]).encode()).hexdigest()
     return Path(root) / "research" / (key + ".txt")
 
 
@@ -88,19 +90,16 @@ def generate(root, facts, question="", city=False):
 """
     if city:
         prompt += "写一段城市综合分析小结，季度约300字、全年约500字，突出二级事项、结构及值得关注的问题。只分析本期。"
-    elif question:
-        prompt += "按用户研究方向写专题报告，分节写研究范围、核心发现、逐年变化、限制与结论。未匹配的维度明确指出。"
     else:
-        prompt += """写全国总报告，分节写一、十大一级诉求及主要二级事项（约800字）；
-二、按年度变化及疫情前后观察；三、结构分析（规模、经济、收入、产业、人口、区域）。
-分组仅用groups已有分类。城市规模为代理值。无分组注明缺口。最后写综合结论。"""
+        prompt += REPORT_PROMPT
     data = {"问题": question, "事实": facts}
     result = ask(prompt, data, 1200 if city else 4600)
     def numbers(s):
-        return set(re.findall(r"\d+(?:\.\d+)?", s.replace(",", "")))
+        return set(re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3}\b)", "", s)))
     allowed = numbers(encode(facts)) | {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}
     if numbers(result) - allowed:
-        result = ask(prompt + "不要使用任何阿拉伯数字，用定性分析描述已有趋势，勿转换为中文数字。",
+        bad = "、".join(sorted(numbers(result) - allowed))
+        result = ask(prompt + "请重新撰写，以下数字未经核实，勿引用：" + bad + "。保留统计输入中可核实的关键数字。",
                      data, 1200 if city else 4600)
         if numbers(result) - allowed:
             raise HTTPException(502, "分析含未核实的数字，已停止发布")

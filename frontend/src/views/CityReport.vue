@@ -189,6 +189,7 @@ const profileCards = computed(() => {
 const topIssues = computed(() => {
   if (annual.value && detail.value) {
     const d = detail.value
+    if (d.classified < (d.floor ?? 1)) return null
     return {denominator:d.classified, warning:'', items:d.l2.map(t=>({
       l2_id:t.id, l2_name:t.name, messages:t.count, share_pct:t.pct, share:t.pct/100,
       denominator:d.classified, l1_id:'', l1_name:''
@@ -214,6 +215,15 @@ const modeLabel = computed(() => model.value?.mode_label ?? reportStatus.value?.
 const featurePart = computed(() => pack.value?.part3_features ?? null)
 const featureDisplay = computed(() => featurePart.value?.display ?? null)
 const featureRows = computed<FeatureRow[]>(() => {
+  if (annual.value && detail.value) {
+    const d = detail.value
+    if (d.classified < (d.floor ?? 1)) return []
+    return d.l2.map(t => {
+      const ref = d.reference?.[t.name] ?? null
+      return {name:t.name, messages:t.count, cityPct:t.pct, refPct:ref,
+        deltaPp:ref === null ? null : t.pct-ref}
+    }).filter(t=>t.deltaPp !== null).sort((a,b)=>Math.abs(b.deltaPp!) - Math.abs(a.deltaPp!)).slice(0,4)
+  }
   const d = featureDisplay.value
   if (d?.items?.length) {
     return d.items.map((it) => ({
@@ -246,16 +256,14 @@ const featureRows = computed<FeatureRow[]>(() => {
     .filter(Boolean) as FeatureRow[]
 })
 const featureShowRef = computed(() => featureDisplay.value?.level !== 'structure_observation' && featureRows.value.some((r) => r.refPct !== null))
-const featureLegend = computed(() => featureDisplay.value?.label || '参考均值')
+const featureLegend = computed(() => annual.value ? '同年全国已分类留言占比' : featureDisplay.value?.label || '参考均值')
 const featureOfficial = computed(() => !!model.value?.sections.features.official_feature_met)
 const featureSection = computed(() => model.value?.sections.features ?? null)
 
 const casesPart = computed(() => pack.value?.part4_cases ?? null)
 const voiceCards = computed(() => {
   if (snippets.value.length) return snippets.value.map(v=>({topic:v.topic+' · '+quarterLabel(v.period),text:v.text,quote:true}))
-  if (annual.value) return (detail.value?.l2 ?? []).slice(0,3).map(t=>({
-    topic:t.name, text:`本年涉及该事项的留言有 ${fmtInt(t.count)} 条，占已分类留言的 ${t.pct}%。`,quote:false
-  }))
+  if (annual.value) return (detail.value?.voices ?? []).map(v=>({...v,quote:false}))
   const m = model.value?.sections.voices?.cards
   if (m?.length) return m.map((c) => ({ topic: c.topic, text: c.text, quote: !!c.is_resident_quote }))
   return (casesPart.value?.aggregate_descriptions ?? []).map((d) => ({
@@ -280,8 +288,6 @@ const changesLead = computed(() => model.value?.sections.changes.lead ?? '')
 const changesNote = computed(() => model.value?.sections.changes.note ?? '')
 const changesWarning = computed(() => model.value?.sections.changes.warning ?? String(changesPart.value?.comparability?.coverage_warning ?? ''))
 
-const limitations = computed(() => (model.value?.limitations ?? pack.value?.limitations ?? [])
-  .filter(line => !/逐条|原声/.test(line)))
 const warnings = computed(() => (pack.value?.degradations ?? []).filter(code => !code.startsWith('CASE_')))
 const yearlyChange = computed(() => {
   if (!annual.value || !detail.value) return ''
@@ -292,9 +298,6 @@ const yearlyChange = computed(() => {
   const change = (current.messages / previous.messages - 1)*100
   return '同比' + (change > 0 ? '增加 ' : change < 0 ? '减少 ' : '持平 ') + Math.abs(change).toFixed(1) + '%'
 })
-const footerBinding = computed(() => model.value?.footer.binding ?? '')
-const footerDisclaimer = computed(() => model.value?.footer.disclaimer ?? '')
-
 const periodCoverageText = computed(() => {
   const cov = pack.value?.period?.coverage as
     | { observed_days?: number; observed_days_ratio?: number }
@@ -533,20 +536,19 @@ onBeforeUnmount(() => ac?.abort())
 
           <section v-else-if="sid === 'features'" class="report-section">
             <h2 class="sec-title"><span class="sec-no">03</span>本市特色</h2>
-            <template v-if="annual && detail">
-              <p class="small muted">本市热门事项与同年全部可归属城市的已分类留言占比对照，仅作描述。</p>
-              <p v-for="t in detail.l2.slice(0,3)" :key="t.id">{{ t.name }}　 本市 {{ t.pct }}%　 全国 {{ detail.reference?.[t.name] ?? '—' }}%</p>
-              <p v-if="!detail.l2.length">暂无可比主题。</p>
-            </template>
-            <template v-else-if="featureRows.length">
+            <template v-if="featureRows.length">
               <div class="cohort-strip">
                 <span class="chip" :class="featureOfficial ? 'info' : 'warn'">{{ featureLegend }}</span>
-                <span v-if="!featureOfficial" class="chip warn">未达甲方特色口径（替代分析）</span>
+                <span v-if="annual" class="chip info">年度描述性对照</span>
+                <span v-else-if="!featureOfficial" class="chip warn">未达甲方特色口径（替代分析）</span>
                 <span v-else class="chip warn tiny">候选参考口径 · 甲方尚未批准</span>
               </div>
-              <p class="sec-lead">{{ featureSection?.lead || '柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。' }}</p>
+              <p class="sec-lead">{{ annual ? '从本市十大问题中选取与全国占比差距最大的四项。实柱为本市占比，虚线为全国占比。' : featureSection?.lead || '柱长为该市议题占比，虚线为参考均值；柱越过虚线即高于参考平均。' }}</p>
               <FeatureDiff :rows="featureRows" :legend-label="featureLegend" :show-reference="featureShowRef" />
               <ul class="feature-lines">
+                <li v-for="r in annual ? featureRows : []" :key="r.name">
+                  {{ r.name }}占本市已分类留言的 {{ r.cityPct.toFixed(2) }}%，{{ r.deltaPp ? (r.deltaPp > 0 ? '高于' : '低于') + '全国 ' + Math.abs(r.deltaPp).toFixed(2) + ' 个百分点' : '与全国持平' }}。
+                </li>
                 <li v-for="(line, i) in featureSection?.items ?? []" :key="i">{{ line }}</li>
               </ul>
               <p v-if="featureSection?.cohort_note" class="tiny muted mt6">{{ featureSection.cohort_note }}</p>
@@ -575,13 +577,10 @@ onBeforeUnmount(() => ac?.abort())
           <section v-else-if="sid === 'changes'" class="report-section">
             <h2 class="sec-title"><span class="sec-no">05</span>{{ annual ? '年度变化趋势' : '本季变化' }}</h2>
             <template v-if="annual && detail">
-              <p>{{ yearlyChange }}</p>
-              <div v-for="r in detail.history" :key="r.year" class="year-row">
-                <span>{{ r.year }}</span>
-                <meter min="0" :max="Math.max(...detail.history.map(y=>y.messages))" :value="r.messages" />
-                <span>{{ fmtInt(r.messages) }} 条 · {{ r.quarters }} 季</span>
-              </div>
-              <p class="tiny muted">仅列有记录的年份。观测范围不同，年度变化不直接代表需求增减。</p>
+              <p class="sec-lead">{{ Number(currentYear)-1 }} 年 → {{ currentYear }} 年 · {{ yearlyChange }}</p>
+              <ChangeCards v-if="detail.changes?.length" :items="detail.changes" />
+              <p v-if="detail.comparison_note" class="note warn small mt8">{{ detail.comparison_note }}</p>
+              <p v-if="detail.changes?.length" class="tiny muted mt8">按二级事项在各年已分类留言中的占比变化排序，箭头表示百分点变化。</p>
             </template>
             <template v-else-if="changesMode !== 'none' && changesCards.length">
               <p class="sec-lead">{{ changesLead }}</p>
@@ -610,14 +609,6 @@ onBeforeUnmount(() => ac?.abort())
           <p class="analysis">{{ detail?.summary || '本期小结尚未生成。' }}</p>
           <p v-if="detail?.summary" class="tiny muted">DeepSeek 基于本期统计预生成，供研究参考。</p>
         </section>
-        <footer class="brief-foot report-section">
-          <h3 class="notes-title">研究说明与数据限制</h3>
-          <ul class="limits">
-            <li v-for="(l, i) in limitations" :key="i">{{ l }}</li>
-          </ul>
-          <p class="tiny muted">{{ detail ? '数据版本 '+detail.release+' · '+detail.definition : footerBinding || '数据绑定：见事实包。' }}</p>
-          <p class="tiny muted">{{ footerDisclaimer || '本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。' }}</p>
-        </footer>
       </article>
     </AsyncBlock>
   </div>
@@ -626,8 +617,6 @@ onBeforeUnmount(() => ac?.abort())
 <style scoped>
 .profile-tags {display:flex; gap:8px; flex-wrap:wrap; margin:12px 0}
 .analysis {white-space:pre-wrap; line-height:2}
-.year-row {display:grid; grid-template-columns:50px 1fr minmax(125px, auto); gap:12px; align-items:center; font-variant-numeric:tabular-nums}
-.year-row meter {width:100%;height:22px}
 .print-list {display:none}
 @media print {.print-list {display:block}}
 
@@ -688,8 +677,6 @@ onBeforeUnmount(() => ac?.abort())
 .explore-card header { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .explore-card p.num { margin-top: 4px; font-size: var(--text-sm); }
 
-.brief-foot { margin-top: 30px; border-top: 1px solid var(--c-line); padding-top: 12px; }
-.notes-title { font-size: var(--text-sm); color: var(--c-ink); margin-bottom: 6px; }
 .limits { margin: 8px 0 10px; padding-left: 18px; font-size: var(--text-xs); color: var(--c-muted); }
 .limits li { margin: 2px 0; line-height: 1.7; }
 .mt6 { margin-top: 6px; }
@@ -717,8 +704,6 @@ onBeforeUnmount(() => ac?.abort())
   :deep(.change-grid) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .p-card, .aggregate-card, .change-grid > *, .voice-quote, .explore-card { break-inside: avoid; }
   .portrait-cards, .explore-grid, :deep(.change-grid) { break-inside: avoid; }
-  .notes-title { color: #22313d; break-after: avoid; }
-  .brief-foot { break-inside: auto; }
   /* A data-situation note has almost no analysis content; tighten the vertical
    * rhythm so the disclaimer does not spill onto a page of its own. */
   .brief--note .sec-title { margin-top: 10pt; }

@@ -1,14 +1,17 @@
 import { getJSON, postJSON } from './http'
 
 export interface Topic {id: string; name: string; count: number; pct: number}
-export interface Year {year: string; messages: number; quarters: number; cities: number; matched: number; leading: Topic[]}
+export interface Year {year: string; messages: number; quarters: number; cities: number; matched: number; leading: Topic[]; shares?: Record<string,number|null>; continuous_shares?: Record<string,number|null>}
 export interface Facts {
+  continuous_cities?: number; groups?: Record<string, Record<string,{cities:number; classified:number; leading:Topic[]}>>
   release: string; start: number; end: number; scope: string[]; topics: string[]
   messages: number; classified: number; matched: number; cities: number
   l1: Topic[]; l2: Topic[]; annual: Year[]; definition: string
 }
 export interface Brief extends Facts {
   attributes: Record<string,string>; history: Year[]; periods: string[]; days: number
+  changes?: import('../types').ChangeItem[]
+  comparison_note?: string; floor?: number; voices?: {topic:string; text:string}[]
   reply_dates: number; reference?: Record<string,number>; summary: string
 }
 export interface Quote {topic: string; text: string; period: string}

@@ -1,4 +1,5 @@
 """Read-only facts from published city-quarter products. No mutation of fact packs."""
+import calendar
 import csv
 import os
 from functools import lru_cache
@@ -142,4 +143,84 @@ def facts(store, start, end, cities=(), topics=(), quarter=None):
                 groups.setdefault(field, {})[label] = dict(cities=part[CITY].n_unique(), classified=base,
                     matched=int(subset["messages"].sum()), leading=ranking(subset, L1, 3, base))
         data["groups"] = groups
+    if not quarter and len(cities) == 1 and start == end and not topics and hasattr(store, "cfg"):
+        annual_detail(store, data, cities[0], rows, start)
+    if not quarter:
+        add_trends(data, cq, rows, tax)
     return data
+
+
+def annual_detail(store, data, city, rows, year):
+    from .factpack import build_aggregate_issue_descriptions
+
+    policy = store.cfg.section("policy")
+    floor = int(policy["min_messages_descriptive"])
+    data["floor"] = floor
+
+    class AnnualIssues:
+        def l2_ctype_rows(self, city_id, period, topic):
+            joint = store.cq_l2_ctype
+            return (joint.filter((pl.col(CITY) == city_id) & pl.col(Q).str.starts_with(period+"-")
+                                 & (pl.col(L2) == topic))
+                    .group_by("v3_predicted_type").agg(pl.col("messages").sum()).to_dicts())
+
+    top = [dict(l2_id=t["id"], l2_name=t["name"], messages=t["count"], share_pct=t["pct"])
+           for t in data["l2"] if t["pct"] is not None]
+    cards = build_aggregate_issue_descriptions(AnnualIssues(), city, str(year), top, [],
+                                               data["classified"], floor)
+    data["voices"] = [{"topic": c["topic_name"], "text": c["text"]} for c in cards]
+    data["changes"] = []
+    previous = (pl.col(CITY) == city) & pl.col(Q).str.starts_with(str(year-1)+"-")
+    prior = store.cq.filter(previous)
+    before, now = int(prior["topic_ok_rows"].sum()), data["classified"]
+    if len(data["periods"]) != 4 or prior[Q].n_unique() != 4 or min(before, now) < floor:
+        data["comparison_note"] = "相邻两年未覆盖全部季度或分类量不足，暂不比较年度占比。"
+        return
+
+    def counts(frame):
+        return dict(frame.group_by(L2).agg(pl.col("messages").sum()).iter_rows())
+
+    a, b = counts(store.cq_l2.filter(previous)), counts(rows)
+    if sum(a.values()) != before or sum(b.values()) != now:
+        data["comparison_note"] = "二级议题统计不完整，暂不比较。"
+        return
+    days = int(prior["observed_days"].sum())
+    thin = min(days/(365+calendar.isleap(year-1)), data["days"]/(365+calendar.isleap(year)))
+    if thin < float(policy.get("min_observed_days_ratio", 0.6)):
+        data["comparison_note"] = "观测天数较少，以下为探索性差异。"
+    for key in sorted(a.keys() | b.keys()):
+        old, new = a.get(key, 0)/before*100, b.get(key, 0)/now*100
+        diff = round(new-old, 2)
+        if not diff:
+            continue
+        parent = store.taxonomy.l2_parent(key)
+        data["changes"].append(dict(l2_id=key, l2_name=store.taxonomy.l2_name(key),
+            l1_id=parent, l1_name=store.taxonomy.l1_name(parent),
+            previous_share_pct=round(old,2), current_share_pct=round(new,2),
+            diff_pp=diff, direction="up" if diff>0 else "down"))
+    data["changes"].sort(key=lambda x: -abs(x["diff_pp"]))
+    data["changes"] = data["changes"][:int(store.cfg.section("report")["max_change_cards"])]
+
+
+def add_trends(data, cq, rows, tax):
+    """Track the same themes even when they leave the annual top three."""
+    if len(data["annual"]) < 2:
+        return
+    span = data["end"]-data["start"]+1
+    cities = cq.group_by(CITY).agg(pl.col(Q).str.slice(0,4).n_unique().alias("years"))
+    stable = cities.filter(pl.col("years")==span)[CITY].to_list()
+    data["continuous_cities"] = len(stable)
+    topics = [x["id"] for x in data["l1"][:4]]
+    for mask, field in [(pl.lit(True), "shares"), (pl.col(CITY).is_in(stable), "continuous_shares")]:
+        year = pl.col(Q).str.slice(0,4).alias("year")
+        totals = dict(cq.filter(mask).group_by(year).agg(pl.col("topic_ok_rows").sum()).iter_rows())
+        values = {(y,k):n for y,k,n in rows.filter(mask).group_by(year,L1)
+                  .agg(pl.col("messages").sum()).iter_rows()}
+        for r in data["annual"]:
+            y = r["year"]
+            r[field] = {k: round(values.get((y,k),0)*100/totals[y],2) if totals.get(y) else None
+                        for k in topics}
+    for topic in data["l1"]:
+        sub = (rows.filter(pl.col(L1)==topic["id"]).group_by(L2)
+               .agg(pl.col("messages").sum()).sort(["messages", L2], descending=[True,False]).head(2))
+        topic["subtopics"] = [{"name": tax.l2_name(k), "count": n} for k,n in sub.iter_rows()]
