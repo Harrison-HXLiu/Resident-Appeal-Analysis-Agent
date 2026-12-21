@@ -80,3 +80,39 @@ def test_annual_change_and_constant_sample():
     data["periods"] = ["2025-Q1"]
     r.annual_detail(store,data,"110000",rows.slice(4,1),2025)
     assert not data["changes"] and data["comparison_note"]
+
+
+def test_report_numeric_formats():
+    facts = dict(start=2025, messages=1234567, l1=[dict(id="c55", pct=3.5)],
+                 annual=[dict(year="2024", shares={"c55": 50.0})])
+    assert not service.unverified_figures("2024—2025年，1,234,567条，3.50％和50%。", facts)
+    assert service.unverified_figures("55%、5%、3.5个百分点、6倍", facts) == [
+        "55%", "5%", "3.5个百分点", "6倍"]
+
+
+def test_report_revision_uses_original_draft(monkeypatch, tmp_path):
+    calls = []
+    def ask(prompt, data, limit):
+        calls.append(data)
+        return "原有分析。\n增长了33%" if len(calls) == 1 else '{"1":"占比为3.50%"}'
+    monkeypatch.setattr(service, "ask", ask)
+    facts = {"l1": [{"pct": 3.5}]}
+    assert service.generate(tmp_path, facts) == "原有分析。\n占比为3.50%"
+    assert calls[1]["待修订段落"] == {"1": {"原段": "增长了33%", "未匹配": ["33%"]}}
+
+
+
+def test_report_profile_figures_and_metadata():
+    facts = {"attributes": {"产业结构": "二产 33.5%（2025）、三产 63.6%（2025）",
+                            "城镇人均可支配收入": "71703.0元（2025）",
+                            "城市规模": "特大（2022 代理）"}, "release": "build-9911"}
+    assert not service.unverified_figures("2022年代理，2025年二产33.50%，三产63.6%，收入71,703元", facts)
+    assert service.unverified_figures("9911条、71703%", facts) == ["9911条", "71703%"]
+
+
+
+def test_no_unverified_paragraphs(monkeypatch, tmp_path):
+    replies = iter(["有依据的段落。\n合计825条。", '{"1":"合计825条。"}'])
+    monkeypatch.setattr(service, "ask", lambda *_: next(replies))
+    result = service.generate(tmp_path, {"messages": 1029})
+    assert "有依据的段落" in result and "825" not in result and "省略" in result

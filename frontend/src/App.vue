@@ -30,7 +30,7 @@ onBeforeUnmount(() => off?.())
         <nav class="main-nav" aria-label="主导航">
           <router-link to="/" exact-active-class="active">全国概览</router-link>
           <router-link to="/cities" active-class="active">城市分析</router-link>
-          <router-link to="/search" active-class="active">总报告</router-link>
+          <router-link to="/search" active-class="active">报告生成</router-link>
           <router-link to="/notes" active-class="active">数据说明</router-link>
         </nav>
         <div class="header-meta">
