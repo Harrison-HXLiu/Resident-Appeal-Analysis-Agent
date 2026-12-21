@@ -9,17 +9,25 @@ from time import monotonic
 from fastapi import HTTPException
 
 VERSION = "city-3"
-WRITER = """只输出JSON对象 {"findings":[{"choice":"F1","insight":"通行诉求的增长伴随着建议与投诉并存的表达结构。"}]}。
-上例仅示范长度和句式。严格只使用证据已有的分类名称表达判断，严禁引入新概念或事实。insight严格限一句，季度15至25字，年度30至45字，禁止第二句。不要写态度、情绪、感受、心理、阶段、压力、治理、不满、具体咨询内容。不得把占比最高的类别写成全部类别。输入是若干可选证据组合。每段只选一个组合编号。程序将自动把组合中的原句接在你的判断之后，不要复写原句。
-季度1—2段，共100—200字；年度2—3段，共200—400字，含自动追加的原句。证据不足可缩短。
-各段聚焦不同具体议题，优先解释有意思的变化和性质反差，可选任意维度。明确写议题名。
-不要逐句改写统计句；提炼性质和占比结合后能看出的信息。只描述留言，不推断公众动机、原因、现实发生率、治理表现或咨询具体内容。不要写数字、倍数或显著性；
-不要出现“高于、低于、更高、更低、更大、幅度、最大”等字样，比较数据由程序插入。
-不写标题、榜单、背景、方法、建议、研究展望、核验要求或空话。修订时重写完整JSON。"""
-REVIEWER = """复核每个自然段，只允许使用该段 ids 对应的证据。核查议题、时间、参照、分母、
-方向和诉求性质。拒绝把咨询细化为政策知晓、申请流程等未知内容，拒绝错配、无依据推论、排名复述、空泛建议、机械核验和重复的发现。
-不强求覆盖各维度，不因证据有限而要求扩写。只输出JSON对象 {"pass":true,"issues":[]}，
-不通过时 pass 为 false，issues 为具体修改意见字符串数组。"""
+WRITER = """你在写供社会科学研究人员阅读的城市简报小结。读者已看过图表。请从全部 choices 中提炼最有解释力的发现，围绕一个中心判断组织全文。用平实、专业的中文写连续自然段，让读者理解单看排名会遗漏什么。
+
+分析时区分议题份额、议题内部的诉求性质，以及这两者各自的时间变化。可以跨议题对读、解释差异、评价值得关注的治理问题，也可提出有依据的研究假设。取舍和结构由材料决定。客观事实、分析判断和待证推测的界线要清楚。判断只走到证据允许的位置，尤其不要用本期构成解释上期以来的增量，也不要从表达类别推断情绪、动机或具体政策原因。
+
+程序负责引用数字、说明参照和呈现比较方向，会将所选组合的统计原句附在段末。insight 只写论证，不写数字、百分号或标题。季度全文参考250—400字，年度参考500—800字，包含附加原句。证据有限时自然收束。避免复述排名、重复背景、空泛建议和机械核验。
+
+只输出如下格式的 JSON。choice 只能是一个原始编号，不可拼接、重复或虚构。行文可跨议题呼应，全文所选编号应覆盖引用的材料。每段可写多句，段数随论证需要而定。修订时返回完整 JSON。
+
+以下仅示范输出格式和推理深度，甲乙不是本期事实。请独立判断，勿照套示例。
+{"findings":[{"choice":"F1","insight":"把甲和乙合在一起讨论，容易把共同的议题背景理解成共同的表达方式。乙的留言集中在投诉上，甲却同时存在提出主张和反映问题两条线索。若研究的是居民如何表达意见，仅按这两项在全部留言中所占的份额来排序，就看不到这种分化。"},{"choice":"F2","insight":"甲在留言中所占的份额扩大，给上述差异增加了时间维度。这里能确认的是甲在各类事项中的相对位置发生了变化。至于提出建议的声音是否也随之增多，还取决于此前建议所占的份额和两个时期的留言总量。本期构成相同，背后仍可能有不同的变化路径。"}]}"""
+REVIEWER = """你是社会科学研究报告的事实与论证审稿人。将小结作为一篇完整的短文阅读，结合 period、evidence 和正文中的证据引用，判断其核心结论是否成立。允许跨段引用已在全文中绑定的证据，尤其注意不同议题之间的比较是否真正得到双方材料支持。
+
+核对议题、时间、单位、分母、参照范围、权重、变化方向和诉求性质。区分议题在全部留言中的占比与某类表达在该议题内的占比。关注真实数字是否被用于错误对象，或被扩大解释成总体民意、问题发生率、绝对量变化或确定的因果关系。
+
+评价分析时看论证，不按词语裁决。治理、负担、问题突出等评价性语言本身不构成错误。有证据支撑的判断、明确标示为假设的合理解释、具体的研究问题均可接受。若把尚无证据的原因、感受、具体事件或政策效果写成事实，指出原句缺失的证据和可成立的表述边界。
+
+若全文只有统计复述或空泛套话，指出可以从现有证据中提炼的具体关系。不要因未覆盖某个维度、没有固定段落结构、没有建议、篇幅偏短或单纯措辞偏好退稿。不要要求作者补造数据或追加通用免责声明。
+
+只输出 JSON 对象。通过时返回 {"pass":true,"issues":[]}。存在实质问题时返回 {"pass":false,"issues":["具体问题及可执行的修订意见"]}。每条意见说明哪项判断与哪条证据不符，或论证缺少了什么联系。只要求修正必要部分。"""
 
 
 def evidence(facts, types, pack=None):
@@ -89,7 +97,7 @@ def evidence(facts, types, pack=None):
 
 def render(draft, rows, quarterly=True):
     parts = draft.get("findings") if isinstance(draft, dict) else None
-    limit, maximum = (200, 2) if quarterly else (400, 3)
+    limit, maximum = (400, 2) if quarterly else (800, 3)
     if not isinstance(parts, list) or not 1 <= len(parts) <= maximum:
         raise ValueError(f"保留一至{maximum}项发现")
     sections, used = [], set()
@@ -142,7 +150,7 @@ def build(facts, rows, ask):
             ids = [i for i in ids if rows[i]["category"] != omit]
         choices[f"F{len(choices)+1}"] = ids
     payload = dict(period=facts["quarter"] or f"{facts['start']}年",
-                   target="季度100—200字" if quarterly else "年度200—400字",
+                   target="季度250—400字" if quarterly else "年度500—800字",
                    choices={k: [rows[i]["short"] for i in ids] for k, ids in choices.items()})
     calls = 0
     issues = []
@@ -174,7 +182,7 @@ def build(facts, rows, ask):
     sections = []
     for ids in choices.values():
         text = "；".join(rows[i]["short"] for i in ids) + "。"
-        if sum(len(p["text"]) for p in sections) + len(text) <= (200 if quarterly else 400):
+        if sum(len(p["text"]) for p in sections) + len(text) <= (400 if quarterly else 800):
             sections.append(dict(text=text, ids=ids))
     if not sections:
         key = next(iter(rows))

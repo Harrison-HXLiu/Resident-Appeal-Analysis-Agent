@@ -64,7 +64,7 @@ def test_no_cross_topic_gap_claim():
 
 def test_limits_and_short_evidence():
     assert "title" not in summary.render(DRAFT, ROWS)[0]
-    for quarterly, limit in [(True, 200), (False, 400)]:
+    for quarterly, limit in [(True, 400), (False, 800)]:
         n = limit - len(ROWS["E3"]["short"]) - 2
         part = {"ids": ["E3"], "insight": "甲" * n}
         assert len(summary.render({"findings": [part]}, ROWS, quarterly)[0]["text"]) == limit
