@@ -69,7 +69,7 @@ const state = reactive({
   province: String(route.query.province ?? ''),
   region: String(route.query.region ?? ''),
   text: String(route.query.text ?? ''),
-  quarter: /^\d{4}-Q[1-4]$/.test(String(route.query.q ?? '')) ? String(route.query.q) : '',
+  quarter: /^\d{4}-(?:Q[1-4]|ALL)$/.test(String(route.query.q ?? '')) ? String(route.query.q) : '',
   level: '',
   onlyWithPeriod: false,
   sort: 'messages' as 'messages' | 'period' | 'coverage' | 'quarters' | 'latest' | 'name',
@@ -214,10 +214,22 @@ interface WorkbenchRow {
   replyPct: number
 }
 
+const isAnnual = computed(() => state.quarter.endsWith('-ALL'))
+watch(isAnnual, () => { state.level = '' })
+
+function selectedPeriod(list: ReportIndexRow[]) {
+  if (!isAnnual.value) return list.find(r=>r.quarter===state.quarter) ?? null
+  const a = list.filter(r=>r.quarter.slice(0,4)===state.quarter.slice(0,4))
+  if (!a.length) return null
+  const total = a.reduce((n,r)=>n+r.messages,0)
+  const topics = a.reduce((n,r)=>n+r.topic_ok_rows,0)
+  return {...a[0], quarter:state.quarter, messages:total, topic_ok_rows:topics,
+    topic_coverage:total ? topics/total : 0, level:'ANNUAL', has_previous_quarter:false, previous_quarter:null}
+}
 const rows = computed<WorkbenchRow[]>(() =>
   cities.value.map((city) => {
     const list = byCity.value.get(city.reporting_city_id) ?? []
-    const selected = state.quarter ? list.find((r) => r.quarter === state.quarter) ?? null : null
+    const selected = state.quarter ? selectedPeriod(list) : null
     const denom = Math.max(1, city.messages)
     return {
       city,
@@ -368,7 +380,8 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
           <select id="period-select" class="select" v-model="state.quarter" aria-label="数据周期">
             <option value="">各城市最新可用季度（默认）</option>
             <optgroup v-for="g in quarterGroups" :key="g.year" :label="`${g.year} 年`">
-              <option v-for="o in g.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+              <option :value="g.year+'-ALL'">{{ g.year }} 年 · 全年</option>
+              <option v-for="o in g.options"  :key="o.value" :value="o.value">{{ o.label }}</option>
             </optgroup>
           </select>
         </div>
@@ -391,7 +404,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
         已选 {{ quarterLabel(state.quarter) }}：{{ selectedStat.cities }} 个城市可生成简报
         （结构完整 {{ selectedStat.complete }} · 描述性报告 {{ selectedStat.descriptive }} · 样本不足
         {{ selectedStat.insufficient }}），合计 {{ fmtInt(selectedStat.messages) }} 条记录。
-        其余城市在该季度无可用数据，仍保留在列表中并标注。
+        其余城市在本期无可用数据，仍保留在列表中并标注。
       </p>
       <p v-else-if="!state.quarter" class="period-note small">
         未指定周期时，每行显示该城市<b>自身</b>的最新可用季度，而不是最近一个日历季度。
@@ -426,17 +439,18 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
         <label>数据就绪等级</label>
         <select class="select" v-model="state.level" aria-label="数据就绪等级">
           <option value="">全部等级</option>
-          <option value="COMPLETE">结构完整</option>
-          <option value="DESCRIPTIVE_ONLY">描述性报告</option>
-          <option value="INSUFFICIENT_SAMPLE">样本不足</option>
-          <option value="NONE">{{ state.quarter ? '该季度无可用数据' : '无可用季度' }}</option>
+          <option v-if="isAnnual" value="ANNUAL">年度有数据</option>
+          <option v-if="!isAnnual" value="COMPLETE">结构完整</option>
+          <option v-if="!isAnnual" value="DESCRIPTIVE_ONLY">描述性报告</option>
+          <option v-if="!isAnnual" value="INSUFFICIENT_SAMPLE">样本不足</option>
+          <option value="NONE">{{ state.quarter ? '本期无可用数据' : '无可用季度' }}</option>
         </select>
       </div>
       <div class="field">
         <label>排序</label>
         <select class="select" v-model="state.sort" aria-label="排序方式">
           <option value="messages">累计统计诉求量</option>
-          <option value="period">{{ state.quarter ? '所选季度样本量' : '最新季度样本量' }}</option>
+          <option value="period">{{ state.quarter ? '所选周期样本量' : '最新季度样本量' }}</option>
           <option value="coverage">主题分类覆盖率</option>
           <option value="quarters">可简报季度数</option>
           <option value="latest">最新可用季度</option>
@@ -449,17 +463,17 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
       </div>
       <label v-if="state.quarter" class="check">
         <input type="checkbox" v-model="state.onlyWithPeriod" />
-        <span class="small">仅显示该季度有数据的城市</span>
+        <span class="small">仅显示本期有数据的城市</span>
       </label>
     </section>
 
     <section class="summary-strip">
       <span class="sum-item">当前 <b class="num">{{ fmtInt(summary.cities) }}</b> 城</span>
       <span class="sum-item">合计 <b class="num">{{ fmtInt(summary.messages) }}</b> 条</span>
-      <span class="sum-item">结构完整 <b class="num">{{ fmtInt(summary.complete) }}</b></span>
-      <span class="sum-item">描述性报告 <b class="num">{{ fmtInt(summary.descriptive) }}</b></span>
-      <span class="sum-item">样本不足 <b class="num">{{ fmtInt(summary.insufficient) }}</b></span>
-      <span class="sum-item">{{ state.quarter ? '该季度无数据' : '无可用季度' }} <b class="num">{{ fmtInt(summary.none) }}</b></span>
+      <span v-if="!isAnnual" class="sum-item">结构完整 <b class="num">{{ fmtInt(summary.complete) }}</b></span>
+      <span v-if="!isAnnual" class="sum-item">描述性报告 <b class="num">{{ fmtInt(summary.descriptive) }}</b></span>
+      <span v-if="!isAnnual" class="sum-item">样本不足 <b class="num">{{ fmtInt(summary.insufficient) }}</b></span>
+      <span class="sum-item">{{ state.quarter ? '本期无数据' : '无可用季度' }} <b class="num">{{ fmtInt(summary.none) }}</b></span>
       <span v-if="truncated" class="chip bad">列表被接口上限截断（{{ cities.length }} / {{ citiesTotal }}）</span>
     </section>
 
@@ -525,11 +539,11 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
                 <td v-if="state.quarter" data-label="所选周期">
                   <div class="cell-v">
                     <template v-if="r.selected">
-                      <span class="chip" :class="levelLabel(r.selected.level).cls">{{ levelLabel(r.selected.level).text }}</span>
+                      <span v-if="isAnnual" class="chip">年度汇总</span><span v-else class="chip" :class="levelLabel(r.selected.level).cls">{{ levelLabel(r.selected.level).text }}</span>
                       <span class="tiny faint block">{{ fmtInt(r.selected.messages) }} 条 · 主题覆盖 {{ fmtPct(r.selected.topic_coverage * 100, 1) }}</span>
-                      <span class="tiny faint block">{{ r.selected.has_previous_quarter ? '有可比上一季度' : '无可比上一季度' }}</span>
+                      <span v-if="!isAnnual" class="tiny faint block">{{ r.selected.has_previous_quarter ? '有可比上一季度' : '无可比上一季度' }}</span>
                     </template>
-                    <span v-else class="chip bad">该季度无可用数据</span>
+                    <span v-else class="chip bad">本期无可用数据</span>
                   </div>
                 </td>
                 <td data-label="数据质量">
@@ -555,11 +569,11 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
                   <div class="ops">
                     <button
                       class="btn small primary"
-                      :disabled="!r.latest && !r.selected"
+                      :disabled="state.quarter ? !r.selected : !r.latest"
                       :title="state.quarter && r.selected ? `打开 ${quarterLabel(state.quarter)} 简报` : r.latest ? `打开 ${quarterLabel(r.latest.quarter)} 简报` : '该城市无可用季度'"
                       @click="openBrief(r)"
                     >
-                      {{ state.quarter && r.selected ? '打开本季简报' : r.latest ? '打开最新简报' : '无简报' }}
+                      {{ state.quarter && r.selected ? '打开简报' : r.latest ? '打开最新简报' : '无简报' }}
                     </button>
                     <button
                       class="btn ghost small"
@@ -583,6 +597,7 @@ const colSpan = computed(() => (state.quarter ? 9 : 8))
                     <div v-for="g in quartersByYear(r.quarterList)" :key="g.year" class="q-year">
                       <span class="q-year-label num">{{ g.year }}</span>
                       <div class="q-chips">
+                        <button class="q-chip" @click="openBrief(r,g.year+'-ALL')">全年</button>
                         <button
                           v-for="q in g.items"
                           :key="q.quarter"

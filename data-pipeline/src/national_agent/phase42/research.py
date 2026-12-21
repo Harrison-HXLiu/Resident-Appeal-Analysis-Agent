@@ -1,0 +1,145 @@
+"""Read-only facts from published city-quarter products. No mutation of fact packs."""
+import csv
+import os
+from functools import lru_cache
+from pathlib import Path
+
+import polars as pl
+from fastapi import HTTPException
+
+CITY = "reporting_city_id"
+Q = "quarter_effective"
+L1 = "v3_topic_l1_id"
+L2 = "v3_topic_l2_id"
+
+
+@lru_cache(maxsize=2)
+def _profiles(path, mtime):
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    result = {}
+    for row in rows:
+        key = row.get(CITY, "")
+        if not key or key in result:
+            raise HTTPException(503, "城市属性表缺少唯一城市代码")
+        result[key] = row
+    return result
+
+
+def profiles():
+    default = Path(__file__).resolve().parents[4] / "research/phase72/city_profiles/CITY_PROFILE_289_WITH_METRICS_V4.csv"
+    path = Path(os.getenv("RADS_CITY_PROFILE") or default)
+    return _profiles(path, path.stat().st_mtime_ns) if path.is_file() else {}
+
+
+def attributes(row):
+    def value(k, unit):
+        v, y = row.get(k), row.get(k + "_year")
+        return f"{v}{unit}（{y.split('.')[0]}）" if v and y else ""
+
+    def group(k):
+        v = row.get(k)
+        return v if v and v != "UNKNOWN" else ""
+
+    industry = "、".join(filter(None, [
+        ("二产 " + v if (v := value("second_industry_share", "%")) else ""),
+        ("三产 " + v if (v := value("third_industry_share", "%")) else ""),
+    ]))
+    return {
+        "城市规模": group("city_size_group_2022") and group("city_size_group_2022") + "（2022 代理）",
+        "人均GDP": value("gdp_per_capita_yuan", "元"),
+        "城镇人均可支配收入": value("urban_income_yuan", "元"),
+        "产业结构": group("industry_structure_group") or industry,
+        "人口结构": group("population_structure_group") or value("population_m", ""),
+        "区域位置": group("region_official"),
+        **({"资源型城市": "2013 名单"} if row.get("resource_city_2013") == "YES" else {}),
+    }
+
+
+def catalogue(store):
+    tax = store.taxonomy
+    return {"cities": {r[CITY]: r["reporting_city_name"] for r in store.city.to_dicts()},
+            "l1": {k: tax.l1_name(k) for k in tax.l1_ids},
+            "l2": {k: tax.l2_name(k) for k in tax.l2_ids}}
+
+
+def facts(store, start, end, cities=(), topics=(), quarter=None):
+    cat = catalogue(store)
+    if (start > end or set(cities) - cat["cities"].keys()
+            or set(topics) - (cat["l1"].keys() | cat["l2"].keys())):
+        raise HTTPException(422, "统计范围或主题无效")
+    cond = pl.col(Q).str.slice(0, 4).is_between(pl.lit(str(start)), pl.lit(str(end)))
+    if cities:
+        cond &= pl.col(CITY).is_in(list(cities))
+    if quarter:
+        cond &= pl.col(Q) == quarter
+    cq = store.cq.filter(cond)
+    if not cq.height:
+        raise HTTPException(404, "所选范围暂无有效日期记录")
+    rows = store.cq_l2.filter(cond)
+    if topics:
+        rows = rows.filter(pl.col(L1).is_in(list(topics)) | pl.col(L2).is_in(list(topics)))
+        if not rows.height:
+            raise HTTPException(404, "所选范围暂无匹配主题")
+    total = int(cq["topic_ok_rows"].sum())
+    tax = store.taxonomy
+
+    def ranking(frame, key, n, denominator):
+        agg = frame.group_by(key).agg(pl.col("messages").sum()).sort(
+            ["messages", key], descending=[True, False]).head(n)
+        name = tax.l1_name if key == L1 else tax.l2_name
+        return [{"id": k, "name": name(k) or k, "count": count,
+                 "pct": round(100 * count / denominator, 2) if denominator else None}
+                for k, count in agg.iter_rows()]
+
+    def yearly(frame):
+        return frame.with_columns(pl.col(Q).str.slice(0, 4).alias("year"))
+
+    annual = yearly(cq).group_by("year").agg(
+        pl.col("messages").sum(), pl.col("topic_ok_rows").sum(),
+        pl.col(CITY).n_unique().alias("cities"), pl.col(Q).n_unique().alias("quarters")
+    ).sort("year").to_dicts()
+    by_year = yearly(rows)
+    for item in annual:
+        ys = by_year.filter(pl.col("year") == item["year"])
+        item["matched"] = int(ys["messages"].sum())
+        item["leading"] = ranking(ys, L1, 3, item["topic_ok_rows"])
+    data = {"start": start, "end": end, "quarter": quarter, "cities": cq[CITY].n_unique(),
+            "scope": [cat["cities"][c] for c in cities] or ["全部可归属城市"],
+            "topics": [(cat["l1"] | cat["l2"])[k] for k in topics],
+            "messages": int(cq["messages"].sum()), "classified": total,
+            "matched": int(rows["messages"].sum()), "annual": annual,
+            "l1": ranking(rows, L1, 10, total), "l2": ranking(rows, L2, 10, total),
+            "reply_dates": int(cq["reply_date_present_rows"].sum()),
+            "definition": "有效日期的可报告城市留言。占比分母为范围内全部已分类留言，主题按并集筛选。回复日期存在不等于办结。"}
+    profile = profiles()
+    if len(cities) == 1:
+        city = cities[0]
+        data["attributes"] = attributes(profile.get(city, {}))
+        data["periods"] = sorted(cq[Q].to_list())
+        data["days"] = int(cq["observed_days"].sum())
+        history = store.cq.filter((pl.col(CITY) == city) & (pl.col(Q) <= f"{end}-Q4"))
+        data["history"] = yearly(history).group_by("year").agg(
+            pl.col("messages").sum(), pl.col(Q).n_unique().alias("quarters")).sort("year").to_dicts()
+        if not quarter and start == end:
+            all_cond = pl.col(Q).str.starts_with(str(start) + "-")
+            national = store.cq_l2.filter(all_cond)
+            denom = int(store.cq.filter(all_cond)["topic_ok_rows"].sum())
+            ref = {v["id"]: v["pct"] for v in ranking(national, L2, 500, denom)}
+            data["reference"] = {x["name"]: ref.get(x["id"]) for x in data["l2"]}
+    else:
+        groups = {}
+        for field in ["region_official", "city_size_group_2022", "resource_city_2013",
+                      "economic_group", "income_group", "industry_structure_group", "population_structure_group"]:
+            lookup = {k: v.get(field) for k, v in profile.items() if v.get(field) not in ("", None, "UNKNOWN")}
+            for label in sorted(set(lookup.values())):
+                ids = [k for k, v in lookup.items() if v == label]
+                part = cq.filter(pl.col(CITY).is_in(ids))
+                if not part.height:
+                    continue
+                subset = rows.filter(pl.col(CITY).is_in(ids))
+                base = int(part["topic_ok_rows"].sum())
+                groups.setdefault(field, {})[label] = dict(cities=part[CITY].n_unique(), classified=base,
+                    matched=int(subset["messages"].sum()), leading=ranking(subset, L1, 3, base))
+        data["groups"] = groups
+    return data

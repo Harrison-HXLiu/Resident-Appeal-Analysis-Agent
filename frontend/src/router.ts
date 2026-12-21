@@ -11,8 +11,8 @@ export const router = createRouter({
   routes: [
     { path: '/', component: HomeMap, meta: { title: '全国概览' } },
     { path: '/cities', component: Cities, meta: { title: '城市分析' } },
-    { path: '/report/:cityId/:quarter', component: CityReport, props: true, meta: { title: '城市季度简报' } },
-    { path: '/search', component: SearchView, meta: { title: '诉求检索' } },
+    { path: '/report/:cityId/:quarter', component: CityReport, props: true, meta: { title: '城市简报' } },
+    { path: '/search', component: SearchView, meta: { title: '总报告' } },
     { path: '/notes', component: DataNotes, meta: { title: '数据说明' } },
     { path: '/:pathMatch(.*)*', component: NotFound, meta: { title: '未找到' } },
   ],

@@ -30,7 +30,7 @@ onBeforeUnmount(() => off?.())
         <nav class="main-nav" aria-label="主导航">
           <router-link to="/" exact-active-class="active">全国概览</router-link>
           <router-link to="/cities" active-class="active">城市分析</router-link>
-          <router-link to="/search" active-class="active">诉求检索</router-link>
+          <router-link to="/search" active-class="active">总报告</router-link>
           <router-link to="/notes" active-class="active">数据说明</router-link>
         </nav>
         <div class="header-meta">
@@ -53,7 +53,7 @@ onBeforeUnmount(() => off?.())
       <div class="footer-inner">
         <p>
           研究候选系统：主题与性质标签为模型候选（同源 AI 盲标，非人工真值，人工质量验证尚未完成）；
-          回应效率口径为“已记录回复时间差”（单一回复时间字段，非行政办结耗时）；未知地域单列；案例声音以议题级聚合描述呈现，真实脱敏原声待逐条展示授权。
+          回应效率口径为“已记录回复时间差”（单一回复时间字段，非行政办结耗时）；未知地域单列；市民声音区分脱敏摘录与议题统计摘要。
         </p>
         <p class="tiny">
           数据更新时间：{{ meta.versions?.data_updated_at || '未记录（不以系统时间替代）' }} · 数据版本 {{ meta.versions?.release_id || '—' }} · 数据版本与统计口径见
