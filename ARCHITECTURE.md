@@ -1,4 +1,36 @@
-# 居民留言分析 Agent 工程原理说明
+# 全国平台架构
+
+从 [交接摘要](docs/HANDOFF.md) 进入。下表路径均相对仓库根，运行方式见 [RUNBOOK](backend/RUNBOOK.md)。
+
+```text
+浏览器 → Vue / Vite（部署时由静态站点与同源反代提供）
+       → FastAPI 业务后端 → HTTP 数据服务 → 版本化发布包
+                        → 状态库、导出存储、研究报告文件缓存
+                        → DeepSeek（研究需求与聚合统计）
+```
+
+| 层 | 入口与定位 |
+|---|---|
+| 页面 | `frontend/src/router.ts`、`App.vue`。Vue 3、TypeScript、Vue Router、ECharts。页面在 `views/`，请求封装在 `api/http.ts`、`api/research.ts` |
+| 业务后端 | `run_backend.py` → `backend/app/api/app.py`。配置在 `backend/app/config.py`。代理统计等只读请求，处理状态、任务和导出。上游客户端在 `backend/app/services/data_client.py` |
+| 报告 | `backend/app/services/research.py` 注册业务路由、解析研究范围、管理调用和缓存。城市写作在同目录 `city_summary.py`，全国正文提示词在 `report_prompt.txt`，通用约束和专题解析仍在 Python 中 |
+| 数据服务 | `data-pipeline/src/national_agent/phase42/` 下 `api.py`、`api_ext.py`、`config.py`。FastAPI、Polars、PyArrow 读取发布包内 Parquet、YAML 和清单；`factpack.py` 组装季度事实，`reference.py` 管理参照，`research.py` 汇总年度、交叉统计及连续样本 |
+| 持久化 | `backend/app/repositories/` 和 `backend/migrations/`。业务状态为 SQLite 或 PostgreSQL，导出为本地文件或 MinIO。统计从发布包取得。研究缓存单独落盘，不随对象存储开关迁移 |
+| 离线边界 | `collection/`、`scripts/` 为采集增量工具，`research/phase72/` 有画像候选资料，`research/phase82/` 有分类、属性、交付脚本。脚本存在不等同于生产启用 |
+
+## 从页面定位问题
+
+- `/` → `HomeMap.vue`，`/cities` → `Cities.vue`，`/notes` → `DataNotes.vue`。先看版本、城市代码和时间范围，地图资产见 [前端说明](frontend/README.md)。
+- `/report/:cityId/:quarter` → `CityReport.vue`。季度经 `/api/v1/reports/city/{code}/{quarter}/fact-pack` 等原报告接口；补充信息和全年经业务 `GET /api/v1/research/city/{code}/{period}`。04 摘录另带 `voices=true`。06 浏览只读缓存。
+- `/search` → `SearchView.vue` → `POST /api/v1/research/report` → `plan()` → 数据层 `GET /api/v1/statistics/research` → `generate()`。图表使用响应中的 facts，正文按中文章节标题解析，趋势图见 `components/ReportTrend.vue`。底层检索接口仍服务于摘录。
+- 城市和全国报告生成流程不同，详细口径及失效行为见 [报告说明](docs/PLATFORM_REPORTS.md)。版本不一致时先查 `release_id`、清单及代理目标。
+
+---
+
+<details>
+<summary>历史附录 · 苏州单城 Demo（仅旧版维护时展开）</summary>
+
+下文仅描述旧 `app/`，其中的 Excel 导入、RAG 和模型配置不适用于上面的全国平台。
 
 本文档说明本项目的软件工程结构、数据处理链路、RAG 检索增强、Embedding 语义检索、DeepSeek 生成逻辑，以及未来扩展到多城市/全国时的演进方式。
 
@@ -385,7 +417,7 @@ text-embedding-v3
 `.env`：
 
 ```dotenv
-DASHSCOPE_API_KEY=你的_dashscope_key
+# DASHSCOPE_API_KEY 由运行环境注入
 EMBEDDING_MODEL=text-embedding-v3
 EMBEDDING_BATCH_SIZE=10
 EMBEDDING_TOP_K=40
@@ -670,3 +702,5 @@ DeepSeek 负责归纳表达
 ```
 
 它不是一个“把 Excel 全部塞给模型”的系统，而是一个面向政务留言分析的、可扩展的数据应用原型。
+
+</details>

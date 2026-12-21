@@ -1,55 +1,34 @@
-# Phase 8.0 交接文档
+# 新会话接手 · 全国居民政策诉求研究平台
 
-## 1. 位置
+目标是让研究人员从居民留言中判断城市诉求结构、地方特色与跨期变化。平台工程与数据研究并行。保留原界面，优先最小改动。数据同事负责采集、标签验证、批量分类和发布包；不要自行重跑或改变分类。数据库结构、核心架构、研究统计口径有重大变化时先提方案，确认后实施。
 
-- 工程代码与文档：`E:/居民政治诉求分析AGENT/02_ACTIVE/phase80_collection_incremental/repo`（Git 分支 `research/phase8-collection-incremental`）。
-- 运行数据（未入 Git）：`E:/居民政治诉求分析AGENT/02_ACTIVE/phase80_collection_incremental/runtime/`。
-- 交付包：`E:/居民政治诉求分析AGENT/03_DELIVERY/RADS_PHASE80/`。
-- 保护资产未动：`warehouse/`（正式 silver 4.58M）、`02_ACTIVE/phase73_*`（模型/盲测/扫描）、`03_DELIVERY/RADS_PHASE73`。
+## 先找对分支
 
-## 2. 接手即用
+仓库 `Harrison-HXLiu/Resident-Appeal-Analysis-Agent`。上次交接前，开发分支 `feature/platform-ui-v9` 与协作分支 `research/phase82-delivery-integration` 同在业务提交 `a5a3e31`，工作区干净。文档提交会在其后。默认 main 是旧单城 Demo，不要据此继续全国平台。新机可直接检出开发分支。
 
 ```bash
-cd 02_ACTIVE/phase80_collection_incremental/repo
-PY="D:/Anaconda_envs/PulseWeave/python.exe"; export PYTHONPATH=.; export PYTHONNOUSERSITE=1
-$PY -m pytest tests/test_phase8_core.py -q          # 11 passed
-$PY scripts/collection_cli.py status --runtime ../runtime/real_import
-$PY scripts/monthly_update.py --runtime ../runtime/demo --drop-root ../runtime/demo/drop
+git clone -b feature/platform-ui-v9 https://github.com/Harrison-HXLiu/Resident-Appeal-Analysis-Agent.git
+cd Resident-Appeal-Analysis-Agent
+git fetch origin
+git status -sb
+git log -1 --oneline
+git log --oneline --left-right HEAD...origin/research/phase82-delivery-integration
 ```
 
-新月份更新：把授权文件放入 `runtime/<env>/drop/<source_glob>`，运行 `monthly_update.py`；未变化文件自动 NOOP。
+旧设备用了稀疏检出；根目录部分采集脚本可能只在完整仓库可见。不要用旧目录覆盖同事代码。协作前比较双方差异，避免强推。
 
-## 3. 运行时目录语义
+## 新机启动
 
-| 路径 | 内容 |
-|---|---|
-| `runtime/real_import/candidate_warehouse` | 真实导入候选仓库（广州 5,149；bronze/silver/index/releases/journal） |
-| `runtime/real_import/reports` | 候选报告（无原文，仅计数） |
-| `runtime/demo*` | 合成闭环/回滚/中断演示 |
-| `runtime/ref/historical_index_v2` | 4.58M identity/content/content_date 哈希索引（只读去重用途） |
-| `runtime/legacy_audit` | 旧爬虫审计 |
-| `runtime/source_registry` | 全国来源登记 |
-| `runtime/scan_audit` | 扫描模型版本与工件缺陷 |
-| `runtime/server_test` | GPU 兼容测试输入与结果 |
-| `runtime/candidate_validation` | 十候选静态校验 + 授权证据扫描 |
+按 [运行手册](../backend/RUNBOOK.md) 恢复。代码之外还需获授权的统计发布包；模型配置、检索索引、运行状态与缓存另行准备。上次本地用 5.0 候选包，未确认生产现状。数据服务 18320 → 业务后端 18321 → Vite 5173。根 `app/` 和根 requirements.txt 属于旧版。先验证版本、就绪与已有页面，不要为启动应用重跑分类或生成全国数据。
 
-## 4. 待办（按优先级）
+## 当前可用
 
-1. **授权**：按 `09_PENDING_PERMISSIONS` 向甲方申请 E 类接口与 D 类增量/回复刷新权限；B 类逐数据集许可核验；C 类先人工下载。
-2. **MacBERT 工件**：已建 `macbert_v4_r1_tokfix`（复制 tokenizer、软链权重、不重训）；复用须指向该目录，分类钩子仍默认关闭。
-3. **修复版全国重扫**（需批准）：新目录 `national_scan_fixed` + 新 Manifest，禁止写入旧 20 分片。
-4. **月度任务注册**：运维批准后执行 `scripts/register_windows_task.ps1`（每周一 03:30）。
-5. 授权接入新来源时：先小样本 → 字段对账 → 日期/重复/稳定性 → 再扩量；保持 `authorization_basis` 非空。
+- Vue 地图、城市列表、数据说明。城市简报 `/report/370200/2025-ALL` 和 `/report/370200/2025-Q1`。全年是季度选择中的选项。01 六维画像，02 十大事项，03 特色，04 声音，05 变化，06 综合研判。
+- 03 季度沿用原参照，全年用含本市的全国合并留言；不擅自统一。04 原声与统计摘要分开，原文不交给模型。06 预生成，完整正文配独立证据编号。两份青岛样例经过人工反馈修订，不能代表所有城市首轮效果。
+- `/search` 是“报告生成”。空白默认 2017—2025 年全国报告；可提专题。浏览城市小结只读缓存，专题请求可能收费。未做全国批量预生成或本轮生产部署。
 
-## 5. 故障处理
+## 下一步
 
-- 中断：`collection_cli.py recover --runtime <env>` 清理 staged；已提交发布不受影响。
-- 回滚：`collection_cli.py rollback --runtime <env> --txn <txn_id>`，恢复上一索引并删除该批分片。
-- 质量拒绝：查看 `reports/UPDATE_REPORT_*.md` 与 `candidate_warehouse/quarantine/<run>.jsonl`（仅错误码，不含正文）。
-- 来源熔断：`transport` 的 fuse 文件位于传输状态目录；401/403 阻断、429/5xx 熔断/有界重试，禁止改配置绕过。
+先确认新设备能恢复发布包与缓存，再同数据同事核对最新交付、标签版本、城市画像和部署版本。报告质量评估、独立提示词管理及采集定时接入均待确认。不要直接开始全量生成。
 
-## 6. Git 与数据边界
-
-提交只含 `collection/`、`scripts/`、`configs/`、`schemas/`、`examples/synthetic/`、`tests/`、`docs/`。`runtime/`、真实语料、模型权重、凭据均在 Git 之外。未合并 main/develop。
-
-提交：`1b2a974`（research/phase8-collection-incremental，已推送 origin）；基线 `e4e7afc`。
+按任务阅读 [进度和待办](PROJECT_STATUS.md)、[架构与路径](../ARCHITECTURE.md)、[统计决策与已弃方案](PLATFORM_REPORTS.md)。旧采集交接移至 [历史附录](integration/PHASE80_HANDOFF.md)。只记录必要技术事实，勿写入凭证、个人信息或生产数据。

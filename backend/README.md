@@ -3,7 +3,7 @@
 职责：对接固定版本的数据服务、对外业务路由、参数校验、版本检查、统一错误处理、请求 ID、
 认证边界、限流、**持久化导出任务**、导出文件、缓存、日志与健康检查。
 
-**不重新实现统计与报告算法**：所有数字来自冻结数据服务；后端不计算分母。
+基础统计来自数据服务。业务层补充小结选材、性质占比和证据校验，详见 [报告说明](../docs/PLATFORM_REPORTS.md)。新设备按 [运行手册](RUNBOOK.md) 配置，以下旧阶段说明以当前代码为准。
 
 ## 目录
 
@@ -24,30 +24,9 @@ run_backend.py            启动入口
 requirements-backend.txt
 ```
 
-## 本地启动（SQLite + 本地文件）
+## 启动、测试与部署
 
-```bash
-export RADS_DATA_SERVICE_URL=http://127.0.0.1:8080
-export STATE_DB_DRIVER=sqlite
-export RADS_STATE_DB=./state/rads.sqlite3
-export ARTIFACT_STORE=local
-export RADS_EXPORT_ROOT=./exports
-python run_backend.py --port 8081
-```
-
-## 生产配置（PostgreSQL + MinIO）
-
-```bash
-export STATE_DB_DRIVER=postgresql
-export DATABASE_URL=postgresql://ra_app:***@postgres:5432/resident_appeal
-export ARTIFACT_STORE=minio
-export MINIO_ENDPOINT=http://minio:9000
-export MINIO_ACCESS_KEY=...
-export MINIO_SECRET_KEY=...
-```
-
-- 生产驱动连接失败时**拒绝启动**，不静默回退 SQLite。
-- 凭证只从运行环境注入，不进入 Git。
+从仓库根目录按 [RUNBOOK](RUNBOOK.md) 操作。生产状态数据库连接失败时不应回退到本地库。运行配置由环境注入。
 
 ## 接口
 
@@ -59,16 +38,9 @@ export MINIO_SECRET_KEY=...
 | POST | /api/v1/tasks/report-export | 创建持久化导出任务（幂等键可选） |
 | GET | /api/v1/tasks/{task_id} | 查询任务；`download=true` 下载 |
 | GET | /api/v1/** | 只读代理到数据服务（统计/地图/报告/质量/字典/能力） |
+| GET | /api/v1/research/city/{code}/{period} | 全年或季度统计补充、预生成小结 |
+| POST | /api/v1/research/report | 默认或专题研究报告 |
 
-## 测试
+## 验证边界
 
-```bash
-PYTHONPATH=. python -m pytest backend/tests -q
-```
-
-## 状态
-
-- 本地 SQLite + 本地文件：**已真实运行并验证重启后任务仍可查询与下载**。
-- PostgreSQL：`POSTGRES_INTEGRATION_NOT_RUN`
-- MinIO：`MINIO_INTEGRATION_NOT_RUN`
-- 认证：`LOCAL_DEMO_ONLY`，**不得直接公网部署**。
+上次本地联调使用 SQLite 和本地文件。PostgreSQL、MinIO、生产认证及运行版本须在目标环境重新确认。默认认证模式仅供本地使用。

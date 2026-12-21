@@ -1,4 +1,20 @@
-# 居民留言分析 Agent Demo
+# 全国居民政策诉求研究平台
+
+面向社会科学研究人员，从居民留言中观察议题结构、地区差异和时间变化。当前主界面包括全国地图、城市分析、季度及年度简报、报告生成和数据说明。
+
+**新设备或新会话先读 [交接摘要](docs/HANDOFF.md)**。接着按 [启动及部署手册](backend/RUNBOOK.md) 准备独立发布包并启动三层服务。仅克隆代码无法还原本地统计与报告缓存。
+
+| 要解决的问题 | 文档 |
+|---|---|
+| 版本、验证范围、接下来做什么 | [项目状态和待办](docs/PROJECT_STATUS.md) |
+| 请求走向、模块职责、入口 | [架构](ARCHITECTURE.md) |
+| 年度与季度口径、证据、生成与回退 | [报告决策与操作](docs/PLATFORM_REPORTS.md) |
+| 采集、授权和增量交付 | [采集框架](docs/integration/COLLECTION_FRAMEWORK.md) · [接入合同](docs/integration/INGEST_CONTRACT.md) |
+
+<details>
+<summary>历史实现 · 苏州单城 Demo（仅旧版维护时展开）</summary>
+
+以下仅适用于根目录旧版 `app/`。全国版使用 `frontend/`、`backend/app/` 和 `data-pipeline/`，请跳过以下安装、导入及公网分享步骤。
 
 这是一个面向政府平台居民留言的分析 demo。当前数据源为 `data/苏州.xlsx`，应用首次启动时会自动导入该文件，并为每条留言生成可解释的初始主题标签。
 
@@ -39,7 +55,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 本机访问 `http://127.0.0.1:8000`。同一局域网内其他电脑可通过 `http://<运行本应用的电脑IP>:8000` 访问；需要确保 Windows 防火墙允许该端口的入站访问。
@@ -69,7 +85,7 @@ cloudflared tunnel --url http://localhost:8000
 编辑 `.env`：
 
 ```dotenv
-DEEPSEEK_API_KEY=
+# DEEPSEEK_API_KEY 由运行环境注入
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-v4-flash
 ```
@@ -81,7 +97,7 @@ API key 只在后端读取，不会下发给浏览器。未配置 API key 时，
 编辑 `.env`，填写阿里 DashScope key：
 
 ```dotenv
-DASHSCOPE_API_KEY=你的_dashscope_key
+# DASHSCOPE_API_KEY 由运行环境注入
 EMBEDDING_MODEL=text-embedding-v3
 EMBEDDING_BATCH_SIZE=10
 EMBEDDING_TOP_K=40
@@ -165,3 +181,5 @@ pytest
 
 - <https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/>
 - <https://fastapi.tiangolo.com/deployment/https/>
+
+</details>
