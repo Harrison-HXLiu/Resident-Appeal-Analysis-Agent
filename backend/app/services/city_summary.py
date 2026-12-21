@@ -8,38 +8,34 @@ from time import monotonic
 
 from fastapi import HTTPException
 
-VERSION = "city-2.1"
-TITLES = {"core": "核心发现", "topics": "重点议题与结构特征", "changes": "变化趋势与研究关注"}
-WRITER = """为社会科学研究人员写城市简报。只输出JSON。每段由证据编号数组 ids 和定性分析 insight 构成。
-程序先把 ids 对应的原句自动排成一段，再接上你写的 insight。insight 中严禁出现数字、百分号、编号、年份、
-重复证据原句、数量词或排名。你只负责写数字之外的分析信息。以下为结构示例，内容必须按输入替换：
-{"core":{"ids":["E2","E4"],"insight":"两类事项在样本中的份额接近，但居民表达的需求有何不同，值得从诉求性质进一步辨别。"},
-"topics":{"ids":["E3","E5"],"insight":"交通议题侧重改进建议，报销议题更多指向咨询。若仅按留言量排序，容易忽略两者在研究问题上的差异。"},
-"changes":{"ids":["E16"],"insight":"该事项的样本份额有所回落。后续可核验其留言数量是否也同步下降，以区分分母变化与事项本身的变动。"}}
-严格按证据的 section 分配段落，不得跨段引用。有参照时 core 必须选参照，分析本市与参照的相对侧重；
-topics 选存在反差的诉求性质，讨论只看排名会混淆哪些不同需求；changes 限样本变化及具体待核验问题。
-每段只讨论该段证据支持的内容。严禁写“显著”“排名靠前”“数量相近”等未经验证的措辞。
-不要用同义词复述已列数据。重点解释读者容易误读什么、现有统计能区分什么、下一步核对什么能回答具体问题。
-每段只能引用一至两条最相关的证据，超过两条将被拒绝，勿穷举，编号跨段不重复。无变化证据省略 changes，材料稀少只写 core。
-季度约400字，年度约800字，分析优先，宁短勿重复。只依据所给聚合数据，限定参照范围。
-不要写倍数。core 禁止比较不同议题之间的差距大小或排序。只讨论参照方式对解读的影响，和后续要核验的研究问题。不得赋予事项额外属性（如个体化、政策引导、设施配置等），不要推断需要何种回应。不得把投诉解读成纠纷、冲突，不推测建议的具体内容，不推测动机。不得推断居民总体、真实采集完整性、治理表现、因果或统计显著性，不编造案例或政策。修订时重写完整JSON。"""
-REVIEWER = """独立审查城市简报。只依据提供的聚合证据，检查渲染正文的议题、数字、时间、单位、参照范围、
-变化方向及性质分母是否一致。拒绝无依据的判断、因果、代表性、绩效推断、遗漏关键限定或单纯罗列。
-投诉不等于纠纷或冲突，建议不等于特定规划或政策诉求，不可推断未提供的细节。每段仅使用该段ids核查。允许短文，允许提出明确待核验的问题。只输出JSON，格式
-{"pass":true,"issues":[]}，不通过时 pass 为 false，issues 为具体修订意见字符串数组。"""
+VERSION = "city-3"
+WRITER = """只输出JSON对象 {"findings":[{"choice":"F1","insight":"通行诉求的增长伴随着建议与投诉并存的表达结构。"}]}。
+上例仅示范长度和句式。严格只使用证据已有的分类名称表达判断，严禁引入新概念或事实。insight严格限一句，季度15至25字，年度30至45字，禁止第二句。不要写态度、情绪、感受、心理、阶段、压力、治理、不满、具体咨询内容。不得把占比最高的类别写成全部类别。输入是若干可选证据组合。每段只选一个组合编号。程序将自动把组合中的原句接在你的判断之后，不要复写原句。
+季度1—2段，共100—200字；年度2—3段，共200—400字，含自动追加的原句。证据不足可缩短。
+各段聚焦不同具体议题，优先解释有意思的变化和性质反差，可选任意维度。明确写议题名。
+不要逐句改写统计句；提炼性质和占比结合后能看出的信息。只描述留言，不推断公众动机、原因、现实发生率、治理表现或咨询具体内容。不要写数字、倍数或显著性；
+不要出现“高于、低于、更高、更低、更大、幅度、最大”等字样，比较数据由程序插入。
+不写标题、榜单、背景、方法、建议、研究展望、核验要求或空话。修订时重写完整JSON。"""
+REVIEWER = """复核每个自然段，只允许使用该段 ids 对应的证据。核查议题、时间、参照、分母、
+方向和诉求性质。拒绝把咨询细化为政策知晓、申请流程等未知内容，拒绝错配、无依据推论、排名复述、空泛建议、机械核验和重复的发现。
+不强求覆盖各维度，不因证据有限而要求扩写。只输出JSON对象 {"pass":true,"issues":[]}，
+不通过时 pass 为 false，issues 为具体修改意见字符串数组。"""
 
 
 def evidence(facts, types, pack=None):
     rows = {}
 
-    def add(category, text, source, topic=None):
-        rows[f"E{len(rows)+1}"] = dict(category=category, text=text, source=source, topic=topic)
+    def add(category, text, source, topic=None, short=None):
+        rows[f"E{len(rows)+1}"] = dict(category=category, text=text, source=source, topic=topic,
+                                       short=short or text)
 
     def reference(name, city, ref, label, source):
         # Only compare displayed shares. Do not derive a new ranking from rounded inputs.
         direction = "高于" if city > ref else "低于"
         comparison = f"{direction}{label}的{ref}%" if city != ref else f"与{label}持平"
-        add("参照", f"{name}在本市占{city}%，{comparison}", source, name)
+        brief_label = label.split("（")[0]
+        short = f"{name}占{city}%，{direction}{brief_label}的{ref}%" if city != ref else None
+        add("参照", f"{name}在本市占{city}%，{comparison}", source, name, short)
 
     total = facts["classified"]
     if not total:
@@ -56,7 +52,7 @@ def evidence(facts, types, pack=None):
             parts = sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:2]
             shares = "、".join(f"{kind}占{100*count/valid:.2f}%" for kind, count in parts if count)
             add("性质", f"{name}的{valid}条有效预测分类中，{shares}",
-                f"诉求性质交叉统计 · 有效 {valid}/{n} 条", name)
+                f"诉求性质交叉统计 · 有效 {valid}/{n} 条", name, f"{name}的有效分类中，{shares}")
     if total < 100:
         return rows
     if facts["quarter"]:
@@ -83,66 +79,90 @@ def evidence(facts, types, pack=None):
     for item in items[:4]:
         old, new = item.get("previous_share_pct"), item.get("current_share_pct")
         if previous and None not in (old, new) and old != new:
+            verb = "升至" if new > old else "降至"
+            when = "上季" if facts["quarter"] else "上年"
             add("变化", f"{item['l2_name']}在样本中的占比从{previous}的{old}%变为本期的{new}%",
-                "05 样本占比变化 · 不代表实际发生率", item["l2_name"])
+                "05 样本占比变化 · 不代表实际发生率", item["l2_name"],
+                f"{item['l2_name']}占比从{when}的{old}%{verb}{new}%")
     return rows
 
 
-def render(draft, rows):
-    if not isinstance(draft, dict) or "core" not in draft or set(draft) - TITLES.keys():
-        raise ValueError("章节格式错误")
+def render(draft, rows, quarterly=True):
+    parts = draft.get("findings") if isinstance(draft, dict) else None
+    limit, maximum = (200, 2) if quarterly else (400, 3)
+    if not isinstance(parts, list) or not 1 <= len(parts) <= maximum:
+        raise ValueError(f"保留一至{maximum}项发现")
     sections, used = [], set()
-    for key, title in TITLES.items():
-        if key not in draft:
-            continue
-        part = draft[key]
+    for part in parts:
         if not isinstance(part, dict):
-            raise ValueError("段落格式错误")
+            raise ValueError("发现格式错误")
         ids, insight = part.get("ids"), part.get("insight")
         if not isinstance(ids, list) or not 1 <= len(ids) <= 2 or not all(isinstance(i, str) and i in rows for i in ids):
-            raise ValueError("每段必须引用一至两条有效证据，不能超过两条")
-        if any(rows[i].get("section", key) != key for i in ids):
-            raise ValueError("编号只能用于其 section 指定的段落")
+            raise ValueError("每段必须引用一至两条有效证据")
+        topics = {rows[i]["topic"] for i in ids}
+        if len(topics) > 1 or topics.intersection(rows[i]["topic"] for i in used):
+            raise ValueError("每段只分析一个事项，同一事项仅写一次")
         if used.intersection(ids) or len(set(ids)) != len(ids):
             raise ValueError("证据不可重复")
-        if not isinstance(insight, str) or not insight.strip() or re.search(r"[\d{}%％]|显著|倍|个体化|政策引导性", insight):
-            raise ValueError("insight中禁止出现数字、倍数、推测性属性、证据编号或显著性判断，只写定性分析")
-        if key == "core" and re.search(r"差距|更大|更小|最大|最小|更高|更低|幅度|更突出|更为突出|偏离|高出|低于|高于", insight):
-            raise ValueError("核心段的方向由程序写入，禁止自行比较差距、幅度及高低，只讨论样本范围与具体研究问题")
-        if key == "changes" and not any(rows[i]["category"] == "变化" for i in ids):
-            raise ValueError("变化段缺少变化依据")
+        if not isinstance(insight, str) or not insight.strip() or re.search(
+                r"[\d{}%％#*\n]|显著|倍|个体化|政策引导性|差距更|更大|更小|最大|最小|更高|更低|幅度|更突出|更为突出|偏离|高出|低于|高于", insight):
+            raise ValueError("只写定性分析，不写数字、标题、显著性或差距大小")
+        if re.search(r"管理缺位|治理|负面|负担|压力|情绪|心理|困扰感|对抗性|不满|认知|动机|流程|阶段|态度|共同构成|政策知晓|申请流程|后续|核验|进一步研究|建议加强|核心发现|研究关注|重点议题与结构特征", insight):
+            raise ValueError("禁止推断具体内容、感受、治理状况；只描述分类之间的联系，去掉标题和建议")
         used.update(ids)
-        text = "；".join(rows[i]["text"] for i in ids) + "。" + insight.strip()
-        sections.append(dict(title=title, text=text, ids=ids))
+        lead = insight.strip().rstrip("。；，：")
+        text = lead + "。" + "；".join(rows[i]["short"] for i in ids) + "。"
+        sections.append(dict(text=text, ids=ids))
+    size = sum(len(s["text"]) for s in sections)
+    if size > limit:
+        raise ValueError(f"含自动插入的证据共{size}字，限{limit}字，请精简或减少发现")
     return sections
 
 
 def build(facts, rows, ask):
     if not rows:
         return dict(status="empty", sections=[], calls=0)
-    has_ref = any(row["category"] == "参照" for row in rows.values())
-    candidates = {}
-    # Prefer the same issues across sections, retaining the order shown on the page.
-    featured = [r["topic"] for r in rows.values() if r["category"] == "参照"][:2]
-    ordered = sorted(rows.items(), key=lambda pair: pair[1]["topic"] not in featured)
-    for i, row in ordered:
-        category = row["category"]
-        if has_ref and category in ("样本", "议题"):
-            continue
-        section = {"性质": "topics", "变化": "changes"}.get(category, "core")
-        if sum(r["section"] == section for r in candidates.values()) < 2:
-            candidates[i] = dict(row, section=section)
-    payload = dict(city=facts["scope"][0], period=facts["quarter"] or f"{facts['start']}年",
-                   coverage=facts["periods"], evidence=candidates)
+    quarterly = bool(facts["quarter"])
+    candidates = {i: r for i, r in rows.items() if r["category"] in ("参照", "变化", "性质")}
+    if not candidates:
+        candidates = {i: r for i, r in rows.items() if r["category"] == "议题"}
+    # Limit model input by topic, never by a quota per analytical dimension.
+    groups = {}
+    for i, row in candidates.items():
+        groups.setdefault(row["topic"], []).append(i)
+    topics = sorted(groups, key=lambda topic: -len(groups[topic]))[:2 if quarterly else 3]
+    # Expose one concise bundle per issue so facts cannot leak between alternative bundles.
+    choices = {}
+    for topic in topics:
+        ids = groups[topic]
+        if len(ids) > 2:
+            # Keep the leading change shown in 05 and prefer 03 for other issues.
+            changes = [i for i, r in candidates.items() if r["category"] == "变化" and r["topic"] in topics]
+            omit = "参照" if changes and changes[0] in ids else "变化"
+            ids = [i for i in ids if rows[i]["category"] != omit]
+        choices[f"F{len(choices)+1}"] = ids
+    payload = dict(period=facts["quarter"] or f"{facts['start']}年",
+                   target="季度100—200字" if quarterly else "年度200—400字",
+                   choices={k: [rows[i]["short"] for i in ids] for k, ids in choices.items()})
     calls = 0
     issues = []
-    for _ in range(2):
+    draft = None
+    for _ in range(2 if candidates else 0):
         try:
             calls += 1
-            draft = json.loads(ask(WRITER, {**payload, "修订要求": issues}, 2600))
-            sections = render(draft, candidates)
+            request = {**payload, "修订要求": issues}
+            if issues and draft:
+                request["待修订稿"] = draft
+            draft = json.loads(ask(WRITER, request, 1500))
+            parts = draft.get("findings") if isinstance(draft, dict) else None
+            if not isinstance(parts, list) or not all(isinstance(p, dict) and
+                    isinstance(p.get("choice"), str) and p["choice"] in choices for p in parts):
+                raise ValueError("每项发现必须选择一个有效的 choice 编号")
+            bound = [dict(ids=choices[p["choice"]], insight=p.get("insight")) for p in parts]
+            sections = render({"findings": bound}, candidates, quarterly)
             calls += 1
-            review = json.loads(ask(REVIEWER, {**payload, "正文": sections}, 1000))
+            cited = {i: rows[i] for section in sections for i in section["ids"]}
+            review = json.loads(ask(REVIEWER, {"period": payload["period"], "evidence": cited, "正文": sections}, 1000))
             if isinstance(review, dict) and review.get("pass") is True and review.get("issues") == []:
                 return dict(status="reviewed", sections=sections, calls=calls)
             issues = review.get("issues") if isinstance(review, dict) else ["请重新生成"]
@@ -151,9 +171,15 @@ def build(facts, rows, ask):
         except HTTPException:
             issues = ["模型服务不可用"]
             break
-    ids = list(rows)[:2]
-    return dict(status="fallback", calls=calls, issues=issues,
-                sections=[dict(title="样本概况", text="。".join(rows[i]["text"] for i in ids)+"。", ids=ids)])
+    sections = []
+    for ids in choices.values():
+        text = "；".join(rows[i]["short"] for i in ids) + "。"
+        if sum(len(p["text"]) for p in sections) + len(text) <= (200 if quarterly else 400):
+            sections.append(dict(text=text, ids=ids))
+    if not sections:
+        key = next(iter(rows))
+        sections.append(dict(text=rows[key]["short"]+"。", ids=[key]))
+    return dict(status="fallback", calls=calls, issues=issues, sections=sections)
 
 
 def cache_path(base, code):
