@@ -609,22 +609,18 @@ onBeforeUnmount(() => ac?.abort())
           <template v-if="detail?.analysis">
             <p v-if="detail.analysis.status === 'empty'" class="muted">本期暂无已分类留言。</p>
             <template v-else>
-              <p v-for="part in detail.analysis.sections" :key="part.ids.join('-')" class="analysis finding">
-                {{ part.text }}
-              </p>
+              <p v-if="detail.summary" class="analysis finding">{{ detail.summary }}</p>
               <p class="tiny muted">{{ detail.analysis.status === 'reviewed'
                 ? 'DeepSeek 预生成并经模型复核，供研究参考。'
-                : '本期分析未通过生成或复核，仅展示统计摘要。' }}</p>
+                : '本期研判暂未通过复核，可查看统计依据。' }}</p>
               <details class="basis">
                 <summary>查看分析依据</summary>
-                <div v-for="part in detail.analysis.sections" :key="part.ids.join('-')">
-                  <ul>
-                    <li v-for="id in part.ids" :key="id">
-                      {{ detail.analysis.evidence[id]?.text }}
-                      <span class="muted small"> · {{ detail.analysis.evidence[id]?.source }}</span>
-                    </li>
-                  </ul>
-                </div>
+                <ul>
+                  <li v-for="id in detail.analysis.evidence_ids" :key="id">
+                    {{ detail.analysis.evidence[id]?.text }}
+                    <span class="muted small"> · {{ detail.analysis.evidence[id]?.source }}</span>
+                  </li>
+                </ul>
               </details>
             </template>
           </template>
@@ -643,7 +639,6 @@ onBeforeUnmount(() => ac?.abort())
 .finding {margin:0 0 12px}
 .basis {border-top:1px solid var(--c-line); margin-top:14px; padding-top:10px; font-size:14px}
 .basis summary {cursor:pointer; color:#285682}
-.basis > div {margin-top:12px}
 .basis ul {padding-left:1.4em; margin:5px 0; line-height:1.9}
 .analysis {white-space:pre-wrap; line-height:2}
 .print-list {display:none}

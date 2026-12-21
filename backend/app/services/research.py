@@ -185,11 +185,10 @@ def register(app, client, root, envelope):
             if os.getenv("RADS_CITY_SUMMARY_VERSION") != "1":
                 analysis = city_summary.load(city_summary.cache_path(base, code))
             if analysis:
-                sections = analysis["sections"]
-                cited = {i: analysis["evidence"][i] for section in sections for i in section["ids"]}
-                return envelope(facts["release"], {**facts,
-                    "summary": "\n\n".join(s["text"] for s in sections),
-                    "analysis": dict(status=analysis["status"], sections=sections, evidence=cited)})
+                ids = analysis["evidence_ids"]
+                cited = {i: analysis["evidence"][i] for i in ids}
+                return envelope(facts["release"], {**facts, "summary": analysis["summary"],
+                    "analysis": dict(status=analysis["status"], evidence_ids=ids, evidence=cited)})
             return envelope(facts["release"], {**facts, "summary": read(base)})
         except DataServiceError as e:
             raise HTTPException(e.status, "统计产品未就绪或该期暂无数据") from None

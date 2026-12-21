@@ -11,7 +11,7 @@ export interface Facts {
 export interface Brief extends Facts {
   analysis?: {
     status: 'reviewed' | 'fallback' | 'empty'
-    sections: { text: string; ids: string[] }[]
+    evidence_ids: string[]
     evidence: Record<string, { category: string; text: string; source: string }>
   }
   attributes: Record<string,string>; history: Year[]; periods: string[]; days: number
