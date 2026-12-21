@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 
 from fastapi import HTTPException
 
+from . import city_summary
 from .data_client import DataServiceClient, DataServiceError
 
 PATH = "/api/v1/statistics/research"
@@ -31,6 +32,8 @@ def ask(system, data, limit=3500):
     payload = {"model": MODEL, "thinking": {"type": "disabled"}, "max_tokens": limit,
                "messages": [{"role": "system", "content": system},
                             {"role": "user", "content": encode(data)}]}
+    if system in (city_summary.WRITER, city_summary.REVIEWER):
+        payload["response_format"] = {"type": "json_object"}
     req = urllib.request.Request("https://api.deepseek.com/chat/completions",
         data=encode(payload).encode(), headers={"Content-Type": "application/json",
         "Authorization": "Bearer " + token})
@@ -115,13 +118,31 @@ def get_facts(client, params):
     return {**result["data"], "release": result["release_id"]}
 
 
-def city_facts(client, code, period):
+def city_facts(client, code, period, *, enrich=False):
     if not re.fullmatch(r"\d{6}", code) or not re.fullmatch(r"\d{4}-(Q[1-4]|ALL)", period):
         raise HTTPException(422, "简报周期无效")
     params = dict(start=period[:4], end=period[:4], cities=code)
     if not period.endswith("ALL"):
         params["quarter"] = period
+    if enrich:
+        params["brief_inputs"] = "true"
     return get_facts(client, params)
+
+
+def precompute(root, client, code, period):
+    facts = city_facts(client, code, period, enrich=True)
+    types = facts.pop("type_counts", None)
+    if types is None:
+        raise HTTPException(503, "请先升级统计服务")
+    pack = None
+    if facts["quarter"] and facts["classified"]:
+        response = client.get(f"/api/v1/reports/city/{code}/{period}/fact-pack")
+        if response["release_id"] != facts["release"]:
+            raise HTTPException(409, "季度简报与统计版本不一致")
+        pack = response["data"]
+    rows = city_summary.evidence(facts, types, pack)
+    path = city_summary.cache_path(path_for(root, facts), code)
+    return city_summary.generate(path, facts, rows, ask)
 
 
 def excerpts(client, code, facts):
@@ -159,7 +180,17 @@ def register(app, client, root, envelope):
             facts = city_facts(client, code, period)
             if voices:
                 return envelope(facts["release"], excerpts(client, code, facts))
-            return envelope(facts["release"], {**facts, "summary": read(path_for(root, facts))})
+            base = path_for(root, facts)
+            analysis = None
+            if os.getenv("RADS_CITY_SUMMARY_VERSION") != "1":
+                analysis = city_summary.load(city_summary.cache_path(base, code))
+            if analysis:
+                sections = analysis["sections"]
+                cited = {i: analysis["evidence"][i] for section in sections for i in section["ids"]}
+                return envelope(facts["release"], {**facts,
+                    "summary": "\n\n".join(s["text"] for s in sections),
+                    "analysis": dict(status=analysis["status"], sections=sections, evidence=cited)})
+            return envelope(facts["release"], {**facts, "summary": read(base)})
         except DataServiceError as e:
             raise HTTPException(e.status, "统计产品未就绪或该期暂无数据") from None
 
@@ -205,7 +236,8 @@ if __name__ == "__main__":
             periods = sorted({p for r in quarters for p in (r["quarter"], r["quarter"][:4] + "-ALL")})
         for period in periods:
             try:
-                generate(cfg.state_root, city_facts(client, code, period), city=True)
-                print(code, period, "已缓存", flush=True)
+                result = precompute(cfg.state_root, client, code, period)
+                print(code, period, result["status"], result["calls"], result["elapsed"],
+                      result.get("issues", []), flush=True)
             except (DataServiceError, HTTPException) as e:
                 print(code, period, "未生成", str(e)[:90], flush=True)

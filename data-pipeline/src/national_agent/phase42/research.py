@@ -224,3 +224,16 @@ def add_trends(data, cq, rows, tax):
         sub = (rows.filter(pl.col(L1)==topic["id"]).group_by(L2)
                .agg(pl.col("messages").sum()).sort(["messages", L2], descending=[True,False]).head(2))
         topic["subtopics"] = [{"name": tax.l2_name(k), "count": n} for k,n in sub.iter_rows()]
+
+
+def type_counts(store, city, periods):
+    """Predicted nature of appeals, grouped only for the requested city and periods."""
+    selection = (pl.col(CITY) == city) & pl.col(Q).is_in(periods)
+    joint = (store.cq_l2_ctype.filter(selection)
+             .group_by(L2, "v3_predicted_type").agg(pl.col("messages").sum())
+             .sort([L2, "v3_predicted_type"]))
+    result = {}
+    for topic, kind, count in joint.iter_rows():
+        if kind in {"建议", "求助", "咨询", "投诉", "表扬", "举报", "其他"}:
+            result.setdefault(topic, {})[kind] = count
+    return result

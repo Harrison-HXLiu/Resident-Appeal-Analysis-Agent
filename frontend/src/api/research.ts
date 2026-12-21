@@ -9,6 +9,11 @@ export interface Facts {
   l1: Topic[]; l2: Topic[]; annual: Year[]; definition: string
 }
 export interface Brief extends Facts {
+  analysis?: {
+    status: 'reviewed' | 'fallback' | 'empty'
+    sections: { title: string; text: string; ids: string[] }[]
+    evidence: Record<string, { category: string; text: string; source: string }>
+  }
   attributes: Record<string,string>; history: Year[]; periods: string[]; days: number
   changes?: import('../types').ChangeItem[]
   comparison_note?: string; floor?: number; voices?: {topic:string; text:string}[]
