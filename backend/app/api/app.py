@@ -236,6 +236,9 @@ def create_app() -> FastAPI:
         except DataServiceError as exc:
             raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
 
+    from ..services.research import register
+    register(app, client, settings.state_root, _envelope)
+
     # ---- read-only proxy to the frozen data service ----
     @app.api_route("/api/v1/{path:path}", methods=["GET"])
     def proxy(path: str, request: Request):

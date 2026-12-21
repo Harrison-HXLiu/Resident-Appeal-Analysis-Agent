@@ -29,7 +29,8 @@ onBeforeUnmount(() => off?.())
         <nav class="main-nav" aria-label="主导航">
           <router-link to="/" exact-active-class="active">全国概览</router-link>
           <router-link to="/cities" active-class="active">城市分析</router-link>
-          <router-link to="/search" active-class="active">诉求检索</router-link>
+          <router-link to="/search" active-class="active">总报告</router-link>
+          <router-link to="/appeals" active-class="active">诉求检索</router-link>
           <router-link to="/notes" active-class="active">数据说明</router-link>
         </nav>
         <div class="header-meta">
@@ -51,7 +52,7 @@ onBeforeUnmount(() => off?.())
     <footer class="app-footer">
       <div class="footer-inner">
         <p>
-          研究分析版：主题与性质标签由模型辅助生成（AI参考，非人工金标）；回应效率口径为“已记录回复时间差”，不等同于行政办结耗时；未知地域单列，典型市民声音以议题级聚合描述呈现。
+          研究分析版：主题与性质标签由模型辅助生成（AI参考，非人工金标）；回应效率口径为“已记录回复时间差”，不等同于行政办结耗时；未知地域单列；市民声音区分脱敏摘录与议题统计摘要。
         </p>
         <p class="tiny">
           数据更新时间：{{ meta.versions?.data_updated_at || '—' }} · 研究口径与数据限制见

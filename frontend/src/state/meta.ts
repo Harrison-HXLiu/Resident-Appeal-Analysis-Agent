@@ -103,6 +103,7 @@ export function fmtPP(delta: number | null | undefined): string {
 
 export function quarterLabel(q: string | null | undefined): string {
   if (!q) return ''
+  if (q.endsWith('-ALL')) return q.slice(0,4)+'年全年'
   const m = /^(\d{4})-Q([1-4])$/.exec(q)
   if (!m) return q
   const cn = ['一', '二', '三', '四'][Number(m[2]) - 1]

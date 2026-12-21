@@ -309,6 +309,23 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             rows = [r for r in rows if r.get("reporting_region") == region]
         return envelope(svc, rows, pagination={"total": len(rows)})
 
+    @app.get("/api/v1/statistics/research")
+    def research_facts(request: Request, start: int = Query(2017, ge=1900, le=2100),
+                       end: int = Query(2025, ge=1900, le=2100),
+                       cities: str = Query("", max_length=2048),
+                       topics: str = Query("", max_length=512), quarter: str | None = None,
+                       catalogue: bool = False, brief_inputs: bool = False):
+        from . import research
+        check_release(request)
+        svc = get_service()
+        if catalogue:
+            return envelope(svc, research.catalogue(svc.store))
+        data = research.facts(svc.store, start, end,
+            cities.split(",") if cities else [], topics.split(",") if topics else [], quarter)
+        if brief_inputs and cities and "," not in cities and not topics and start == end:
+            data["type_counts"] = research.type_counts(svc.store, cities, data["periods"])
+        return envelope(svc, data)
+
     @app.get("/statistics/cities")
     @app.get("/api/v1/statistics/cities")
     def statistics_cities(
