@@ -23,6 +23,7 @@ import time
 from pathlib import Path
 
 import polars as pl
+import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -61,8 +62,9 @@ def main(argv: list[str] | None = None) -> int:
         build_root.mkdir(parents=True)
     for sub in ("configs", "dictionaries", "statistics", "map", "reports", "contracts", "facts"):
         (build_root / sub).mkdir(parents=True, exist_ok=True)
-    cfg_dst = build_root / "configs" / "rads_v82_candidate.yaml"
-    tax_dst = build_root / "configs" / "taxonomy_phase82_v01.yaml"
+    cfg_dst = build_root / "configs" / Path(args.config).name
+    tax_name = Path(args.taxonomy).name
+    tax_dst = build_root / "configs" / tax_name
     shutil.copy2(args.config, cfg_dst)
     _cfg_text = cfg_dst.read_text(encoding="utf-8")
     if "data_updated_at:" not in _cfg_text.split("inputs:", 1)[0]:
@@ -70,7 +72,9 @@ def main(argv: list[str] | None = None) -> int:
         _cfg_text = _cfg_text.replace("release:\n", "release:\n  data_updated_at: '" + _stamp + "'\n", 1)
         cfg_dst.write_text(_cfg_text, encoding="utf-8")
     shutil.copy2(args.taxonomy, tax_dst)
-    shutil.copy2(args.taxonomy, build_root / "dictionaries" / "taxonomy_phase82_v01.yaml")
+    shutil.copy2(args.taxonomy, build_root / "dictionaries" / tax_name)
+    _tax_raw = yaml.safe_load(Path(args.taxonomy).read_text(encoding="utf-8"))
+    _taxonomy_version = str(_tax_raw.get("taxonomy_version", ""))
     # attributes overview
     attr_dst = build_root / "statistics" / "attributes_overview.json"
     if args.attributes_overview:
@@ -92,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.facts_in), Path(args.labels), facts_out,
             pool_chunks=args.pool_chunks,
             overrides_path=ovp if args.apply_overrides else None,
-            release_id=args.release_id,
+            release_id=args.release_id, taxonomy_version=_taxonomy_version,
         )
         if args.facts_projection_report and Path(args.facts_projection_report).exists():
             _proj = json.loads(Path(args.facts_projection_report).read_text(encoding="utf-8"))
@@ -102,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         labels = merge_mod.load_labels(Path(args.labels))
         facts = pl.read_parquet(args.facts_in)
-        merged, merge_report = merge_mod.merge_facts(facts, labels, args.release_id)
+        merged, merge_report = merge_mod.merge_facts(facts, labels, args.release_id, taxonomy_version=_taxonomy_version)
         merged.write_parquet(facts_out, compression="zstd")
     merge_report["facts_out"] = str(facts_out)
 
@@ -135,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # 5) Phase 8.2 validator on clean package
     val_mod = _load_script("rads_validate_phase82_release")
-    validation = val_mod.validate_release(package_out)
+    validation = val_mod.validate_release(package_out, config_name=f"configs/{cfg_dst.name}")
 
     report = {
         "schema": "rads-phase82-release-build-v1",

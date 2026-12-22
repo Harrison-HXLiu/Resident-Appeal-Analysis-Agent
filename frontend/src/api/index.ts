@@ -12,6 +12,8 @@ import type {
   NationalPayload,
   ReportIndexRow,
   SearchCoverage,
+  SearchPayload,
+  SearchQueryBody,
   TopicDictionaries,
   VersionInfo,
   AttributesOverview,
@@ -29,7 +31,7 @@ export const api = {
   cityTopics: (
     cityId: string,
     quarter: string | null,
-    filters: { year?: string; l1?: string; ctype?: string } = {},
+    filters: { year?: string; l1?: string } = {},
     o?: RequestOptions
   ) =>
     getJSON<CityTopicRow[]>(
@@ -37,7 +39,6 @@ export const api = {
         quarter: quarter ?? undefined,
         year: filters.year,
         l1: filters.l1,
-        ctype: filters.ctype,
         level: 'l2',
         limit: 10,
       })}`,
@@ -52,7 +53,6 @@ export const api = {
       city_id?: string
       l1?: string
       l2?: string
-      ctype?: string
       group_by?: 'national' | 'province' | 'city'
       limit?: number
     },
@@ -67,6 +67,7 @@ export const api = {
       `/api/v1/reports/city/${encodeURIComponent(cityId)}/${encodeURIComponent(quarter)}/fact-pack`,
       o
     ),
+  search: (body: SearchQueryBody, o?: RequestOptions) => postJSON<SearchPayload>('/api/v1/search/query', body, o),
   searchCoverage: (o?: RequestOptions) => getJSON<SearchCoverage>('/api/v1/search/coverage', o),
   createExport: (cityId: string, quarter: string, format: 'markdown' | 'html', idempotencyKey: string) =>
     postJSON<ExportTask>(`/api/v1/tasks/report-export${qs({ city_id: cityId, quarter, format, idempotency_key: idempotencyKey })}`),

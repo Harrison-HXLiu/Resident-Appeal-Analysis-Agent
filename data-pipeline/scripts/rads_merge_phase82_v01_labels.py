@@ -92,7 +92,7 @@ def _label_lookup(labels: pl.DataFrame, pool_content_map: dict[str, str] | None)
 
 
 def merge_facts(facts: pl.DataFrame, labels: pl.DataFrame, release_id: str = DEFAULT_RELEASE_ID,
-                pool_content_map: dict[str, str] | None = None) -> tuple[pl.DataFrame, dict]:
+                pool_content_map: dict[str, str] | None = None, taxonomy_version: str = TAXONOMY_VERSION) -> tuple[pl.DataFrame, dict]:
     """In-memory merge (synthetic/small data). Streaming variant below for full facts."""
     if "message_id" not in facts.columns:
         raise ValueError("facts table must contain message_id for pid mapping")
@@ -116,7 +116,7 @@ def merge_facts(facts: pl.DataFrame, labels: pl.DataFrame, release_id: str = DEF
         pl.lit(None, dtype=pl.Float64).alias("v3_l1_confidence"),
         pl.lit(None, dtype=pl.Float64).alias("v3_l2_confidence"),
         pl.lit(None, dtype=pl.Float64).alias("v3_model_confidence"),
-        pl.lit(TAXONOMY_VERSION).alias("v3_taxonomy_version"),
+        pl.lit(taxonomy_version).alias("v3_taxonomy_version"),
         pl.lit(release_id).alias("v3_release_id"),
     ]).drop(["pid", "l1_id", "l2_id", "label_v3_status"])
     inherited_n = 0
@@ -161,7 +161,7 @@ def merge_facts(facts: pl.DataFrame, labels: pl.DataFrame, release_id: str = DEF
         "label_rows": labels.height,
         "unmatched_policy": "flag_as_not_in_rescan_pool_preserve_identity_rows",
         "inheritance_policy": "content_hash_dedup_exact_only" if pool_content_map is not None else "disabled",
-        "taxonomy_version": TAXONOMY_VERSION,
+        "taxonomy_version": taxonomy_version,
         "release_id": release_id,
         "legacy_topic_columns_preserved_as": sorted(rename_legacy.values()),
     }
@@ -230,6 +230,7 @@ def build_override_lookup(facts_path: Path, overrides_path: Path):
 def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
                           pool_chunks=None, overrides_path: Path | None = None,
                           release_id: str = DEFAULT_RELEASE_ID,
+                          taxonomy_version: str = TAXONOMY_VERSION,
                           batch_size: int = 100000) -> dict:
     """Low-memory controlled merge: labels (PID + content_hash dedup inheritance) and
     optional reviewed geography overrides / statistics_eligible, streamed by row groups."""
@@ -325,7 +326,7 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
             "v3_l1_confidence": pa.array([None] * n, type=pa.float64()),
             "v3_l2_confidence": pa.array([None] * n, type=pa.float64()),
             "v3_model_confidence": pa.array([None] * n, type=pa.float64()),
-            "v3_taxonomy_version": pa.array([TAXONOMY_VERSION] * n, type=pa.string()),
+            "v3_taxonomy_version": pa.array([taxonomy_version] * n, type=pa.string()),
             "v3_release_id": pa.array([release_id] * n, type=pa.string()),
             "v3_label_match_method": pa.array(method, type=pa.string()),
         }
@@ -399,7 +400,7 @@ def merge_facts_streaming(facts_in: Path, labels_path: Path, facts_out: Path,
         "unmatched_policy": "flag_as_not_in_rescan_pool_preserve_identity_rows",
         "inheritance_policy": "content_hash_dedup_exact_only" if ch_to_idx else "disabled",
         "override": ov_report,
-        "taxonomy_version": TAXONOMY_VERSION,
+        "taxonomy_version": taxonomy_version,
         "release_id": release_id,
         "legacy_topic_columns_preserved_as": sorted(rename_legacy.values()),
         "elapsed_s": round(time.time() - t0, 1),
@@ -414,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--facts-out", required=True)
     ap.add_argument("--report-out", required=True)
     ap.add_argument("--release-id", default=DEFAULT_RELEASE_ID)
+    ap.add_argument("--taxonomy-version", default=TAXONOMY_VERSION)
     ap.add_argument("--pool-chunks", default=None, help="pseudonymized pool chunks/dir for content_hash inheritance")
     ap.add_argument("--apply-overrides", action="store_true", help="apply reviewed geography_overrides_v1.yaml")
     ap.add_argument("--geography-overrides", default=None)
@@ -425,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         report = merge_facts_streaming(Path(args.facts_in), Path(args.labels), out_path,
                                        pool_chunks=args.pool_chunks,
                                        overrides_path=ovp if args.apply_overrides else None,
-                                       release_id=args.release_id)
+                                       release_id=args.release_id, taxonomy_version=args.taxonomy_version)
     else:
         labels = load_labels(Path(args.labels))
         facts = pl.read_parquet(args.facts_in)

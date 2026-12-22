@@ -1,0 +1,147 @@
+# Phase 8.3 candidate runtime config (V0.2 taxonomy 18 L1 / 158 L2: T149 merged into T150; T161 added; four-dim attributes; legacy ctype hidden).
+defaults:
+  data_root: .
+  release_root: ./release
+  cache_root: ./.cache
+  report_root: ./release/reports
+release:
+  release_id: rads-product-8.3.0-candidate
+  statistics_version: STATISTICS_POLICY_V8.3_CANDIDATE
+  taxonomy_version: rads-taxonomy-v0.2-l2-confirmed
+  template_version: city-brief-v8.3.0-candidate
+  topic_classification_version: phase83-v3_r17-constrained
+  ctype_classification_version: legacy-phase42-ctype-2.0.0-retained-for-compat
+  privacy_version: phase2-privacy-v0.2.2-candidate
+  approval_status: candidate_pending_approval
+  manual_validation: PENDING_MANUAL_VALIDATION
+  attributes_version: phase82-four-dim-v1
+  attribute_model_version: phase82-attr_r16
+  active_attributes:
+  - nature
+  - sentiment
+  - response_efficiency
+  - response_mode
+  retired_attributes:
+  - ctype
+inputs:
+  facts_v2: 02_ACTIVE/phase41_semantic_quality/gate7/research_message_facts_v2.parquet
+  overlay_dir: _phase26_recovery_v2/overlay/rads_phase2_overlay_v2
+  topic_v3_dir: 02_ACTIVE/phase42_model_freeze/national/national_topic_v3_candidate
+  ctype_dir: 02_ACTIVE/phase42_model_freeze/national/national_ctype_v2_tfidf_candidate
+  reporting_city_index: 02_ACTIVE/phase42_model_freeze/geo/reporting_city_index_v42.parquet
+  source_city_map: 02_ACTIVE/phase42_model_freeze/geo/source_city_to_reporting.parquet
+  taxonomy: configs/taxonomy_phase83_v02.yaml
+  model_freeze_manifest: 02_ACTIVE/phase42_model_freeze/MODEL_FREEZE_MANIFEST.json
+  topic_v3_manifest: 02_ACTIVE/phase42_model_freeze/national/national_topic_v3_candidate/classification_manifest.json
+  ctype_manifest: 02_ACTIVE/phase42_model_freeze/national/national_ctype_v2_tfidf_candidate/ctype_manifest.json
+  topic_v3_run_config: 02_ACTIVE/phase42_model_freeze/national/national_topic_v3_candidate/run_config.json
+  ctype_run_config: 02_ACTIVE/phase42_model_freeze/national/national_ctype_v2_tfidf_candidate/run_config.json
+  date_quality_report: 02_ACTIVE/phase42_model_freeze/date_quality/DATE_QUALITY_REPORT.json
+  ctype_mapping: 02_ACTIVE/phase42_model_freeze/ctype/CTYPE_MAPPING_V1.yaml
+outputs:
+  facts_v3: facts/research_facts_v3.parquet
+  facts_manifest: facts/RESEARCH_FACTS_V3_MANIFEST.json
+  statistics_dir: statistics
+  map_dir: map
+  factpacks_dir: factpacks
+  reports_dir: reports
+  contracts_dir: contracts
+  evidence_dir: evidence
+  manifest: RELEASE_MANIFEST.json
+policy:
+  date_cutoff: '2026-12-14'
+  date_min: '2005-01-01'
+  reply_placeholder_date: '1900-01-01'
+  max_interval_days: 3650
+  zero_interval_is_valid: true
+  negative_interval_valid: false
+  over_10y_interval_valid: false
+  interval_requires_both_dates_effective: true
+  confidence_tiers:
+  - 0.6
+  - 0.8
+  - 0.9
+  ctype_high_confidence: 0.9
+  topic_low_confidence: 0.5
+  unknown_city_bucket: UNKNOWN
+  min_messages_complete: 200
+  min_messages_descriptive: 30
+  min_topic_classified_ratio: 0.5
+  min_case_candidates: 1
+  min_reference_cities: 3
+  min_feature_issue_messages: 20
+  min_reference_city_issue_messages: 10
+  reply_interval_metric_name: 已记录回复时间差
+  reply_interval_definition: 平台记录的回复时间减留言发布时间（天）；单一回复时间字段无法区分首次与最新回复，不等同于行政办结耗时。
+  reply_interval_note: 回应效率使用“已记录回复时间差”（平台记录的回复时间减留言发布时间），单一回复时间字段不能区分首次与最新回复，不等同于行政办结耗时。
+quality:
+  min_l2_national_support: 1000
+  non_conclusive_ctype:
+  - 其他
+  - 表扬
+  reference_source: SAME_SOURCE_BLIND_REFERENCE
+  manual_validation: PENDING_MANUAL_VALIDATION
+reference_cities:
+  ids:
+  - '320500'
+  - '370200'
+  - '420600'
+  - '341100'
+  - '460200'
+  names:
+  - 苏州市
+  - 青岛市
+  - 襄阳市
+  - 滁州市
+  - 三亚市
+  weighting: equal_city_weight
+  primary_includes_target: true
+  sensitivity: leave_one_out
+  min_city_messages: 30
+  assumption_status: NOT_APPROVED_BY_CLIENT
+report:
+  top_n_issues: 10
+  top_n_summary: 3
+  max_featured_issues: 2
+  max_change_cards: 4
+  min_change_cards: 3
+  case_count_min: 1
+  case_count_max: 2
+  department_preference: functional_first
+taxonomy_departments:
+  L01: 住建
+  L02: 住建+自然资源
+  L03: 城管
+  L04: 住建+水利+能源+工信
+  L05: 交通运输+公安交管
+  L06: 教育
+  L07: 卫健
+  L08: 人社(社保口)+医保+民政(救助口)
+  L09: 人社+税务
+  L10: 生态环境
+  L11: 公安+应急管理
+  L12: 市场监管总局+商务部
+  L13: 央行+金融监管总局
+  L14: 文旅+体育
+  L15: 农业农村
+  L16: 民政
+  L17: 跨部门
+  L18: ''
+api:
+  default_limit: 100
+  max_limit: 1000
+model_quality:
+  reference_source: AI_REFERENCE_NOT_HUMAN_GOLD
+  manual_validation: PENDING_MANUAL_VALIDATION
+  holdout533_dev:
+    l1_acc: 0.861163
+    l2_acc: 0.737336
+    l2_macro_f1: 0.690803
+  freeze_eval_1130:
+    l1_acc: 0.833628
+    l2_acc: 0.671681
+    l2_macro_f1: 0.570887
+    secondary_f1: 0.128134
+  note: Phase 8.3 taxonomy V0.2 revision (T149 merged into T150; T161 added; 30 reviewed
+    messages and social-card targeted reclassification); base model v3_r16 constrained SFT;
+    AI reference, not human gold; frozen-eval challenge targets not fully met.

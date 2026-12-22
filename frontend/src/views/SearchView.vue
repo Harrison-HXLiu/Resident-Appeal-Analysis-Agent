@@ -45,7 +45,8 @@ function printReport() { window.print() }
   <main class="research">
     <form class="panel no-print" @submit.prevent="submit">
       <div class="panel-body">
-        <h1>报告生成</h1>
+        <h1>总报告</h1>
+        <p class="tiny muted">支持全国总报告、上半年全国报告与专题报告生成（AI 辅助，调用模型可能产生费用）。</p>
         <label for="question">研究需求（选填）</label>
         <textarea id="question" v-model="input" :disabled="busy" class="input" maxlength="600" rows="4"
           placeholder="描述关注的城市、年份或诉求主题。留空生成 2017—2025 年全国默认报告。"></textarea>

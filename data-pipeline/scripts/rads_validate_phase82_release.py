@@ -108,18 +108,35 @@ def validate_release(release_dir: Path, config_name: str = "configs/rads_v82_can
     warnings: list[str] = []
     config_path = release_dir / config_name
     if not config_path.exists():
+        for _alt in ("configs/rads_v83_candidate.yaml", "configs/rads_v82_candidate.yaml"):
+            if (release_dir / _alt).exists():
+                config_path = release_dir / _alt
+                break
+    if not config_path.exists():
         return {"status": "FAIL", "issues": [f"config missing: {config_path}"], "warnings": []}
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     rel = config.get("release", {})
-    expected = {
-        "release_id": "rads-product-8.2.0-candidate",
-        "taxonomy_version": "rads-taxonomy-v0.1-l1-confirmed",
-        "attributes_version": "phase82-four-dim-v1",
-        "attribute_model_version": "phase82-attr_r16",
+    EXPECTED = {
+        "rads-product-8.2.0-candidate": {
+            "release_id": "rads-product-8.2.0-candidate",
+            "taxonomy_version": "rads-taxonomy-v0.1-l1-confirmed",
+            "attributes_version": "phase82-four-dim-v1",
+            "attribute_model_version": "phase82-attr_r16",
+        },
+        "rads-product-8.3.0-candidate": {
+            "release_id": "rads-product-8.3.0-candidate",
+            "taxonomy_version": "rads-taxonomy-v0.2-l2-confirmed",
+            "attributes_version": "phase82-four-dim-v1",
+            "attribute_model_version": "phase82-attr_r16",
+        },
     }
-    for k, v in expected.items():
-        if rel.get(k) != v:
-            issues.append(f"config release.{k}={rel.get(k)!r} expected {v!r}")
+    expected = EXPECTED.get(str(rel.get("release_id")))
+    if expected is None:
+        issues.append(f"config release.release_id={rel.get('release_id')!r} unexpected")
+    else:
+        for k, v in expected.items():
+            if rel.get(k) != v:
+                issues.append(f"config release.{k}={rel.get(k)!r} expected {v!r}")
     if sorted(rel.get("active_attributes") or []) != sorted(DIM_KEYS):
         issues.append(f"config active_attributes must be {DIM_KEYS}")
     if "ctype" not in (rel.get("retired_attributes") or []):
@@ -130,6 +147,13 @@ def validate_release(release_dir: Path, config_name: str = "configs/rads_v82_can
             issues.append(f"taxonomy counts unexpected: L1={len(l1)} L2={len(l2)} (expected 18/158)")
         if tax_info.get("taxonomy_version") != rel.get("taxonomy_version"):
             issues.append(f"taxonomy_version mismatch: file={tax_info.get('taxonomy_version')} config={rel.get('taxonomy_version')}")
+        if str(rel.get("release_id", "")).startswith("rads-product-8.3"):
+            _tax_raw = yaml.safe_load(Path(tax_info["path"]).read_text(encoding="utf-8"))
+            _retired = {str(x.get("retired_id")): str(x.get("merged_into")) for x in (_tax_raw.get("retired_topics") or [])}
+            if _retired.get("T149") != "T150":
+                issues.append("taxonomy V0.2 must retire T149 into T150")
+            if "T161" not in l2:
+                issues.append("taxonomy V0.2 must include T161")
     except Exception as exc:  # noqa: BLE001
         issues.append(f"taxonomy load failed: {exc}")
         l1, l2, tax_info = set(), set(), {}

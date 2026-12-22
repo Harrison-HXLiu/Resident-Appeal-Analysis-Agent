@@ -91,20 +91,14 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
             return {"status": "NOT_CONFIGURED"}
         try:
             with backend().connect() as conn, conn.cursor() as cur:
-                cur.execute("SELECT count(*) FROM rads_search.search_document")
-                docs = cur.fetchone()[0]
-                cur.execute("SELECT count(*) FROM rads_search.search_document WHERE tsv IS NOT NULL")
-                with_tsv = cur.fetchone()[0]
                 cur.execute(
-                    "SELECT count(*) FROM rads_research.research_identity"
-                    " WHERE statistics_eligible AND privacy_review_status='ok'"
-                    " AND data_quality_status='ok' AND v3_status='ok'"
+                    "SELECT search_documents, documents_with_tsv, research_eligible_rows, statistical_eligible_rows"
+                    " FROM rads_search.search_coverage_phase83 WHERE id = 1"
                 )
-                eligible = cur.fetchone()[0]
-                cur.execute(
-                    "SELECT count(*) FROM rads_research.research_identity WHERE statistics_eligible"
-                )
-                statistical = cur.fetchone()[0]
+                row = cur.fetchone()
+            if not row:
+                raise ValueError("coverage stats row missing")
+            docs, with_tsv, eligible, statistical = [int(x) for x in row]
             value = {
                 "status": "READY",
                 "search_documents": int(docs),
@@ -114,7 +108,7 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 "coverage_of_eligible": round(docs / eligible, 6) if eligible else None,
                 "coverage_of_statistical": round(docs / statistical, 6) if statistical else None,
                 "coverage_definitions": {
-                    "coverage_of_eligible": "indexed / search-eligible corpus (statistics_eligible AND privacy ok AND quality ok AND topic ok)",
+                    "coverage_of_eligible": "indexed / search-eligible corpus (statistics_eligible AND privacy ok AND quality ok)",
                     "coverage_of_statistical": "indexed / all statistics-eligible identities",
                 },
                 "tokenizer": "jieba pre-segmentation + to_tsvector('simple')",
@@ -215,47 +209,50 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
         try:
             with be.connect() as conn, conn.cursor() as cur:
                 if mode == "structured":
-                    where = ["statistics_eligible = true"]
+                    where = ["r.statistics_eligible = true"]
                     params: list[Any] = []
                     if city:
-                        where.append("reporting_city_id = %s")
+                        where.append("r.reporting_city_id = %s")
                         params.append(city)
                     if quarter:
-                        where.append("quarter_effective = %s")
+                        where.append("r.quarter_effective = %s")
                         params.append(quarter)
                     if l1:
-                        where.append("v3_topic_l1_id = %s")
+                        where.append("l.v3_topic_l1_id = %s")
                         params.append(l1)
                     if l2:
-                        where.append("v3_topic_l2_id = %s")
+                        where.append("l.v3_topic_l2_id = %s")
                         params.append(l2)
                     if ctype:
-                        where.append("predicted_ctype = %s")
+                        where.append("r.predicted_ctype = %s")
                         params.append(ctype)
+                    join_sql = (" FROM rads_research.research_identity r"
+                                " JOIN rads_research.research_identity_labels_phase83 l ON l.message_id = r.message_id"
+                                " WHERE " + " AND ".join(where))
                     sql = (
-                        "SELECT record_key, reporting_city_id, quarter_effective,"
-                        " v3_topic_l1_id, v3_topic_l2_id, predicted_ctype, 0.0 AS rank"
-                        " FROM rads_research.research_identity WHERE " + " AND ".join(where) +
-                        " ORDER BY record_key LIMIT %s"
+                        "SELECT r.record_key, r.reporting_city_id, r.quarter_effective,"
+                        " l.v3_topic_l1_id, l.v3_topic_l2_id, r.predicted_ctype, 0.0 AS rank"
+                        + join_sql +
+                        " LIMIT %s"
                     )
                     cur.execute(sql, params + [limit])
                 else:
-                    where = ["tsv @@ to_tsquery('simple', %s)"]
+                    where = ["i.tsv @@ to_tsquery('simple', %s)"]
                     params = [keyword.replace(" ", " & ")]
                     if city:
-                        where.append("reporting_city_id = %s")
+                        where.append("i.reporting_city_id = %s")
                         params.append(city)
                     if quarter:
-                        where.append("quarter_effective = %s")
+                        where.append("i.quarter_effective = %s")
                         params.append(quarter)
                     if l1:
-                        where.append("v3_topic_l1_id = %s")
+                        where.append("i.v3_topic_l1_id = %s")
                         params.append(l1)
                     if l2:
-                        where.append("v3_topic_l2_id = %s")
+                        where.append("i.v3_topic_l2_id = %s")
                         params.append(l2)
                     if ctype:
-                        where.append("predicted_ctype = %s")
+                        where.append("i.predicted_ctype = %s")
                         params.append(ctype)
                     # Two-phase ranking keeps latency bounded on very common
                     # terms: let the GIN index pick a candidate window first
@@ -263,15 +260,19 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     window = min(max(2000, limit * 40), 8000)
                     sql = (
                         "WITH cand AS ("
-                        " SELECT d.message_id FROM rads_search.search_document d"
+                        " SELECT i.message_id, i.reporting_city_id, i.quarter_effective,"
+                        " i.v3_topic_l1_id, i.v3_topic_l2_id, i.predicted_ctype, i.tsv"
+                        " FROM rads_search.search_document_index_phase83 i"
                         " WHERE " + " AND ".join(where) +
-                        " LIMIT %s)"
-                        " SELECT d.message_id, d.reporting_city_id, d.quarter_effective,"
-                        " d.v3_topic_l1_id, d.v3_topic_l2_id, d.predicted_ctype,"
-                        " left(d.title_masked, 80) AS title, left(d.content_masked, 120) AS content,"
-                        " ts_rank(d.tsv, to_tsquery('simple', %s)) AS rank"
-                        " FROM cand JOIN rads_search.search_document d USING (message_id)"
-                        " ORDER BY rank DESC, d.message_id LIMIT %s"
+                        " LIMIT %s),"
+                        " ranked AS ("
+                        " SELECT c.*, ts_rank(c.tsv, to_tsquery('simple', %s)) AS rank"
+                        " FROM cand c ORDER BY rank DESC, c.message_id LIMIT %s)"
+                        " SELECT r.message_id, r.reporting_city_id, r.quarter_effective,"
+                        " r.v3_topic_l1_id, r.v3_topic_l2_id, r.predicted_ctype,"
+                        " left(d.title_masked, 80) AS title, left(d.content_masked, 120) AS content, r.rank"
+                        " FROM ranked r JOIN rads_search.search_document d USING (message_id)"
+                        " ORDER BY r.rank DESC, r.message_id"
                     )
                     term = keyword.replace(" ", " & ")
                     sql_params = [term] + params[1:] + [window, term, limit]
@@ -281,8 +282,7 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 # count for the same structured filter set
                 if mode == "structured":
                     cur.execute(
-                        "SELECT count(*) FROM rads_research.research_identity WHERE "
-                        + " AND ".join(where),
+                        "SELECT count(*)" + join_sql,
                         params,
                     )
                     total = int(cur.fetchone()[0])

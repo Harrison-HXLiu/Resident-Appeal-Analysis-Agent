@@ -980,9 +980,10 @@ def build_aggregate_issue_descriptions(
 ) -> list[dict]:
     """Level-3 content for section four: aggregate issue descriptions.
 
-    Each card uses the TRUE joint L2 x ctype product for that issue, never the
-    city-wide ctype mix. These are aggregate statistics, not resident quotes.
+    Uses only current topic shares and the issue's parent field. Legacy ctype
+    attributes are retired and are not referenced in client-facing output.
     """
+    del store, city_id, quarter, ctype_items
     descriptions: list[dict] = []
     stable_rank = topic_ok >= min_descriptive
     for rank, item in enumerate(top_items[:2], start=1):
@@ -991,46 +992,19 @@ def build_aggregate_issue_descriptions(
         l2_id = item["l2_id"]
         messages = int(item["messages"])
         share_txt = f"{float(item['share_pct']):.2f}%"
+        l1_name = item.get("l1_name") or ""
+        field_clause = f"，属于「{l1_name}」领域" if l1_name else ""
 
         if not stable_rank:
             # Below the descriptive floor a percentage is misleading: 1 of 4
-            # records reads as "25%" and a single-class issue as "100%".
-            # Only the order-of-magnitude fact is reported.
+            # records reads as "25%". Only the order-of-magnitude fact is reported.
             lead = f"本期「{item['l2_name']}」相关诉求 {messages:,} 条。"
-            ctype_clause = ""
-            joint_denom = 0
+        elif rank == 1:
+            lead = f"「{item['l2_name']}」相关诉求 {messages:,} 条，占已成功分类诉求的 {share_txt}{field_clause}。"
         else:
-            if rank == 1:
-                lead = f"「{item['l2_name']}」相关诉求 {messages:,} 条，占已成功分类诉求的 {share_txt}。"
-            else:
-                lead = f"另一集中议题为「{item['l2_name']}」（{messages:,} 条，{share_txt}）。"
+            lead = f"另一集中议题为「{item['l2_name']}」（{messages:,} 条，{share_txt}）{field_clause}。"
 
-            joint = store.l2_ctype_rows(city_id, quarter, l2_id)
-            joint_denom = sum(int(r["messages"]) for r in joint)
-            ctype_clause = ""
-            if joint and joint_denom > 0:
-                ordered = sorted(
-                    joint,
-                    key=lambda r: (-int(r["messages"]), str(r["v3_predicted_type"])),
-                )
-                top_type = ordered[0]
-                top_share = int(top_type["messages"]) / joint_denom
-                second_clause = ""
-                if len(ordered) >= 2:
-                    second = ordered[1]
-                    second_share = int(second["messages"]) / joint_denom
-                    if second_share >= 0.15:
-                        second_clause = (
-                            f"，{second['v3_predicted_type']}类占 {second_share:.1%}"
-                            f"（{int(second['messages']):,} 条）"
-                        )
-                opener = "在本议题内" if rank == 1 else "该议题内"
-                ctype_clause = (
-                    f"{opener}，{top_type['v3_predicted_type']}类占 {top_share:.1%}"
-                    f"（{int(top_type['messages']):,} 条）{second_clause}。"
-                )
-
-        text = lead + ctype_clause
+        text = lead
         if not stable_rank:
             text += (
                 f"本期主题成功分类量 {topic_ok:,} 条，低于描述性统计下限 {min_descriptive}，"
@@ -1046,8 +1020,8 @@ def build_aggregate_issue_descriptions(
                 "is_resident_quote": False,
                 "display_status": "AVAILABLE",
                 "review_status": "AGGREGATE_STAT_ONLY",
-                "joint_basis": "city_quarter_l2_ctype",
-                "joint_denominator": joint_denom,
+                "joint_basis": "city_quarter_topic_only",
+                "joint_denominator": 0,
                 "percentages_suppressed": not stable_rank,
                 "limitations": [
                     "议题级聚合描述，不含任何具体居民信息",
@@ -1265,7 +1239,7 @@ def build_content_model(pack: dict) -> dict:
     period = pack.get("period") or {}
     city_name = city.get("city_name") or ""
     province = city.get("province") or ""
-    region = city.get("region") or ""
+    region = city.get("macro_region") or city.get("region") or ""
     level = pack.get("level") or ""
     level_text = {
         "COMPLETE": "结构完整",
@@ -1298,7 +1272,7 @@ def build_content_model(pack: dict) -> dict:
     sections["profile"] = {
         "heading": "01 城市画像",
         "cards": card_rows,
-        "note": "画像卡口径：诉求总量为当前身份记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。",
+        "note": "画像卡口径：诉求总量为该城市该季度保留记录数；时段为自然季度；部门为「主要回复部门」（回复部门口径，不代表实际承办部门）。",
     }
 
     p2 = pack.get("part2_top_issues") or {}
@@ -1349,12 +1323,16 @@ def build_content_model(pack: dict) -> dict:
         if support.get("low_support"):
             low_support_names.append(it["l2_name"])
     if level_id == "A_fixed_five":
-        f_lead = "柱长为该市议题占比，虚线为固定五城等权参考均值（含本市；甲方模板候选，尚未批准）；柱越过虚线即高于参考平均。"
+        f_level_label = "固定五城等权参考（候选口径）"
+        f_lead = "柱长为该市议题占比，虚线为固定五城等权参考均值（含本市；参考口径待确认）；柱越过虚线即高于参考平均。"
     elif level_id == "C_comparable":
-        f_lead = "固定五城参考本期不可用或未达门槛；以下改为同期可比城市等权参考（非甲方五城口径）。"
+        f_level_label = "同期可比城市等权参考（候选口径）"
+        f_lead = "固定五城参考本期不可用或未达门槛；以下改为同期可比城市等权参考。"
     elif level_id == "historical_self":
+        f_level_label = "本市历史结构参考"
         f_lead = "本期无可靠跨城参考；以下为本市历史结构参考（非跨城比较，且参考季度可能跨不同季节）。"
     else:
+        f_level_label = "本期结构观察"
         f_lead = "本期不具备可靠的跨城参考，以下为本期集中议题的结构观察，不作城市特色判断。"
     cohorts = p3.get("reference_cohorts") or {}
     primary_id = p3.get("primary_statistic_id") or "A_fixed_five_equal_weight"
@@ -1373,9 +1351,9 @@ def build_content_model(pack: dict) -> dict:
         cohort_note = (
             f"固定参考组：{actual}/{planned} 城，等权计算"
             f"{'（部分参考）' if partial else ''}{'，含本市' if includes else '，不含本市'}。"
-            f"参考城市：{name_txt or '见事实包'}。"
+            f"参考城市：{name_txt or '见数据说明'}。"
             "有有效主题分母而该议题无记录的参考城市，按真实 0 参与等权平均，不被排除。"
-            "政策为甲方模板候选，未经甲方批准。"
+            "参考口径为候选方法，需甲方确认。"
         )
     elif level_id == "C_comparable":
         actual = c_cohort_info.get("actual_city_count") or 0
@@ -1383,7 +1361,7 @@ def build_content_model(pack: dict) -> dict:
         includes = any(str(x.get("city_id")) == target_city_id for x in names)
         cohort_note = (
             f"参考集合：同期可比城市 {actual} 城等权{'，含本市' if includes else '，不含本市'}；"
-            "非甲方固定五城口径，未经甲方批准，不得作为正式城市特色结论。"
+            "非固定五城口径，参考口径为候选方法，需甲方确认。"
         )
     elif level_id == "historical_self":
         periods = (p3.get("reference_levels", {}).get("historical_self", {}) or {}).get("periods") or []
@@ -1392,13 +1370,13 @@ def build_content_model(pack: dict) -> dict:
             "参考季度可能跨不同季节，不构成严格同期比较，不得作为城市间特色结论。"
         )
     else:
-        cohort_note = "本期结构观察：不含跨城比较，不计为甲方特色章节通过。"
+        cohort_note = "本期结构观察：不含跨城比较。"
     if not f_items:
         cohort_note = "本期样本或参考条件不足，未生成特色议题分析。"
     sections["features"] = {
         "heading": "03 本市特色",
         "level": level_id,
-        "level_label": display.get("label") or "",
+        "level_label": f_level_label,
         "official_feature_met": bool(ref_status.get("official_feature_met")),
         "formal_conclusion_allowed": bool(ref_status.get("formal_conclusion_allowed")),
         "policy_approved_by_client": bool(ref_status.get("policy_approved_by_client")),
@@ -1445,10 +1423,7 @@ def build_content_model(pack: dict) -> dict:
             else "本期没有获准展示的居民原声。以下为基于真实统计的议题级摘要，不是居民原话。"
         ),
         "cards": voice_cards,
-        "note": (
-            "议题级摘要基于本期真实统计，不含任何具体居民信息；"
-            "各议题内的性质占比使用该议题自身的性质分类分母，不代表全市性质结构。"
-        ),
+        "note": "议题级摘要基于本期真实统计，不含任何具体居民信息。",
         "footer": (
             f"获准展示的居民原声 {approved_quotes} 条；直接引用居民原话需逐条复核与展示授权。"
         ),
@@ -1511,14 +1486,9 @@ def build_content_model(pack: dict) -> dict:
         "cards": change_cards,
     }
 
-    binding = pack.get("binding") or {}
     footer = {
-        "binding": (
-            f"数据绑定：{binding.get('release_id') or '—'} · {binding.get('statistics_version') or '—'} · "
-            f"{binding.get('taxonomy_version') or '—'} · 模板 {binding.get('template_version') or '—'} · "
-            f"事实哈希 {(pack.get('facts_hash_stable') or pack.get('facts_hash') or '')[:12]}…"
-        ),
-        "disclaimer": "本简报为研究候选版本，人工质量验证尚未完成，不构成官方结论。",
+        "binding": "数据说明：本简报为全量历史数据版中的季度统计；统计口径、分母和版本信息见平台“数据说明”。",
+        "disclaimer": "本简报为研究分析结果，人工质量验证尚未完成，不构成官方结论。",
     }
 
     status = pack.get("report_status") or {}
@@ -1819,19 +1789,14 @@ def assemble_fact_pack(
     ctype_items = ctype_items_pre
 
     limitations = [
-        "主题标签来自 V3 模型候选，参考来源为同源 AI 盲标（SAME_SOURCE_BLIND_REFERENCE），不是人工真值。",
-        f"人工质量验证状态：{quality_cfg.get('manual_validation', 'PENDING_MANUAL_VALIDATION')}。",
-        "V3 独立测试 L1 Macro-F1 0.7283、L2 支持类≥3 Macro-F1 0.6461；未达到挑战目标，低支持议题不得作为强结论。",
-        "诉求性质（ctype）为模型预测候选；高置信度子集仅作辅助展示，不代表全部诉求结构。",
-        store.cfg.section("policy").get("reply_interval_note", "回复日期间隔为公开的来件与回复日期间隔，不等同于行政办结耗时。"),
+        "主题标签由分类模型辅助生成（AI参考，非人工金标）；低支持议题不作为强结论。",
+        "人工质量验证尚未完成；本报告为研究分析结果，不构成官方结论。",
+        store.cfg.section("policy").get("reply_interval_note", "回复时间差为平台记录的回复时间减留言发布时间，不等同于行政办结耗时。"),
         "未知与未确认归属的地域记录单列，未并入任何城市。",
         "主要回复部门为回复部门口径，不代表实际承办部门。",
     ]
     if part4.get("status") == "AGGREGATE_ONLY":
-        limitations.append(
-            "典型市民声音以议题级聚合描述呈现（非居民原语）；"
-            "真实脱敏原声与匿名化摘要需逐条复核与展示授权，本轮尚未完成。"
-        )
+        limitations.append("典型市民声音以议题级聚合描述呈现，不含居民原话；直接引用居民原话需逐条复核与展示授权。")
     elif part4.get("status") != "AVAILABLE":
         limitations.append(f"典型市民声音不可用：{part4.get('reason', '')}")
     if changes["status"] == "NO_COMPARABLE_QUARTER":
@@ -1864,7 +1829,7 @@ def assemble_fact_pack(
     if excluded_candidates > 0:
         limitations.append(
             f"本期有 {excluded_candidates} 个候选议题未进入特色展示："
-            "参考支持不足、差异未达展示门槛或参考不可用；相关数值仍保留在事实包中。"
+            "参考支持不足、差异未达展示门槛或参考不可用；相关数值仍保留在数据结果中。"
         )
 
     # sections_status is the legacy API field; it is now derived from the single
