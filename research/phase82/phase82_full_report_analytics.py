@@ -11,6 +11,10 @@ import argparse
 import json
 import time
 from pathlib import Path
+import sys as _sys
+_dp_src = str(Path(__file__).resolve().parents[2] / "data-pipeline" / "src")
+if _dp_src not in _sys.path:
+    _sys.path.insert(0, _dp_src)
 
 import numpy as np
 import pandas as pd
@@ -100,7 +104,9 @@ def main():
     t["primary_l2"] = t["v3_topic_l2_id"]
     t["city"] = t["reporting_city_name"].fillna("").astype(str)
     t["province"] = t["reporting_province"].fillna("").astype(str)
-    t["region"] = t["reporting_macro_region"].replace({"": "UNKNOWN", "未知": "UNKNOWN"}).fillna("UNKNOWN").astype(str)
+    # NBS four regions must be derived from reporting_province, never legacy baked reporting_macro_region
+    from national_agent.phase42.geo import macro_region_from_province as _mfp
+    t["region"] = t["reporting_province"].map(_mfp).replace({"未知": "UNKNOWN"}).fillna("UNKNOWN").astype(str)
     t["year_i"] = pd.to_numeric(t["post_year_effective"], errors="coerce")
     t["period"] = pd.cut(t["year_i"], bins=[2000, 2015, 2019, 2022, 2027], labels=["2015年及以前", "2016-2019", "2020-2022", "2023-2026"]).astype(str)
     t = t[t["primary_l1"].notna() & t["primary_l2"].notna()].copy()

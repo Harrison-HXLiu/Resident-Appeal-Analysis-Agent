@@ -169,7 +169,7 @@ def merge_facts(facts: pl.DataFrame, labels: pl.DataFrame, release_id: str = DEF
 
 
 def _canonical_geo(rule):
-    from national_agent.phase42.geo import macro_region_from_region, province_from_code, region_from_province
+    from national_agent.phase42.geo import macro_region_from_province, province_from_code, region_from_province
     province = province_from_code(rule.canonical_official_code) or ""
     region = region_from_province(province)
     return {
@@ -177,7 +177,7 @@ def _canonical_geo(rule):
         "reporting_city_name": rule.canonical_city_name,
         "reporting_province": province,
         "reporting_region": region,
-        "reporting_macro_region": macro_region_from_region(region),
+        "reporting_macro_region": macro_region_from_province(province),
         "geo_mapping_status": "override_canonical",
     }
 

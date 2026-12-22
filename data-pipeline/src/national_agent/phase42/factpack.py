@@ -62,17 +62,22 @@ class ProductStore:
     taxonomy: Taxonomy
 
     def __post_init__(self) -> None:
+        from .geo import normalize_macro_region_frame
+
+        def read_norm(p):
+            return normalize_macro_region_frame(pl.read_parquet(p))
+
         stats = self.cfg.output_path("statistics_dir")
         mapd = self.cfg.output_path("map_dir")
-        self.cq = pl.read_parquet(stats / "city_quarter_index.parquet")
-        self.cq_l1 = pl.read_parquet(mapd / "city_quarter_topic_l1.parquet")
-        self.cq_l2 = pl.read_parquet(mapd / "city_quarter_topic_l2.parquet")
-        self.cq_ctype = pl.read_parquet(mapd / "city_quarter_ctype.parquet")
-        self.cq_l2_ctype = pl.read_parquet(mapd / "city_quarter_l2_ctype.parquet")
-        self.cq_dept = pl.read_parquet(stats / "city_quarter_department.parquet")
-        self.cq_l2_v2 = pl.read_parquet(stats / "city_quarter_topic_l2_v2.parquet")
-        self.cq_l2_hc = pl.read_parquet(stats / "city_quarter_topic_l2_high_conf.parquet")
-        self.city = pl.read_parquet(stats / "city.parquet")
+        self.cq = read_norm(stats / "city_quarter_index.parquet")
+        self.cq_l1 = read_norm(mapd / "city_quarter_topic_l1.parquet")
+        self.cq_l2 = read_norm(mapd / "city_quarter_topic_l2.parquet")
+        self.cq_ctype = read_norm(mapd / "city_quarter_ctype.parquet")
+        self.cq_l2_ctype = read_norm(mapd / "city_quarter_l2_ctype.parquet")
+        self.cq_dept = read_norm(stats / "city_quarter_department.parquet")
+        self.cq_l2_v2 = read_norm(stats / "city_quarter_topic_l2_v2.parquet")
+        self.cq_l2_hc = read_norm(stats / "city_quarter_topic_l2_high_conf.parquet")
+        self.city = read_norm(stats / "city.parquet")
         self.national_l2 = pl.read_parquet(stats / "national_l2.parquet")
         self.overview = json.loads((stats / "national_overview.json").read_text(encoding="utf-8"))
         self._l2_support = {

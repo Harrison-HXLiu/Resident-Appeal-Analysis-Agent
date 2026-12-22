@@ -93,15 +93,79 @@ REGION_BY_PROVINCE = {
     "新疆维吾尔自治区": "西北",
 }
 
-MACRO_REGION_BY_REGION = {
-    "华北": "东部",
-    "华东": "东部",
-    "华南": "东部",
-    "华中": "中部",
-    "西南": "西部",
-    "西北": "西部",
-    "东北": "东北",
+MACRO_REGION_BY_PROVINCE = {
+    "北京市": "东部",
+    "天津市": "东部",
+    "河北省": "东部",
+    "上海市": "东部",
+    "江苏省": "东部",
+    "浙江省": "东部",
+    "福建省": "东部",
+    "山东省": "东部",
+    "广东省": "东部",
+    "海南省": "东部",
+    "山西省": "中部",
+    "安徽省": "中部",
+    "江西省": "中部",
+    "河南省": "中部",
+    "湖北省": "中部",
+    "湖南省": "中部",
+    "内蒙古自治区": "西部",
+    "广西壮族自治区": "西部",
+    "重庆市": "西部",
+    "四川省": "西部",
+    "贵州省": "西部",
+    "云南省": "西部",
+    "西藏自治区": "西部",
+    "陕西省": "西部",
+    "甘肃省": "西部",
+    "青海省": "西部",
+    "宁夏回族自治区": "西部",
+    "新疆维吾尔自治区": "西部",
+    "辽宁省": "东北",
+    "吉林省": "东北",
+    "黑龙江省": "东北",
 }
+
+
+def macro_region_from_province(province: str | None) -> str:
+    """国家统计局四大地区：必须按省级行政区划分，不能从华东/华北六分区硬转。"""
+    if not province:
+        return UNKNOWN_REGION
+    return MACRO_REGION_BY_PROVINCE.get(str(province).strip(), UNKNOWN_REGION)
+
+
+def normalize_macro_region_frame(df):
+    """Recompute ``reporting_macro_region`` from province on any loaded product table.
+
+    Legacy release parquet files baked in an incorrect six-region -> four-region
+    mapping (58/289 cities misclassified). Normalizing in memory at load time makes
+    existing releases serve NBS-correct regions without rewriting large parquets.
+    """
+    if "reporting_macro_region" not in df.columns:
+        return df
+    import polars as pl
+
+    if "reporting_province" in df.columns:
+        prov_expr = pl.col("reporting_province")
+    elif "reporting_city_id" in df.columns:
+        prefix_map = dict(PROVINCE_BY_PREFIX)
+        # derive province via small join on 2-digit prefix
+        prov_lookup = pl.DataFrame({"_prov_prefix": list(prefix_map.keys()), "_prov_name": list(prefix_map.values())})
+        out = df.with_columns(pl.col("reporting_city_id").cast(pl.Utf8).str.slice(0, 2).alias("_prov_prefix")).join(prov_lookup, on="_prov_prefix", how="left")
+        out = out.drop("_prov_prefix").rename({"_prov_name": "_resolved_province"})
+        out = out.with_columns(pl.coalesce(["_resolved_province"]).alias("_prov_for_macro"))
+        macro_lookup = pl.DataFrame({"_prov_for_macro": list(MACRO_REGION_BY_PROVINCE.keys()), "_macro_fixed": list(MACRO_REGION_BY_PROVINCE.values())})
+        out = out.join(macro_lookup, on="_prov_for_macro", how="left").with_columns(
+            pl.col("_macro_fixed").fill_null(UNKNOWN_REGION).alias("reporting_macro_region")
+        ).drop(["_resolved_province", "_prov_for_macro", "_macro_fixed"])
+        return out
+    else:
+        return df
+    macro_lookup = pl.DataFrame({"_prov_for_macro": list(MACRO_REGION_BY_PROVINCE.keys()), "_macro_fixed": list(MACRO_REGION_BY_PROVINCE.values())})
+    return df.with_columns(prov_expr.alias("_prov_for_macro")).join(macro_lookup, on="_prov_for_macro", how="left").with_columns(
+        pl.col("_macro_fixed").fill_null(UNKNOWN_REGION).alias("reporting_macro_region")
+    ).drop(["_prov_for_macro", "_macro_fixed"])
 
 
 def province_from_code(code: str | None) -> str | None:
@@ -117,9 +181,13 @@ def region_from_province(province: str | None) -> str:
 
 
 def macro_region_from_region(region: str | None) -> str:
+    """Legacy six-region helper; ambiguous for 华北/华东/华南 — do not use for reporting."""
     if not region:
         return UNKNOWN_REGION
-    return MACRO_REGION_BY_REGION.get(region, UNKNOWN_REGION)
+    legacy = {"东北": "东北"}
+    if region in legacy:
+        return legacy[region]
+    return UNKNOWN_REGION
 
 
 @dataclass(frozen=True)
@@ -193,7 +261,7 @@ class ReportingCityIndex:
                 city_name=str(name),
                 province=final_province,
                 region=final_region,
-                macro_region=macro_region_from_region(final_region),
+                macro_region=macro_region_from_province(final_province),
                 map_feature_code=str(feature),
                 mapping_status=str(status),
             )

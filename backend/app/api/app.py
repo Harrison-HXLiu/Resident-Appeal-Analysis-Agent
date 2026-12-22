@@ -31,6 +31,7 @@ PROXY_PREFIXES = (
     "/api/v1/quality",
     "/api/v1/capabilities",
     "/api/v1/attributes",
+    "/api/v1/city-profile",
 )
 
 
@@ -235,6 +236,23 @@ def create_app() -> FastAPI:
             return client.post("/api/v1/search/query", payload)
         except DataServiceError as exc:
             raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
+
+    @app.get("/api/v1/reports/national-v9/export")
+    def national_report_v9_export_proxy(request: Request):
+        check_release(request)
+        params = dict(request.query_params)
+        try:
+            status_code, headers, content = client.get_raw_with_headers(
+                "/api/v1/reports/national-v9/export", params
+            )
+        except DataServiceError as exc:
+            raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
+        ct = headers.get("content-type", "application/octet-stream")
+        cd = headers.get("content-disposition", "").replace("\r", "").replace("\n", "")
+        out_headers = {"Content-Type": ct, "Cache-Control": "no-store"}
+        if cd:
+            out_headers["Content-Disposition"] = cd
+        return Response(content=content, status_code=status_code, headers=out_headers)
 
     from ..services.research import register
     register(app, client, settings.state_root, _envelope)

@@ -20,8 +20,29 @@ from .api import API_VERSION, SCHEMA_VERSION, ProductService, envelope
 MAX_LIMIT = 50
 DEFAULT_LIMIT = 10
 STATEMENT_TIMEOUT_MS = 15000
+MAX_STRUCTURED_OFFSET = 1_000_000
+MAX_FULLTEXT_WINDOW = 4000
 
 IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-一-鿿]{1,64}$")
+TABLE_PART = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _table_ref(env_name: str, default: str) -> str:
+    value = (os.getenv(env_name) or default).strip()
+    parts = value.split(".")
+    if not all(TABLE_PART.match(p) for p in parts):
+        raise HTTPException(status_code=503, detail=f"invalid search table config {env_name}")
+    return ".".join(parts)
+
+
+def _search_tables() -> dict[str, str]:
+    return {
+        "identity": _table_ref("RADS_SEARCH_IDENTITY_TABLE", "rads_research.research_identity"),
+        "labels": _table_ref("RADS_SEARCH_LABELS_TABLE", "rads_research.research_identity_labels_phase83"),
+        "index": _table_ref("RADS_SEARCH_INDEX_TABLE", "rads_search.search_document_index_phase83"),
+        "document": _table_ref("RADS_SEARCH_DOCUMENT_TABLE", "rads_search.search_document"),
+        "coverage": _table_ref("RADS_SEARCH_COVERAGE_TABLE", "rads_search.search_coverage_phase83"),
+    }
 
 SEARCH_SCHEMA = {
     "fields": [
@@ -93,7 +114,7 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
             with backend().connect() as conn, conn.cursor() as cur:
                 cur.execute(
                     "SELECT search_documents, documents_with_tsv, research_eligible_rows, statistical_eligible_rows"
-                    " FROM rads_search.search_coverage_phase83 WHERE id = 1"
+                    f" FROM {_search_tables()['coverage']} WHERE id = 1"
                 )
                 row = cur.fetchone()
             if not row:
@@ -146,17 +167,20 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
         svc = get_service()
         return envelope(svc, SEARCH_SCHEMA)
 
+    def coverage_limitation(cov: dict | None = None) -> str:
+        c = cov if cov is not None else coverage()
+        if c.get("status") == "READY" and isinstance(c.get("coverage_of_eligible"), (int, float)):
+            pct = f"{c['coverage_of_eligible'] * 100:.2f}%"
+            missing = max(0, int(c.get("research_eligible_rows") or 0) - int(c.get("search_documents") or 0))
+            return f"全文检索覆盖检索准入语料的 {pct}；掩码后不足长度阈值或清洗后无有效词项的 {missing:,} 条记录未进入全文索引，可通过结构化筛选查询。"
+        return "全文索引覆盖统计暂未就绪；结构化筛选基于统计可用记录。"
+
     @app.get("/search/coverage")
     @app.get("/api/v1/search/coverage")
     def search_coverage() -> dict:
         svc = get_service()
-        return envelope(
-            svc,
-            coverage(),
-            limitations=[
-                "全文检索覆盖全部检索准入语料（99.66%）；掩码后不足10字符的 11,156 条记录不入索引。"
-            ],
-        )
+        cov = coverage()
+        return envelope(svc, cov, limitations=[coverage_limitation(cov)])
 
     @app.post("/search/query")
     @app.post("/api/v1/search/query")
@@ -171,9 +195,17 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
         mode = str(body.get("mode", "structured"))
         if mode not in ("structured", "fulltext", "hybrid"):
             raise HTTPException(status_code=422, detail="mode must be structured|fulltext|hybrid")
-        limit = int(body.get("limit", DEFAULT_LIMIT))
+        try:
+            limit = int(body.get("limit", DEFAULT_LIMIT))
+            offset = int(body.get("offset", 0))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="limit and offset must be integers") from None
         if limit < 1 or limit > MAX_LIMIT:
             raise HTTPException(status_code=422, detail=f"limit must be 1..{MAX_LIMIT}")
+        if offset < 0:
+            raise HTTPException(status_code=422, detail="offset must be >= 0")
+        if mode == "structured" and offset > MAX_STRUCTURED_OFFSET:
+            raise HTTPException(status_code=422, detail=f"structured offset must be <= {MAX_STRUCTURED_OFFSET}")
         keyword = (body.get("keyword") or "").strip()
         filters = body.get("filters") or {}
 
@@ -206,6 +238,7 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
             raise HTTPException(status_code=422, detail="keyword is required for fulltext/hybrid")
 
         be = backend()
+        tables = _search_tables()
         try:
             with be.connect() as conn, conn.cursor() as cur:
                 if mode == "structured":
@@ -226,16 +259,16 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     if ctype:
                         where.append("r.predicted_ctype = %s")
                         params.append(ctype)
-                    join_sql = (" FROM rads_research.research_identity r"
-                                " JOIN rads_research.research_identity_labels_phase83 l ON l.message_id = r.message_id"
+                    join_sql = (f" FROM {tables['identity']} r"
+                                f" JOIN {tables['labels']} l ON l.message_id = r.message_id"
                                 " WHERE " + " AND ".join(where))
                     sql = (
                         "SELECT r.record_key, r.reporting_city_id, r.quarter_effective,"
                         " l.v3_topic_l1_id, l.v3_topic_l2_id, r.predicted_ctype, 0.0 AS rank"
                         + join_sql +
-                        " LIMIT %s"
+                        " ORDER BY r.message_id LIMIT %s OFFSET %s"
                     )
-                    cur.execute(sql, params + [limit])
+                    cur.execute(sql, params + [limit, offset])
                 else:
                     where = ["i.tsv @@ to_tsquery('simple', %s)"]
                     params = [keyword.replace(" ", " & ")]
@@ -257,25 +290,30 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     # Two-phase ranking keeps latency bounded on very common
                     # terms: let the GIN index pick a candidate window first
                     # (fast bitmap scan), then compute ts_rank only inside it.
-                    window = min(max(2000, limit * 40), 8000)
+                    if offset + limit > MAX_FULLTEXT_WINDOW:
+                        raise HTTPException(
+                            status_code=422,
+                            detail=f"全文检索使用固定 {MAX_FULLTEXT_WINDOW} 条有界排序候选窗口，offset + limit 不能超过窗口大小；请缩小城市、季度或主题筛选范围后查询。",
+                        )
+                    window = MAX_FULLTEXT_WINDOW
                     sql = (
                         "WITH cand AS ("
                         " SELECT i.message_id, i.reporting_city_id, i.quarter_effective,"
                         " i.v3_topic_l1_id, i.v3_topic_l2_id, i.predicted_ctype, i.tsv"
-                        " FROM rads_search.search_document_index_phase83 i"
+                        f" FROM {tables['index']} i"
                         " WHERE " + " AND ".join(where) +
-                        " LIMIT %s),"
+                        f" LIMIT %s),"
                         " ranked AS ("
                         " SELECT c.*, ts_rank(c.tsv, to_tsquery('simple', %s)) AS rank"
-                        " FROM cand c ORDER BY rank DESC, c.message_id LIMIT %s)"
+                        " FROM cand c ORDER BY rank DESC, c.message_id LIMIT %s OFFSET %s)"
                         " SELECT r.message_id, r.reporting_city_id, r.quarter_effective,"
                         " r.v3_topic_l1_id, r.v3_topic_l2_id, r.predicted_ctype,"
                         " left(d.title_masked, 80) AS title, left(d.content_masked, 120) AS content, r.rank"
-                        " FROM ranked r JOIN rads_search.search_document d USING (message_id)"
+                        f" FROM ranked r JOIN {tables['document']} d USING (message_id)"
                         " ORDER BY r.rank DESC, r.message_id"
                     )
                     term = keyword.replace(" ", " & ")
-                    sql_params = [term] + params[1:] + [window, term, limit]
+                    sql_params = [term] + params[1:] + [window, term, limit, offset]
                     cur.execute(sql, sql_params)
                 rows = cur.fetchall()
 
@@ -325,6 +363,8 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                     }
                 )
 
+        cov = coverage()
+        has_more = (offset + len(results) < total) if total is not None else (len(results) == limit and (offset + limit) < MAX_FULLTEXT_WINDOW)
         return envelope(
             svc,
             {
@@ -334,10 +374,10 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
                 "results": results,
                 "total": total,
             },
-            pagination={"total": total, "limit": limit, "offset": 0},
-            coverage=coverage(),
+            pagination={"total": total, "limit": limit, "offset": offset, "has_more": has_more},
+            coverage=cov,
             limitations=[
                 "仅返回脱敏摘要，不返回原始未脱敏全文，不提供个人身份查询。",
-                "全文检索覆盖全部检索准入语料（99.66%；掩码后不足10字符的记录不入索引）；结构化查询基于全国统计可用记录。",
-            ],
+                coverage_limitation(cov),
+            ] + (["全文检索采用固定有界候选窗口内排序，超出窗口或需深度翻页时请增加筛选条件。"] if mode != "structured" else []),
         )

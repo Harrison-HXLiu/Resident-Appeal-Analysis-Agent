@@ -62,6 +62,31 @@ class DataServiceClient:
         except urllib.error.URLError as exc:
             raise DataServiceError(503, f"data service unreachable: {exc.reason}") from exc
 
+    def get_raw_with_headers(self, path: str, params: dict | None = None) -> tuple[int, dict[str, str], bytes]:
+        """Fetch binary/text artifact from data service preserving content type and filename."""
+        url = self.base_url + path
+        if params:
+            clean = {k: v for k, v in params.items() if v is not None}
+            if clean:
+                url += "?" + urllib.parse.urlencode(clean)
+        request = urllib.request.Request(url, method="GET")
+        try:
+            with urllib.request.urlopen(request, timeout=max(float(self.timeout), 60.0)) as response:
+                headers = {k.lower(): v for k, v in response.headers.items()}
+                return int(response.status), headers, response.read()
+        except urllib.error.HTTPError as exc:
+            body = exc.read()
+            detail: object = f"HTTP {exc.code}"
+            try:
+                parsed = json.loads(body.decode("utf-8", errors="replace"))
+                if isinstance(parsed, dict):
+                    detail = (parsed.get("error") or {}).get("detail") or parsed.get("detail") or detail
+            except (ValueError, AttributeError):
+                pass
+            raise DataServiceError(exc.code, str(detail)) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise DataServiceError(503, "data service unreachable") from exc
+
     def health(self) -> dict:
         return self.get("/health")
 

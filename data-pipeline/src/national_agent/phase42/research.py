@@ -28,30 +28,110 @@ def _profiles(path, mtime):
 
 
 def profiles():
-    default = Path(__file__).resolve().parents[4] / "research/phase72/city_profiles/CITY_PROFILE_289_WITH_METRICS_V4.csv"
-    path = Path(os.getenv("RADS_CITY_PROFILE") or default)
+    candidates = []
+    if os.getenv("RADS_CITY_PROFILE"):
+        candidates.append(Path(os.environ["RADS_CITY_PROFILE"]))
+    candidates.append(Path("/srv/rads/phase9/CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv"))
+    candidates.append(Path("/srv/rads/city_profile/CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv"))
+    candidates.append(Path(__file__).resolve().parents[4] / "research/phase72/city_profiles/CITY_PROFILE_289_WITH_METRICS_V4.csv")
+    path = next((p for p in candidates if p.is_file()), candidates[0])
     return _profiles(path, path.stat().st_mtime_ns) if path.is_file() else {}
 
 
 def attributes(row):
+    def clean(v):
+        if v is None:
+            return ""
+        s = str(v).strip()
+        return "" if s.lower() in ("", "nan", "none", "null", "unknown") else s
+
+    def year_of(k):
+        y = clean(row.get(k + "_year"))
+        return y.split(".")[0] if y else ""
+
     def value(k, unit):
-        v, y = row.get(k), row.get(k + "_year")
-        return f"{v}{unit}（{y.split('.')[0]}）" if v and y else ""
+        v, y = clean(row.get(k)), year_of(k)
+        if not v:
+            return ""
+        try:
+            fv = float(v)
+            num = f"{int(round(fv)):,}" if abs(fv - round(fv)) < 1e-6 and fv >= 1000 else f"{fv:.2f}".rstrip("0").rstrip(".")
+        except ValueError:
+            num = v
+        return f"{num}{unit}（{y}）" if y else f"{num}{unit}"
 
     def group(k):
-        v = row.get(k)
+        v = clean(row.get(k))
         return v if v and v != "UNKNOWN" else ""
 
-    industry = "、".join(filter(None, [
-        ("二产 " + v if (v := value("second_industry_share", "%")) else ""),
-        ("三产 " + v if (v := value("third_industry_share", "%")) else ""),
-    ]))
+    g4 = group("city_size_group_4")
+    if g4:
+        size_s = g4 + "（2022年城区规模代理口径）"
+    else:
+        g2022 = group("city_size_group_2022")
+        size_s = (g2022 + "（2022 代理）") if g2022 else ""
+
+    gdp_s = ""
+    gdp_v, gdp_y = clean(row.get("gdp_per_capita_yuan")), clean(row.get("gdp_per_capita_year")).split(".")[0]
+    if gdp_v:
+        try:
+            gdp_num = f"{float(gdp_v):,.0f}"
+        except ValueError:
+            gdp_num = gdp_v
+        basis = clean(row.get("gdp_per_capita_basis"))
+        basis_txt = "官方公布" if basis == "official_published" else ("同年官方值计算" if basis.startswith("derived") else "")
+        tag = "·".join(x for x in (gdp_y, basis_txt) if x)
+        gdp_s = f"{gdp_num}元/人（{tag}）" if tag else f"{gdp_num}元/人"
+
+    inc_s = ""
+    inc_v, inc_y = clean(row.get("urban_income_yuan")), year_of("urban_income_year")
+    if inc_v:
+        try:
+            inc_num = f"{float(inc_v):,.0f}"
+        except ValueError:
+            inc_num = inc_v
+        inc_s = f"{inc_num}元/人（{inc_y}·城镇）" if inc_y else f"{inc_num}元/人（城镇）"
+
+    igroup = group("industry_structure_group")
+    sec_v, ter_v = clean(row.get("second_industry_share")), clean(row.get("third_industry_share"))
+    ind_y = clean(row.get("industry_share_year")).split(".")[0]
+    if igroup:
+        sh_bits = []
+        for nm, sv in (("二产", sec_v), ("三产", ter_v)):
+            if sv:
+                try:
+                    sh_bits.append(f"{nm}{float(sv):.1f}%")
+                except ValueError:
+                    pass
+        detail = "·".join(sh_bits + ([ind_y + "年"] if ind_y else []))
+        ind_s = f"{igroup}（{detail}）" if detail else igroup
+    else:
+        industry = "、".join(filter(None, [
+            ("二产 " + v if (v := value("second_industry_share", "%")) else ""),
+            ("三产 " + v if (v := value("third_industry_share", "%")) else ""),
+        ]))
+        ind_s = industry
+
+    pgroup = group("population_structure_group")
+    m_v = clean(row.get("population_m_pct"))
+    m_y = clean(row.get("pop_struct_year")).split(".")[0] or clean(row.get("population_m_year")).split(".")[0]
+    if pgroup and m_v:
+        try:
+            m_txt = f"{float(m_v):.2f}%"
+        except ValueError:
+            m_txt = m_v
+        pop_s = f"{pgroup}（M {m_txt}{('·' + m_y + '年') if m_y else ''}）"
+    elif pgroup:
+        pop_s = pgroup
+    else:
+        pop_s = value("population_m_pct", "%") or value("population_m", "")
+
     return {
-        "城市规模": group("city_size_group_2022") and group("city_size_group_2022") + "（2022 代理）",
-        "人均GDP": value("gdp_per_capita_yuan", "元"),
-        "城镇人均可支配收入": value("urban_income_yuan", "元"),
-        "产业结构": group("industry_structure_group") or industry,
-        "人口结构": group("population_structure_group") or value("population_m", ""),
+        "城市规模": size_s,
+        "人均GDP": gdp_s,
+        "城镇人均可支配收入": inc_s,
+        "产业结构": ind_s,
+        "人口结构": pop_s,
         "区域位置": group("region_official"),
         **({"资源型城市": "2013 名单"} if row.get("resource_city_2013") == "YES" else {}),
     }
@@ -135,7 +215,7 @@ def facts(store, start, end, cities=(), topics=(), quarter=None):
             data["reference"] = {x["name"]: ref.get(x["id"]) for x in data["l2"]}
     else:
         groups = {}
-        for field in ["region_official", "city_size_group_2022", "resource_city_2013",
+        for field in ["region_official", "city_size_group_2022", "city_size_group_4", "resource_city_2013",
                       "economic_group", "income_group", "industry_structure_group", "population_structure_group"]:
             lookup = {k: v.get(field) for k, v in profile.items() if v.get(field) not in ("", None, "UNKNOWN")}
             for label in sorted(set(lookup.values())):

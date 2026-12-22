@@ -171,7 +171,9 @@ def register(app: FastAPI, service: ProductService, check_release) -> None:
         if not table_path.exists():
             raise HTTPException(status_code=503, detail=f"missing product {table_path.name}")
 
-        frame = pl.read_parquet(table_path)
+        from .geo import normalize_macro_region_frame
+
+        frame = normalize_macro_region_frame(pl.read_parquet(table_path))
         if quarter:
             frame = frame.filter(pl.col("quarter_effective") == quarter)
         elif year:

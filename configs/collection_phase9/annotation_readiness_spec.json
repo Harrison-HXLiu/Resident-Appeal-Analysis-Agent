@@ -1,0 +1,38 @@
+{
+  "schema": "rads-phase9-deepseek-annotation-readiness-v1",
+  "status": "PREPARED_ONLY_NOT_EXECUTED_NO_PAID_CALLS_MADE",
+  "scope_note": "为后续 DeepSeek API 批量标注新增人民网标准化数据及统一候选集中待标注行做准备。本轮未发起任何付费 API 调用。历史标注池 1,992,550 条属性已完成的不重复推理。",
+  "input_view": "view_new_people（classification_status='PENDING_ANNOTATION'）或统一桥接/视图筛选 dataset_origin='new_people_cn' AND classification_status='PENDING_ANNOTATION'",
+  "text_fields_to_send_after_redaction_gate": ["title_masked", "content_masked"],
+  "reply_text_optional_field": "reply_masked（仅在任务需要回应方式或回复上下文时使用，按任务拆分提示词，不混入主题标签判断避免标签泄漏）",
+  "never_send_fields": ["任何未脱敏原文列（本标准层 text_values_are_masked=true，已强制脱敏）", "source_url 中的查询追踪参数（如有）", "任何个人标识字段（已在源头剔除）"],
+  "pre_send_privacy_gate": "发送前再次调用项目 phase2 privacy scan_text / residual PII 正则检查，发现手机号/身份证/邮箱残留的记录转入隐私复核队列不发送外部 API，并记录过滤原因（外发边界审计日志只记 hash 与规则码，不记敏感串）",
+  "taxonomy": {
+    "version": "rads-taxonomy-v0.2-l2-confirmed",
+    "l1_count": 18,
+    "l2_count": 158,
+    "special_changes": "T149 已合并入 T150（不可再输出 T149）；新增 T161 社会保障卡办理与服务（归属 L08 社会保障与社会救助）；不设正式三级标签",
+    "taxonomy_file_repo": "data-pipeline/configs/taxonomy_phase83_v02.yaml",
+    "label_id_convention": "L1 ID 形如 L01（配置 YAML 内 label_id 可能带 _l1 后缀需剥离），L2 ID 形如 T001..T161（活跃158类）",
+    "multi_label_client_note": "按记录1/记录2甲方讨论预留主标签 + 次标签（可多个）及匹配置信分数字段：输出 schema 建议 primary_l1_id, primary_l2_id, secondary_l2:[{l2_id, score}]；是否正式启用多标签计入统计需先与甲方口径确认，主标签用于本阶段占比分母"
+  },
+  "four_dimensional_attributes": {
+    "nature": {"status_field": "nature_label_status", "initial_status": "PENDING_ANNOTATION", "allowed_values": ["投诉", "咨询", "建议", "举报", "求助", "表扬", "其他", "未知"], "note": "平台原始 ctype_raw（建言/投诉求助/咨询/感谢）仅作辅助参考不直接等同 nature，因为平台类型与项目诉求性质取值定义不同（建言 vs 建议、投诉/求助合并类 vs 投诉/求助细分）"},
+    "sentiment": {"status_field": "sentiment_label_status", "initial_status": "PENDING_ANNOTATION", "allowed_values": ["负面", "中性", "正面", "混合", "未知"], "note": "独立判情感，禁止把投诉类别直接等同负面"},
+    "response_efficiency": {"status_field": "response_efficiency_status", "deterministic_already_populated": "response_efficiency_days / first_reply_interval_days", "formula": "已记录回复日期 − 留言发布日期（日历天数）；负值排除置 null 并标 NEGATIVE_INTERVAL；缺失回复日期标 NO_RECORDED_REPLY_DATE；口径名称为『已记录回复时间差』，非行政办结耗时；区分 latest_official_reply 与 first_official_reply 两种 basis"},
+    "response_mode": {"status_field": "response_mode_label_status", "initial_status": "SAMPLE_RESEARCH_ONLY_NOT_ANNOTATED", "allowed_multilabel_values": ["政策解释", "办理说明", "承诺措施", "调查核实", "已采取措施", "转交处理", "不适用", "其他", "未知"], "caution": "Phase 8.1 实测 AI-AI 单遍重测集合完全一致率仅约 47%，当前项目回应方式仅有样本研究基础；对新增数据正式批量标注前必须先固定取值规则并做人工验证样本评估，不默认开启"}
+  },
+  "reserved_placeholder_columns_already_in_standard_layer": {
+    "primary_labels": ["topic_l1_id", "topic_l1_name", "topic_l2_id", "topic_l2_name"],
+    "secondary_and_scores": ["topic_l2_secondary", "topic_l2_scores"],
+    "provenance_fields": ["classification_status", "label_source", "taxonomy_version", "attribute_model_version", "attribute_label_source"],
+    "attribute_fields": ["nature", "sentiment", "response_efficiency_days", "response_mode"]
+  },
+  "resumable_batch_annotation_engineering_requirements_for_future": [
+    "仅对脱敏后通过隐私闸门的文本按固定批次（建议每批 50–100 条）分片提交，落盘输入 manifest 与 SHA256",
+    "结果按 external_id/tid + input_content_hash + prompt_version + model_name 作幂等键入库；断点从最后已提交分片续跑，重跑不产生重复标签",
+    "严格 JSON schema 校验 + 18/158 层级合法性校验（拒绝 T149 或非本 L1 下的 L2）；解析失败或非法标签进入隔离重试队列（有限重试），不硬猜默认值填充",
+    "标注完成通过质量抽检（分层抽检准确率、置信区间与低置信复核）前保持 classification_status 非 OK 状态，绝不把未验收 AI 标签混入生产 8.3 统计",
+    "调用前必须由负责人确认预算与单价上限、设置硬调用条数上限与费用熔断阈值，记录实际 token 用量与费用估算"
+  ]
+}

@@ -24,7 +24,7 @@ import polars as pl
 
 from .config import Phase42Config
 from .duplicates import OverrideRule, load_overrides
-from .geo import macro_region_from_region, province_from_code, region_from_province
+from .geo import macro_region_from_province, province_from_code, region_from_province
 
 DUPLICATE_STATUS = "duplicate_ingestion"
 REASSIGNED_STATUS = "reassigned_by_override"
@@ -47,7 +47,7 @@ def _canonical_geo(rule: OverrideRule) -> dict:
         "reporting_city_name": rule.canonical_city_name,
         "reporting_province": province,
         "reporting_region": region,
-        "reporting_macro_region": macro_region_from_region(region),
+        "reporting_macro_region": macro_region_from_province(province),
         "geo_mapping_status": "override_canonical",
     }
 

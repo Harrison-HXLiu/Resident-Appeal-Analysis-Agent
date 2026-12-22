@@ -29,7 +29,6 @@ from .geo import (
     UNKNOWN_CITY,
     UNKNOWN_REGION,
     ReportingCityIndex,
-    macro_region_from_region,
     province_from_code,
     region_from_province,
 )

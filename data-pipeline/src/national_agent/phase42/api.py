@@ -132,7 +132,9 @@ class ProductService:
 def _read(path: Path) -> list[dict]:
     import polars as pl
 
-    return pl.read_parquet(path).to_dicts()
+    from .geo import normalize_macro_region_frame
+
+    return normalize_macro_region_frame(pl.read_parquet(path)).to_dicts()
 
 
 def release_metadata(cfg, manifest: dict | None = None) -> dict:
@@ -586,11 +588,13 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
 
     from .api_ext import register as _register_ext
     from .attributes_api import register_attributes as _register_attributes
+    from .phase9_api import register_phase9 as _register_phase9
     from .search_api import register_search as _register_search
 
     _register_ext(app, service, check_release)
     _register_attributes(app, service, check_release)
     _register_search(app, service, check_release)
+    _register_phase9(app, service, check_release)
 
     @app.post("/api/v1/tasks/report-export")
     def create_export_task(

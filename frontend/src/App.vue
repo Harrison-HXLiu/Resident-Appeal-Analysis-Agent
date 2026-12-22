@@ -29,6 +29,7 @@ onBeforeUnmount(() => off?.())
         <nav class="main-nav" aria-label="主导航">
           <router-link to="/" exact-active-class="active">全国概览</router-link>
           <router-link to="/cities" active-class="active">城市分析</router-link>
+          <router-link to="/city-profile" active-class="active">六维城市画像</router-link>
           <router-link to="/search" active-class="active">总报告</router-link>
           <router-link to="/appeals" active-class="active">诉求检索</router-link>
           <router-link to="/notes" active-class="active">数据说明</router-link>
@@ -104,6 +105,7 @@ onBeforeUnmount(() => off?.())
   .header-inner { gap: 12px; }
   .brand-text small { display: none; }
   .main-nav a { padding: 7px 10px; font-size: 13px; }
+  .header-inner { flex-wrap: nowrap; }
 }
 @media (max-width: 900px) {
   .brand-text { display: none; }

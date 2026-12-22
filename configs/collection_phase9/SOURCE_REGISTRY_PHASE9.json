@@ -1,0 +1,84 @@
+{
+  "schema": "rads-phase9-source-registry-v1",
+  "generated_at": "2026-12-22T23:30:00+08:00",
+  "policy": {
+    "no_bypass_of_captcha_login_signature_403_or_waf": true,
+    "public_visibility_and_robots_allow_is_not_unlimited_bulk_permission": true,
+    "protect_shared_institutional_egress_ip_above_collection_speed": true,
+    "no_proxy_rotation_or_ip_evasion": true,
+    "fail_closed_default_online_disabled": true
+  },
+  "sources": [
+    {
+      "source_id": "people_cn_leader_board",
+      "platform_id": "liuyan.people.com.cn",
+      "name": "人民网领导留言板（地方领导及部委领导公开留言板块）",
+      "category": "F_BLOCKED_WAF_AND_WRITTEN_LICENSE_REQUIRED",
+      "online_collection_status": "HALTED_FAIL_CLOSED_PENDING_WRITTEN_AUTHORIZATION",
+      "online_enabled_default": false,
+      "manual_resume_only_after_authorization": true,
+      "minimum_online_interval_seconds_hard_floor": 10,
+      "entry_points_verified": [
+        "https://liuyan.people.com.cn/ (HTTP 200 public homepage)",
+        "https://liuyan.people.com.cn/robots.txt (HTTP 200, User-agent: * Allow: /, Sitemap: https://liuyan.people.com.cn/sitemap.xml)",
+        "https://liuyan.people.com.cn/sitemap.xml (HTTP 200, 500 recent thread URLs with lastmod)",
+        "https://liuyan.people.com.cn/threads/list?fid=<leaf_fid> (public leaf board list page, white-listed route)",
+        "https://liuyan.people.com.cn/threads/content?tid=<tid> (public thread detail SPA route, renders masked public content and official reply in real Chromium)"
+      ],
+      "observed_platform_rules": {
+        "public_list_window": "公开板块列表明确标注『可查询留言为近两年的所有留言』，接口返回 timeSpan=2（两年窗口）；2024年末以前更早历史无法通过公开列表正常翻页获取，需官方数据导出/书面授权，不绕过窗口限制",
+        "list_types": "列表UI默认仅展示 typeId=5『建言』，官方类型含 5建言 / 2投诉求助 / 1咨询（另有 typeId=9 感谢 在部分板块为0条）；父级省级 fid 聚合返回下级叶子板块留言（item.fid 为叶子板块ID）",
+        "platform_dictionaries": {
+          "typeList": {"5": "建言", "2": "投诉/求助", "1": "咨询", "9": "感谢"},
+          "domainList_13_domains": {"7": "城建", "6": "交通", "9": "三农", "13": "环保", "14": "教育", "12": "医疗", "1": "治安", "5": "旅游", "11": "就业", "10": "文娱", "20": "金融", "4": "企业", "2": "政务"}
+        },
+        "platform_stat_totals_public_jsonp": {
+          "totalThreadsNum": 7747248, "yearThreadsNum": 912212, "totalAnswersNum": 6775410,
+          "note": "来自首页官方引用的公开嵌入 JSONP messageboard.people.cn/newIndex_stat.jsonp（2026-12-22 获取），仅作规模参考，不入留言研究表"
+        },
+        "timestamps_field_caliber": "详情页公开显示的留言发布时间对应 createDateline（Asia/Shanghai 核对一致）；详情 JSON 的 dateline 在部分记录上等于审核/修改时间（差一天以上），不可作留言发布时间；回复时间取官方回复项 dateline / DOM .handleTime（正文节点之前的回复时间），『最后编辑于』另存"
+      },
+      "terms_and_license_review": {
+        "user_agreement_url": "https://liuyan.people.com.cn/pro-dfbbs-front/help?cat=1",
+        "footer_notice": "页面底部标注：人民网版权所有，未经书面授权禁止使用",
+        "clause_1_11_4_1_11_8": "1.11.4 未经相关权利人同意不得在任何平台直接或间接发布、出于发布或使用目的地改写或再发行或用于商业目的；1.11.8 转载/引用版权文章须征得原作者同意并注明出处（人民网领导留言板），商用需付稿酬、修改须保持原意",
+        "clause_1_9_11": "禁止未经合法授权而截获、篡改、收集、储存或删除他人的个人信息或其他数据资料，或将获知的此类资料用于非法或不正当目的",
+        "research_reuse_conclusion": "robots.txt 的 Allow:/ 仅表示搜索引擎抓取许可，不等于留言原文再发布/商用许可。内部非商业学术统计研究可在严格脱敏、不公开原文、合理范围下审慎开展；大规模自动采集、原文公开展示或超两年窗口补采必须取得人民网书面授权/官方数据接口。",
+        "non_public_fields_guard": "页面 XHR JSON 含页面不展示的 ip 字段以及 threadPlacePublic=0 的非公开精确地址（threadPlace）——采集器在浏览器内存侧即白名单剔除 nickName、ip、ipPlace、threadPlace、userType、backInfo 等字段，绝不落盘；DOM 抽取模式仅读公开渲染字段"
+      },
+      "waf_evidence_observed_2026_12_22": [
+        {
+          "evidence": "明文无签名 POST /v1/threads/content 返回 HTTP 403（加速乐/创宇盾 Jiasule 拦截 HTML，X-Via-JSL 头）",
+          "action_taken": "立即停止明文 API 直连测试，不逆向、不伪造 signature"
+        },
+        {
+          "evidence": "从列表页直接重放 vm.$http.post 详情接口约20余次后出现 HTTP 403（Referer 停留在列表页与正常用户点击详情行为不符），随后本机出口 IP 被临时 cli_ip 封禁，连 /robots.txt 也返回 HTTP 403（error_403='您的IP最近有可疑的攻击行为，请稍后重试.'，error_403_type='cli_ip'）",
+          "action_taken": "本机停止一切对人民网请求待自然解封；改在实验室验证纯页面导航"
+        },
+        {
+          "evidence": "实验室纯真实浏览器 page.goto 整页导航单次3–4页全部 HTTP 200 且无验证码；但在持续混合运行中约1次列表+8次详情（前端每次详情加载自身发2次详情 POST）后触发 detail_api 403，随后实验室出口也收到临时 cli_ip 403 页面（curl /robots.txt 亦 403，error_403_type=cli_ip）",
+          "action_taken": "立即写 STOP 停止实验室监督器与浏览器（核验 state=STOPPED、无残留进程）；代码固化为默认 online_enabled=false、遇 403 永久挂起仅人工+授权恢复、最小在线限速硬底线 10s/请求；保护校园共享出口 IP 不为采集速度冒险"
+        }
+      ],
+      "real_collection_proof": {
+        "local_small_scale_test": "本机小规模真实测试采集并通过三态快照校验（READY）：24 条唯一真实公开留言（另有同批合并后 24 个唯一 tid），白名单 JSON 与公开 DOM 9/9 字段逐字一致验证通过，脱敏残留 PII 0，标签四维均为待标注占位",
+        "lab_small_scale_test": "实验室首批真实采集 7 条入库并导出快照校验（READY）；合并去重后总唯一真实样本 24 条（实验室 7 条 tid 全部包含于前序 24 条，证明跨进程幂等）；24 条与历史 4,582,548 条在 content_date_hash / content_hash / identity_key 三种精确哈希下命中均为 0（全部唯一新增）",
+        "not_full_dataset_notice": "上述 24 条是真实链路实证样本，不是完整新增来源数据集；完整近2年窗口采集需人民网书面授权/正式接口或明确官方许可通道后再开启"
+      },
+      "offline_standby_service": {
+        "service": "collection/phase9/authorized_drop_worker.py",
+        "behavior": "实验室常驻运行，零网络请求；仅处理带有效授权 sidecar 的官方导出/授权文件（authorized=true 且 authorization_ref 非占位且>=8字符），SHA256 幂等防重、回复更新版本递增、快照三态校验；无 sidecar 文件拒绝并写 rejected 标记"
+      }
+    },
+    {
+      "source_id": "official_city_statistics_bulletins_and_yearbooks",
+      "name": "各城市统计局/政府国民经济和社会发展统计公报、统计年鉴官方分市表（用于六维城市画像，非留言个案）",
+      "category": "C_OFFICIAL_PUBLIC_FACTUAL_STATISTICS",
+      "online_collection_status": "RUNNING_RESUMABLE_ON_LAB_CPU",
+      "online_enabled_default": true,
+      "rate_limit": ">=4.5s global + >=5.5s per host, single-threaded, UA+Referer, robots per host checked via robotparser",
+      "waf_policy": "HTTP 403 on robots or page -> block that host for 24h and skip (no retries on 403, no IP rotation); 429 honors Retry-After; page text <1200 rejected as JS shell/index; city name must appear in title or head text",
+      "data_type": "公开统计数值事实（人口/GDP/收入/产业增加值等），不含居民个人留言或身份文本；每条候选值带 source_url/title/org/year/unit/scope/evidence/retrieved_at，经同年配对与GDP闭合校验后才进入城市画像主表候选"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ from national_agent.phase42.factpack import (
 )
 from national_agent.phase42.geo import (
     PROVINCE_BY_PREFIX,
-    macro_region_from_region,
+    macro_region_from_province,
     province_from_code,
     region_from_province,
 )
@@ -155,8 +155,12 @@ def test_province_and_region_derivation():
     assert province_from_code("460200") == "海南省"
     assert region_from_province("河北省") == "华北"
     assert region_from_province("海南省") == "华南"
-    assert macro_region_from_region("华南") == "东部"
-    assert macro_region_from_region("东北") == "东北"
+    assert macro_region_from_province("广东省") == "东部"
+    assert macro_region_from_province("广西壮族自治区") == "西部"
+    assert macro_region_from_province("山西省") == "中部"
+    assert macro_region_from_province("安徽省") == "中部"
+    assert macro_region_from_province("内蒙古自治区") == "西部"
+    assert macro_region_from_province("辽宁省") == "东北"
     assert province_from_code(None) is None
     assert all(len(k) == 2 for k in PROVINCE_BY_PREFIX)
 

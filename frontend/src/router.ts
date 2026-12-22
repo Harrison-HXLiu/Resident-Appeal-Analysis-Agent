@@ -3,6 +3,7 @@ import HomeMap from './views/HomeMap.vue'
 import Cities from './views/Cities.vue'
 import CityReport from './views/CityReport.vue'
 import SearchView from './views/SearchView.vue'
+import CityProfileView from './views/CityProfileView.vue'
 import AppealSearch from './views/AppealSearch.vue'
 import DataNotes from './views/DataNotes.vue'
 import NotFound from './views/NotFound.vue'
@@ -14,6 +15,8 @@ export const router = createRouter({
     { path: '/cities', component: Cities, meta: { title: '城市分析' } },
     { path: '/report/:cityId/:quarter', component: CityReport, props: true, meta: { title: '城市简报' } },
     { path: '/search', component: SearchView, meta: { title: '总报告' } },
+    { path: '/city-profile', component: CityProfileView, meta: { title: '六维城市画像' } },
+    { path: '/city-profiles', redirect: '/city-profile' },
     { path: '/appeals', component: AppealSearch, meta: { title: '诉求检索' } },
     { path: '/notes', component: DataNotes, meta: { title: '数据说明' } },
     { path: '/:pathMatch(.*)*', component: NotFound, meta: { title: '未找到' } },
