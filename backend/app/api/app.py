@@ -7,6 +7,7 @@ backend never recomputes a denominator.
 """
 from __future__ import annotations
 
+import json
 import time
 from datetime import timezone
 
@@ -269,10 +270,20 @@ def create_app() -> FastAPI:
         check_release(request)
         params = dict(request.query_params)
         try:
-            payload = client.get(full, params)
+            status_code, headers, raw = client.get_raw_with_headers(full, params)
         except DataServiceError as exc:
             raise HTTPException(status_code=exc.status, detail=_safe_detail(exc.status, exc.detail)) from exc
-        return payload
+        ct = headers.get("content-type", "application/json")
+        if "application/json" in ct.lower():
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as exc:
+                raise HTTPException(status_code=502, detail="upstream returned invalid JSON") from exc
+        cd = headers.get("content-disposition", "").replace("\r", "").replace("\n", "")
+        out_headers = {"Content-Type": ct, "Cache-Control": headers.get("cache-control", "no-store")}
+        if cd:
+            out_headers["Content-Disposition"] = cd
+        return Response(content=raw, status_code=status_code, headers=out_headers)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:

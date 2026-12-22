@@ -352,7 +352,8 @@ def register_search(app: FastAPI, service: ProductService, check_release) -> Non
             else:
                 results.append(
                     {
-                        "record_key": None,
+                        "record_key": row[0],
+                        "message_id": row[0],
                         "reporting_city_id": row[1],
                         "quarter_effective": row[2],
                         "v3_topic_l1_id": row[3],

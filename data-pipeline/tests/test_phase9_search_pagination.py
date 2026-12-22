@@ -84,6 +84,16 @@ def test_structured_invalid_offset_rejected(monkeypatch):
     assert client.post("/api/v1/search/query", json={"mode": "structured", "offset": 2_000_000}).status_code == 422
 
 
+def test_fulltext_record_key_is_opaque_id_not_null(monkeypatch):
+    cur = FakeCursor([("m-uniq-1", "370200", "2025-Q4", "L01", "T150", "投诉", "标题", "正文", 1.5)])
+    client = make_client(monkeypatch, cur)
+    r = client.post("/api/v1/search/query", json={"mode": "fulltext", "keyword": "物业", "limit": 10, "offset": 0})
+    assert r.status_code == 200
+    row = r.json()["data"]["results"][0]
+    assert row["record_key"] == "m-uniq-1" and row["record_key"] is not None
+    assert row["message_id"] == "m-uniq-1" and row["snippet"]
+
+
 def test_fulltext_fixed_window_and_deep_page_guard(monkeypatch):
     cur = FakeCursor([("m2", "370200", "2025-Q4", "L01", "T150", None, "标题", "正文", 1.5)])
     client = make_client(monkeypatch, cur)
