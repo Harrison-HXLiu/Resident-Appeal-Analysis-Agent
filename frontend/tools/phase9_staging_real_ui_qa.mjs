@@ -65,6 +65,9 @@ try {
     svgCount >= 5 && !svgMarkup.includes('NaN') && /4[,，]?[0-9]{3}/.test(nrText), { svgCount, hanMatch: (nrText.match(/4[,，]?[0-9]{3}/) || [])[0] })
   record('NR3', '报告禁用词零出现', !['SFT dev', 'Phase 8', '模拟研究样稿', 'PENDING_MANUAL', '研究候选系统'].some((w) => nrText.includes(w)))
 
+  const nrTitleCount = await page.locator('h1.nr9-title').count()
+  record('NR0', 'DOM 非重复渲染校验：页面仅一个报告标题块', nrTitleCount === 1, { nrTitleCount })
+
   const curPeriod = await page.inputValue('#nr9-period')
   const options = await page.$$eval('#nr9-period option', (els) => els.map((e) => e.value))
   const targetPeriod = options.find((p) => p === '2024-ALL' && p !== curPeriod) || options.find((p) => p !== curPeriod)
@@ -106,7 +109,12 @@ try {
   }
   record('NR5', '浏览器点击服务端导出按钮真实下载 Markdown 与 PDF 文件且内容有效', dlResults.markdown?.ok && dlResults.pdf?.ok, dlResults)
 
-  await page.screenshot({ path: path.join(outDir, `ui_${tag}_national_report.png`), fullPage: true })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(outDir, `ui_${tag}_national_report_top.png`) })
+  await page.evaluate(() => window.scrollTo(0, 1050))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(outDir, `ui_${tag}_national_report_charts.png`) })
 
   // ---------- 2. City profile ----------
   await page.goto(`${baseUrl}/city-profile`, { waitUntil: 'domcontentloaded' })
@@ -115,9 +123,10 @@ try {
   await page.waitForTimeout(800)
 
   const cpText = await page.evaluate(() => document.body.innerText)
-  const dimBtnCount = await page.locator('[data-dim]').count()
+  const distinctDims = await page.$$eval('[data-dim]', (els) => [...new Set(els.map((e) => e.getAttribute('data-dim')))])
+  const dimCardCount = await page.locator('.dim-card').count()
   record('CP1', '/city-profile 加载真实 V1 主表（master_version 为 CITY-MASTER-V1-* 非测试夹具）与 6 张维度卡片',
-    dimBtnCount === 6 && cpText.includes('CITY-MASTER-V1') && !cpText.includes('ui-fixture'), { dimBtnCount })
+    distinctDims.length === 6 && dimCardCount === 6 && cpText.includes('CITY-MASTER-V1') && !cpText.includes('ui-fixture'), { distinctDims, dimCardCount })
 
   const dimSwitchRes = []
   for (const dk of ['city_size', 'economic', 'income', 'industry', 'population', 'region']) {
@@ -145,7 +154,13 @@ try {
   await page.click('button:has-text("重置筛选")')
   await page.waitForTimeout(400)
 
-  await page.screenshot({ path: path.join(outDir, `ui_${tag}_city_profile.png`), fullPage: true })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(outDir, `ui_${tag}_city_profile_top.png`) })
+  await page.locator('#cp-q').scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, -80))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(outDir, `ui_${tag}_city_profile_table.png`) })
 
   // ---------- 3. Preserved city annual & quarterly briefs ----------
   const qResp = await page.evaluate(async (b) => {
@@ -183,7 +198,8 @@ try {
   ])
   const body1 = sr1.request().postDataJSON()
   await page.waitForTimeout(600)
-  const pagerText1 = await page.evaluate(() => document.querySelector('.pager')?.innerText || '')
+  const rangeText1 = await page.evaluate(() => document.querySelector('.panel-sub')?.innerText || '')
+  const firstRow1 = (await page.locator('.result-item').first().innerText().catch(() => '')) || ''
   let page2Info = { skipped: true }
   const nextBtn = page.locator('button:has-text("下一页")')
   if (await nextBtn.isEnabled().catch(() => false)) {
@@ -192,18 +208,19 @@ try {
       nextBtn.click(),
     ])
     const body2 = sr2.request().postDataJSON()
-    await page.waitForTimeout(600)
-    const pagerText2 = await page.evaluate(() => document.querySelector('.pager')?.innerText || '')
+    await page.waitForTimeout(800)
+    const rangeText2 = await page.evaluate(() => document.querySelector('.panel-sub')?.innerText || '')
+    const firstRow2 = (await page.locator('.result-item').first().innerText().catch(() => '')) || ''
     const j1 = await sr1.json()
     const j2 = await sr2.json()
     const arr1 = j1?.data?.results || []
     const arr2 = j2?.data?.results || []
-    page2Info = { body1Offset: body1.offset, body2Offset: body2.offset, pagerText1, pagerText2, len1: arr1.length, len2: arr2.length, page2ResultSampleLen: arr2.length }
+    page2Info = { body1Offset: body1.offset, body2Offset: body2.offset, rangeText1, rangeText2, firstRowSame: firstRow1 === firstRow2, len1: arr1.length, len2: arr2.length }
   }
-  record('SR1', '诉求检索 UI 翻页：点击“下一页”发送 offset=20 且分页文案更新到第 2 页',
-    Boolean(!page2Info.skipped && page2Info.body2Offset === 20 && (page2Info.pagerText2.includes('21') || page2Info.pagerText2 !== page2Info.pagerText1)), page2Info)
+  record('SR1', '诉求检索 UI 翻页：点击“下一页”发送 offset=20 且区间文案/首行结果更新到第 2 页',
+    Boolean(!page2Info.skipped && page2Info.body2Offset === 20 && (page2Info.rangeText2.includes('21') || page2Info.firstRowSame === false)), page2Info)
 
-  await page.screenshot({ path: path.join(outDir, `ui_${tag}_appeals.png`), fullPage: false })
+  await page.screenshot({ path: path.join(outDir, `ui_${tag}_appeals.png`) })
 
   record('GLOBAL1', '全程零未捕获 pageerror', pageErrors.length === 0, pageErrors)
   record('GLOBAL2', '全程零 5xx API 响应', serverErrors.length === 0, serverErrors)
