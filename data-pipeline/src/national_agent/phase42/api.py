@@ -497,6 +497,14 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
             )
         return pack
 
+    def _check_quarter_period(quarter: str) -> None:
+        parts = quarter.split("-Q")
+        if len(parts) != 2 or len(parts[0]) != 4 or not parts[0].isdigit() or parts[1] not in ("1", "2", "3", "4"):
+            raise HTTPException(
+                status_code=422,
+                detail="quarter must be YYYY-Q1..Q4 for this endpoint; annual briefs are served at /api/v1/research/city/{city_id}/YYYY-ALL",
+            )
+
     @app.get("/reports/city/{city_id}/{quarter}")
     @app.get("/api/v1/reports/city/{city_id}/{quarter}")
     def report_city(
@@ -506,6 +514,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
         format: str = Query("json", pattern="^(json|markdown|html)$"),
     ):
         check_release(request)
+        _check_quarter_period(quarter)
         svc = get_service()
         pack = _build_pack(svc, city_id, quarter)
         markdown = render_markdown(pack)
@@ -532,6 +541,7 @@ def create_app(cfg: Phase42Config | None = None) -> FastAPI:
     @app.get("/api/v1/reports/city/{city_id}/{quarter}/fact-pack")
     def report_fact_pack(city_id: str, quarter: str, request: Request) -> dict:
         check_release(request)
+        _check_quarter_period(quarter)
         svc = get_service()
         pack = _build_pack(svc, city_id, quarter)
         return envelope(svc, pack, limitations=pack.get("limitations"))

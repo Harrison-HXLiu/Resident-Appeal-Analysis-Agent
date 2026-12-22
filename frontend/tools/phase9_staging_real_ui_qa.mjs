@@ -152,7 +152,7 @@ try {
     const r = await fetch(`${b}/api/v1/statistics/city/370200/quarters`)
     return r.json()
   }, baseUrl)
-  const qList = (qResp.data || []).map((x) => x.quarter).filter((q) => /^\d{4}-Q[1-4]$/.test(q)).sort()
+  const qList = (qResp.data || []).map((x) => x.quarter).filter((q) => /^\d{4}-Q[1-4]$/.test(q) && q <= '2025-Q4').sort()
   const sampleQ = qList.length ? qList[qList.length - 1] : '2024-Q4'
 
   await page.goto(`${baseUrl}/report/370200/2025-ALL`, { waitUntil: 'domcontentloaded' })
