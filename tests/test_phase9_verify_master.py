@@ -13,7 +13,8 @@ if str(CP_DIR) not in sys.path:
 
 from verify_master import verify_master_rows  # noqa: E402
 
-MASTER_PATH = REPO.parent / "02_city_profile" / "final_master" / "CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv"
+import os
+MASTER_PATH = Path(os.environ.get("RADS_MASTER_CSV_FOR_TEST", str(REPO.parent / "02_city_profile" / "final_master" / "CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv")))
 
 
 def _minimal_valid_rows(n: int = 10) -> list[dict]:
