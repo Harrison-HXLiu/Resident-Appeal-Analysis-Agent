@@ -383,7 +383,6 @@ def _get_rendered_report(service: Any, period: str | None) -> dict[str, Any]:
         "xlsx": f"{base}&format=xlsx",
         "docx": f"{base}&format=docx",
         "factpack": f"{base}&format=json",
-        "json": f"{base}&format=json",
     }
     report["paid_api_used"] = False
     if not report.get("release_id"):
@@ -584,11 +583,11 @@ def register_phase9(app: FastAPI, service: Any, check_release) -> None:
             coverage = sum(cnt.values())
             ydist = _dim_year_distribution(rows, dkey)
             year_note = str(dmeta.get("year_note") or dmeta.get("year_note_text") or "")
-            if ydist:
+            if not year_note and ydist:
                 top_yrs = sorted(ydist.items(), key=lambda kv: (-kv[1], kv[0]))[:6]
                 yr_str = "、".join(f"{y}年{c}城" for y, c in top_yrs)
-                year_note = (year_note + " " if year_note else "") + f"已分组城市指标年份分布（前几位）：{yr_str}。"
-            elif dkey == "city_size":
+                year_note = f"已分组城市指标年份分布：{yr_str}。"
+            if not year_note and dkey == "city_size":
                 year_note = year_note or "规模口径以城市规模口径列标注（项目政策代理口径，非全市行政区域常住人口）。"
             else:
                 year_note = year_note or "国家统计局东/中/西/东北四大区域划分，无年度缺失。"
