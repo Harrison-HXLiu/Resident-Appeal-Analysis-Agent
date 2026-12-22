@@ -1,8 +1,9 @@
 import { getJSON, postJSON } from './http'
 
-export interface Topic {id: string; name: string; count: number; pct: number}
+export interface Topic {id: string; name: string; count: number; pct: number; details?: Topic[]}
 export interface Year {year: string; messages: number; quarters: number; cities: number; matched: number; leading: Topic[]; shares?: Record<string,number|null>; continuous_shares?: Record<string,number|null>}
 export interface Facts {
+  half_year?: boolean
   continuous_cities?: number; groups?: Record<string, Record<string,{cities:number; classified:number; leading:Topic[]}>>
   release: string; start: number; end: number; scope: string[]; topics: string[]
   messages: number; classified: number; matched: number; cities: number
@@ -26,7 +27,7 @@ export const cityFacts = (id: string, period: string, signal: AbortSignal) =>
 export const quotes = (id: string, period: string, signal: AbortSignal) =>
   getJSON<Quote[]>(`/api/v1/research/city/${id}/${period}?voices=true`, { signal })
 export const generate = (question: string, signal: AbortSignal) =>
-  postJSON<Report>('/api/v1/research/report', { question }, { signal, timeoutMs: 300000 })
+  postJSON<Report>('/api/v1/research/report', { question }, { signal, timeoutMs: question.includes('上半年') ? 1500000 : 300000 })
 
 export function saveText(name: string, content: string) {
   const link = document.createElement('a')

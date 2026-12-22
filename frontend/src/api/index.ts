@@ -12,8 +12,6 @@ import type {
   NationalPayload,
   ReportIndexRow,
   SearchCoverage,
-  SearchPayload,
-  SearchQueryBody,
   TopicDictionaries,
   VersionInfo,
   AttributesOverview,
@@ -69,7 +67,6 @@ export const api = {
       `/api/v1/reports/city/${encodeURIComponent(cityId)}/${encodeURIComponent(quarter)}/fact-pack`,
       o
     ),
-  search: (body: SearchQueryBody, o?: RequestOptions) => postJSON<SearchPayload>('/api/v1/search/query', body, o),
   searchCoverage: (o?: RequestOptions) => getJSON<SearchCoverage>('/api/v1/search/coverage', o),
   createExport: (cityId: string, quarter: string, format: 'markdown' | 'html', idempotencyKey: string) =>
     postJSON<ExportTask>(`/api/v1/tasks/report-export${qs({ city_id: cityId, quarter, format, idempotency_key: idempotencyKey })}`),

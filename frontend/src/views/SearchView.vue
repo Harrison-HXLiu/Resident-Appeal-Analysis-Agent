@@ -23,7 +23,7 @@ const sections = computed(()=>{
 })
 const ranking = computed(()=>result.value?.facts.topics.length ? result.value.facts.l2 : result.value?.facts.l1 ?? [])
 const title = ref('')
-const examples = ['2019 至 2025 年住房诉求有哪些变化？', '青岛市 2025 年交通出行诉求分析']
+const examples = ['2025年上半年全国报告', '2019 至 2025 年住房诉求有哪些变化？', '青岛市 2025 年交通出行诉求分析']
 let controller: AbortController | undefined
 onBeforeUnmount(() => controller?.abort())
 async function submit() {
@@ -64,11 +64,11 @@ function printReport() { window.print() }
         <button class="btn small primary" @click="printReport">打印 / 另存 PDF</button>
       </div>
       <h1>{{ title || '全国居民政策诉求研究报告' }}</h1>
-      <p>{{ result.facts.start }}—{{ result.facts.end }} 年 · {{ result.facts.scope.join('、') }} · {{ result.facts.topics.join('、') || '全部主题' }}</p>
+      <p>{{ result.facts.half_year ? result.facts.end+' 年上半年' : result.facts.start+'—'+result.facts.end+' 年' }} · {{ result.facts.scope.join('、') }} · {{ result.facts.topics.join('、') || '全部主题' }}</p>
       <p class="muted small">{{ result.facts.cities }} 个城市 · 匹配 {{ fmtInt(result.facts.matched) }} 条分类记录 · {{ result.facts.release }}</p>
       <section v-for="(part,i) in sections" :key="i">
         <h2><span>{{ String(i+1).padStart(2,'0') }}</span>{{ part.heading }}</h2>
-        <figure v-if="i===1 && ranking.length">
+        <figure v-if="(result.facts.half_year ? part.heading.includes('总体分析') : i===1) && ranking.length">
           <figcaption>{{ result.facts.topics.length ? '匹配的二级事项' : '十大一级诉求' }} · 已分类留言占比</figcaption>
           <div v-for="r in ranking" :key="r.id" class="ranking">
             <span>{{ r.name }}</span>
@@ -76,8 +76,19 @@ function printReport() { window.print() }
             <b>{{ r.pct }}%</b><span class="small muted count">{{ fmtInt(r.count) }} 条</span>
           </div>
         </figure>
+        <figure v-if="result.facts.half_year && part.heading.includes('总体分析')">
+          <figcaption>前五大领域 · 主要二级事项占所属领域的比例</figcaption>
+          <div v-for="field in ranking.slice(0,5)" :key="field.id">
+            <strong>{{ field.name }}</strong>
+            <div v-for="item in field.details" :key="item.id" class="ranking">
+              <span>{{ item.name }}</span>
+              <div class="rail"><div :style="{width:item.pct+'%'}"></div></div>
+              <b>{{ item.pct }}%</b><span class="count">{{ fmtInt(item.count) }} 条</span>
+            </div>
+          </div>
+        </figure>
         <ReportTrend v-if="i===2 && result.facts.annual.length>1" :facts="result.facts"/>
-        <figure v-if="i===3 && result.facts.groups?.region_official">
+        <figure v-if="(result.facts.half_year ? part.heading.includes('结构特征') : i===3) && result.facts.groups?.region_official">
           <figcaption>各区域首位诉求 · 组内已分类留言占比</figcaption>
           <div class="regions">
             <div v-for="(r,name) in result.facts.groups.region_official" :key="name">

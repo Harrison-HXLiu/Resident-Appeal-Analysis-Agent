@@ -52,8 +52,33 @@ def test_aggregate_scope(monkeypatch):
     assert (year["messages"],year["classified"],year["annual"][0]["quarters"]) == (20,18,2)
     assert r.facts(store,2025,2025,["110000"],quarter="2025-Q1")["messages"] == 12
     assert r.facts(store,2025,2025,topics=["A","B"])["matched"] == 24
+    params = service.plan(None, "2025年上半年全国总报告")
+    with pytest.raises(HTTPException):
+        r.facts(store, **params)
+    for name in ["cq", "cq_l2"]:
+        frame = getattr(store, name)
+        setattr(store, name, pl.concat([frame, frame.head(1).with_columns(pl.lit("2025-Q2").alias(r.Q))]))
+    half = r.facts(store, **params)
+    assert half["messages"] == 30 and half["classified"] == 26
+    assert half["l1"][0]["details"][0]["count"] == 26
+    assert half["reply_date_share"]["pct"] == 13.33
     with pytest.raises(HTTPException):
         r.facts(store,2024,2024)
+
+
+def test_half_year_prompt(monkeypatch, tmp_path):
+    calls = []
+    def fake(prompt, data, limit):
+        calls.append(data)
+        assert "问计于民" in prompt and "结构特征" in prompt
+        return "一、摘要\n关注住房。"
+    monkeypatch.setattr(service, "ask", fake)
+    assert "关注住房" in service.generate(tmp_path, {"half_year": True}, "2025年上半年全国总报告")
+    assert len(calls) == 4
+    assert "五、对策建议" in calls[-1]["已核对正文"]
+    monkeypatch.setattr(service, "ask", lambda *args: "{}")
+    result, omitted = service.repair_report("住房占99%。建议公开进度。", {"half_year": True}, "", 100)
+    assert omitted and "建议公开进度" in result and "99%" not in result
 
 
 def test_annual_change_and_constant_sample():

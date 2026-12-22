@@ -124,7 +124,6 @@ const limitNotes = [
   '未知与未确认归属的地域记录单列，未并入任何城市。',
   '主要回复部门为回复部门口径，不代表实际承办部门。',
   '典型市民声音：真实脱敏原声与匿名化摘要需逐条复核与展示授权，当前公开服务以议题级聚合描述呈现（非居民原话）。',
-  '语义检索尚未建设：无全国向量语料与索引服务；检索页的「联合检索」仅为结构化条件与关键词全文的联合过滤，不是语义检索。',
   '四维研究属性（诉求性质、情感倾向、政府回应效率、政府回应方式）为研究候选/AI 参考或确定性日期算术结果，无人工金标；旧版诉求性质（ctype）仅保留接口兼容，不在新版研究展示中呈现。',
 ]
 
@@ -161,7 +160,6 @@ const technicalRows = computed(() => [
               <tbody>
                 <tr><th>数据状态</th><td><span class="chip warn">{{ statusLabel }}</span></td></tr>
                 <tr><th>人工验证</th><td><span class="chip warn">{{ validationLabel }}</span></td></tr>
-                <tr><th>语义检索</th><td><span class="chip warn">未建设</span> · 联合检索 ≠ 语义检索</td></tr>
                 <tr><th>数据更新时间</th><td><span :class="versions.data_updated_at ? 'chip' : 'chip warn'">{{ versions.data_updated_at || '采集更新时间未记录' }}</span></td></tr>
                 <tr><th>发布包生成时间</th><td class="num">{{ versions.release_generated_at || '—' }}</td></tr>
                 <tr><th>数据发布生成时间</th><td class="num">{{ generatedAt || '—' }}（接口响应生成时间，不是数据更新时间）</td></tr>

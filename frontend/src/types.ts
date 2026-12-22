@@ -198,42 +198,7 @@ export interface TopicDictionaries {
   l2: { id: string; name: string | null; l1_id: string; messages: number; low_support?: boolean }[]
 }
 
-/* ---- search ---- */
-
-export interface SearchFilters {
-  reporting_city_id?: string
-  quarter_effective?: string
-  v3_topic_l1_id?: string
-  v3_topic_l2_id?: string
-  predicted_ctype?: string
-}
-
-export interface SearchQueryBody {
-  mode: 'structured' | 'fulltext' | 'hybrid'
-  keyword?: string
-  filters?: SearchFilters
-  limit?: number
-  offset?: number
-}
-
-export interface SearchResultRow {
-  record_key: string | null
-  reporting_city_id: string | null
-  quarter_effective: string | null
-  v3_topic_l1_id: string | null
-  v3_topic_l2_id: string | null
-  predicted_ctype: string | null
-  snippet: string | null
-  rank: number
-}
-
-export interface SearchPayload {
-  mode: string
-  keyword: string | null
-  filters: SearchFilters
-  results: SearchResultRow[]
-  total: number | null
-}
+/* ---- index coverage ---- */
 
 export interface SearchCoverage {
   status: string

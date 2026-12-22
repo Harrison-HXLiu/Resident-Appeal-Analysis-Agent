@@ -72,7 +72,12 @@ def facts(store, start, end, cities=(), topics=(), quarter=None):
     cond = pl.col(Q).str.slice(0, 4).is_between(pl.lit(str(start)), pl.lit(str(end)))
     if cities:
         cond &= pl.col(CITY).is_in(list(cities))
-    if quarter:
+    half = quarter == f"{end}-H1"
+    if half:
+        if cities or topics or start != end:
+            raise HTTPException(422, "上半年总报告仅支持单年全国范围")
+        cond &= pl.col(Q).is_in([f"{end}-Q1", f"{end}-Q2"])
+    elif quarter:
         cond &= pl.col(Q) == quarter
     cq = store.cq.filter(cond)
     if not cq.height:
@@ -145,6 +150,21 @@ def facts(store, start, end, cities=(), topics=(), quarter=None):
         data["groups"] = groups
     if not quarter and len(cities) == 1 and start == end and not topics and hasattr(store, "cfg"):
         annual_detail(store, data, cities[0], rows, start)
+    if half:
+        if cq[Q].n_unique() != 2 or not total:
+            raise HTTPException(422, "上半年缺季度或缺少已分类记录")
+        data["half_year"] = True
+        for topic in data["l1"][:5]:
+            topic["details"] = ranking(rows.filter(pl.col(L1) == topic["id"]), L2, 5, topic["count"])
+        data["reply_date_share"] = {"pct": round(100 * data["reply_dates"] / data["messages"], 2)}
+        data["history_h1"] = []
+        for year in range(2017, end):
+            mask = pl.col(Q).is_in([f"{year}-Q1", f"{year}-Q2"])
+            past = store.cq.filter(mask)
+            base = int(past["topic_ok_rows"].sum())
+            if past[Q].n_unique() == 2 and base:
+                data["history_h1"].append(dict(year=year, cities=past[CITY].n_unique(),
+                    classified=base, leading=ranking(store.cq_l2.filter(mask), L1, 10, base)))
     if not quarter:
         add_trends(data, cq, rows, tax)
     return data
