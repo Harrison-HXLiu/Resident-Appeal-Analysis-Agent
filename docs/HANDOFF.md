@@ -1,34 +1,15 @@
 # 新会话接手 · 全国居民政策诉求研究平台
 
-目标是让研究人员从居民留言中判断城市诉求结构、地方特色与跨期变化。平台工程与数据研究并行。保留原界面，优先最小改动。数据同事负责采集、标签验证、批量分类和发布包；不要自行重跑或改变分类。数据库结构、核心架构、研究统计口径有重大变化时先提方案，确认后实施。
+目标：让研究人员从居民留言判断城市诉求结构、地方特色与跨期变化。保留原界面，最小改动。数据处理、标签验证与批量分类由数据同事负责；数据库结构、核心架构或统计口径重大变化先提方案确认。代码合并、数据就绪和生产部署分开汇报，不提交凭证、个人信息或居民未脱敏原文。
 
-## 先找对分支
+## Phase 9.2 状态快照（最新）
+- 分支：`research/phase9.2-corpus-city-profile`（基线 `research/phase9.1-data-quality`，`bb43a72`），代码与复现说明见 `research/phase92/README.md`。
+- 生产数据：已通过热更新机制上线 V6 底表与事实包（`CITY-MASTER-V1-45bc470ad958`，事实包 sha 前缀 `844af065c3`），零容器重启/重建，`renderer.py`、compose、taxonomy 未改。执行时同事已于 `04:49Z` 更新 Web 容器（ID `83c19549…`），本次以该最新 Web 快照为保护基准原样保留，79 个静态文件 SHA256 未变。早期 `FRONTEND_FREEZE_BASELINE.json` 的 Web ID `2b1f82b4…` 已属旧值。回滚脚本在服务器 `/home/ubuntu/rads/backups/p92_before_v6_20261223T074109Z/rollback.sh`。
+- 六维覆盖：核心 11 指标净减缺失 185 格（三产绝对值 170→211 城，M 97→105 城，户籍 109→118 城）；`city_size_group_4` 完全不变。分位数规则未改，覆盖扩大使聊城/南充/珠海/甘孜 4 城分组标签微调。原 108 条零检索指标已补 55 条，其余 53 条及全表缺失项均附真实检索 URL 证据。
+- 新增居民诉求：本地 807 个未入库官方 Excel 离线清洗净得 368,890 条，与线上单实例采集合并去重后统一规范候选 **369,220 条**（合并时刻口径；线上仍在持续新增）。全部 `PENDING_ANNOTATION`、`statistics_eligible=False`、残留 PII 为 0，绝不混入生产统计与线上报告（生产 `identity_rows` 仍为 `4,582,548`）。
+- 本机交付物：`E:\居民政治诉求分析AGENT\02_ACTIVE\phase92_corpus_city_profile\deliverables\`（统一候选与各来源视图 Parquet、清单、108 对照表、规模替代表、生产证明 JSON）。实验室两个 systemd 服务（全局采集、快照导出）均 active/enabled。
 
-仓库 `Harrison-HXLiu/Resident-Appeal-Analysis-Agent`。上次交接前，开发分支 `feature/platform-ui-v9` 与协作分支 `research/phase82-delivery-integration` 同在业务提交 `a5a3e31`，工作区干净。文档提交会在其后。默认 main 是旧单城 Demo，不要据此继续全国平台。新机可直接检出开发分支。
-
-```bash
-git clone -b feature/platform-ui-v9 https://github.com/Harrison-HXLiu/Resident-Appeal-Analysis-Agent.git
-cd Resident-Appeal-Analysis-Agent
-git fetch origin
-git status -sb
-git log -1 --oneline
-git log --oneline --left-right HEAD...origin/research/phase82-delivery-integration
-```
-
-旧设备用了稀疏检出；根目录部分采集脚本可能只在完整仓库可见。不要用旧目录覆盖同事代码。协作前比较双方差异，避免强推。
-
-## 新机启动
-
-按 [运行手册](../backend/RUNBOOK.md) 恢复。代码之外还需获授权的统计发布包；模型配置、检索索引、运行状态与缓存另行准备。上次本地用 5.0 候选包，未确认生产现状。数据服务 18320 → 业务后端 18321 → Vite 5173。根 `app/` 和根 requirements.txt 属于旧版。先验证版本、就绪与已有页面，不要为启动应用重跑分类或生成全国数据。
-
-## 当前可用
-
-- Vue 地图、城市列表、数据说明。城市简报 `/report/370200/2025-ALL` 和 `/report/370200/2025-Q1`。全年是季度选择中的选项。01 六维画像，02 十大事项，03 特色，04 声音，05 变化，06 综合研判。
-- 03 季度沿用原参照，全年用含本市的全国合并留言；不擅自统一。04 原声与统计摘要分开，原文不交给模型。06 预生成，完整正文配独立证据编号。两份青岛样例经过人工反馈修订，不能代表所有城市首轮效果。
-- `/search` 是“报告生成”。空白默认 2017—2025 年全国报告；可提专题。浏览城市小结只读缓存，专题请求可能收费。未做全国批量预生成或本轮生产部署。
-
-## 下一步
-
-先确认新设备能恢复发布包与缓存，再同数据同事核对最新交付、标签版本、城市画像和部署版本。报告质量评估、独立提示词管理及采集定时接入均待确认。不要直接开始全量生成。
-
-按任务阅读 [进度和待办](PROJECT_STATUS.md)、[架构与路径](../ARCHITECTURE.md)、[统计决策与已弃方案](PLATFORM_REPORTS.md)。旧采集交接移至 [历史附录](integration/PHASE80_HANDOFF.md)。只记录必要技术事实，勿写入凭证、个人信息或生产数据。
+## 原有交接要点（保留同事分支与环境说明）
+仓库 `Harrison-HXLiu/Resident-Appeal-Analysis-Agent`。协作分支 `feature/platform-ui-v9` 与 `research/phase82-delivery-integration` 曾同在业务提交 `a5a3e31`（同事后续更新以远端为准，勿覆盖）。默认 main 是旧单城 Demo。协作前 `git fetch origin` 核对分叉，不强推。
+新机恢复按 [运行手册](../backend/RUNBOOK.md)：数据服务 18320 → 业务后端 18321 → Vite 5173。代码外需授权的统计发布包、模型配置与索引缓存；不要为启动重跑分类或全国数据生成。根 `app/` 和根 requirements.txt 属旧版。
+现有页面：城市简报 `/report/370200/2025-ALL` 与 `2025-Q1`（01–06 六段；03 季度用原参照、全年用全国合并留言，不擅自统一）；`/search` 为报告生成（空白默认全国报告，专题可能收费）。更多见 [进度和待办](PROJECT_STATUS.md)、[架构与路径](../ARCHITECTURE.md)、[统计决策](PLATFORM_REPORTS.md)。
