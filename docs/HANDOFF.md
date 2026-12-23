@@ -3,7 +3,7 @@
 保留原界面最小改动；不提交凭证、个人信息或未脱敏原文。
 
 ## Phase 9.5 收官快照（最新）
-- 分支 `research/phase9.5-sustained-collection-final`（HEAD `a334cbaa81`），代码与测试见 `research/phase95/`。交付件在 `02_ACTIVE/phase95_work/deliverables/`：`PHASE9_FINAL_ACCEPTANCE.json`、`PHASE10_INPUT_MANIFEST.json`、`PHASE9_FINAL_REPORT_CN.md`。
+- 分支 `research/phase9.5-sustained-collection-final`（基线 `a334cbaa81`，收官提交见分支 HEAD），代码与测试见 `research/phase95/`。交付件在 `02_ACTIVE/phase95_work/deliverables/`：`PHASE9_FINAL_ACCEPTANCE.json`、`PHASE10_INPUT_MANIFEST.json`、`PHASE9_FINAL_REPORT_CN.md`。
 - AutoDL 唯一采集：6 服务 RUNNING，单实例串行，wire 间隔 min `12.650357s`（>=12.65s），TLS/robots/WAF 边界未绕。独立 CLI `env -u PYTHONPATH` 跑 `p94_unified_dataset.py` 通过；跨设备备份 `/root/p95_cross_device_backup`（dev 2304→62）；写盘门禁 5–15 GiB，大 PDF 有限 256 MiB+EOF 门禁。
 - 多源拓展：新接入 `VERIFIED_ENROLLED` **17** 源（15 城，`>=3` 清洁去重），覆盖 4 类格式；候选真实首探 HTTP **60** 个。
 - 统一候选与三账：规范 `370601`（V2 `369,207` 零丢失+Pass3 `21`+在线闭合），较 P9.4 `369,878` 净增 `+723`。新增/详情补全/回复版本更新三账分开；12h/48h 冷却与时间戳未改（刷新状态 `PASS`）。未消费增量不删，`--mark-consumed` 确认消费。
