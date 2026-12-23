@@ -2,12 +2,13 @@
 
 目标：让研究人员从居民留言判断城市诉求结构、地方特色与跨期变化。保留原界面，最小改动。数据处理、标签验证与批量分类由数据同事负责；数据库结构、核心架构或统计口径重大变化先提方案确认。代码合并、数据就绪和生产部署分开汇报，不提交凭证、个人信息或居民未脱敏原文。
 
-## Phase 9.2 状态快照（最新）
-- 分支：`research/phase9.2-corpus-city-profile`（基线 `research/phase9.1-data-quality`，`bb43a72`），代码与复现说明见 `research/phase92/README.md`。
-- 生产数据：已通过热更新机制上线 V6 底表与事实包（`CITY-MASTER-V1-45bc470ad958`，事实包 sha 前缀 `844af065c3`），零容器重启/重建，`renderer.py`、compose、taxonomy 未改。执行时同事已于 `04:49Z` 更新 Web 容器（ID `83c19549…`），本次以该最新 Web 快照为保护基准原样保留，79 个静态文件 SHA256 未变。早期 `FRONTEND_FREEZE_BASELINE.json` 的 Web ID `2b1f82b4…` 已属旧值。回滚脚本在服务器 `/home/ubuntu/rads/backups/p92_before_v6_20261223T074109Z/rollback.sh`。
-- 六维覆盖：核心 11 指标净减缺失 185 格（三产绝对值 170→211 城，M 97→105 城，户籍 109→118 城）；`city_size_group_4` 完全不变。分位数规则未改，覆盖扩大使聊城/南充/珠海/甘孜 4 城分组标签微调。原 108 条零检索指标已补 55 条，其余 53 条及全表缺失项均附真实检索 URL 证据。
-- 新增居民诉求：本地 807 个未入库官方 Excel 离线清洗净得 368,890 条，与线上单实例采集合并去重后统一规范候选 **369,220 条**（合并时刻口径；线上仍在持续新增）。全部 `PENDING_ANNOTATION`、`statistics_eligible=False`、残留 PII 为 0，绝不混入生产统计与线上报告（生产 `identity_rows` 仍为 `4,582,548`）。
-- 本机交付物：`E:\居民政治诉求分析AGENT\02_ACTIVE\phase92_corpus_city_profile\deliverables\`（统一候选与各来源视图 Parquet、清单、108 对照表、规模替代表、生产证明 JSON）。实验室两个 systemd 服务（全局采集、快照导出）均 active/enabled。
+## Phase 9.4 状态快照（最新）
+- 分支：`research/phase9.4-sustained-collection-data-quality`（基线 `ddef4dd`），代码与单测见 `research/phase94/README.md`。
+- AutoDL 唯一采集：supervisord 六服务持续 RUNNING，单实例限速实测 `>=12.650s`（锚点补丁已修 12.49963s 抖动）。Band 145 回复/补详情、144 前向链（边界停、≤8 页）、143 窗口锁存交替回填/统计。启动脚本可在 supervisord 运行时恢复异常子服务；备份含恢复演练与独立副本；60s 看门狗运行。实验室零采集/守护任务。
+- 统一候选集：AutoDL `candidate_asset/current`（在 `/root/autodl-tmp/p93_persistent/` 下）每 10 分钟滚动，锚定 V2 `369,207`（丢失 0）+ Pass 3 净增 `21`（653,185/20,080 已桥接闭合）+ 在线去重增量（已超 `369,878` 且持续增长）。V2 原 58 列、全 `PENDING_ANNOTATION`、`statistics_eligible=False`，无回复日期不算效率天数，不进生产统计（`identity_rows` 仍 `4,582,548`）。
+- 24h/72h 指标：AutoDL `online_crawl/METRICS_24H_72H.json` 每 120s 更新；未满窗 `window_complete=false`，成熟时刻 24h=`2026-12-24T09:06:50Z`、72h=`2026-12-26T09:06:50Z`。
+- 生产 V8 已零重启纯数据热更（2026-12-23T14:11Z）：master `CITY-MASTER-V1-2f1ffdd041fe`（原 V7 `d8b0f1dc349e`）。人口结构 183→178、收入 18→16、人均 GDP 17→15、产业 17→16（规模 42 冻结），六维全齐 89→93；12 数值列零回归零变化。同事 Web `83c19549…`、静态指纹、`renderer.py`、compose、taxonomy 与容器前后不变。回滚：`/home/ubuntu/rads/backups/p94_before_v8_20261223T140919Z/rollback.sh`。
+- 报告与运维：见 `phase94_work/deliverables/` 下 `PHASE94_FINAL_REPORT_CN.md`（在 `E:\居民政治诉求分析AGENT\02_ACTIVE\` 下）与 `PHASE94_OPS_GUIDE_CN.md`。DeepSeek 标注/训练未启动；受限源需官方授权。
 
 ## 原有交接要点（保留同事分支与环境说明）
 仓库 `Harrison-HXLiu/Resident-Appeal-Analysis-Agent`。协作分支 `feature/platform-ui-v9` 与 `research/phase82-delivery-integration` 曾同在业务提交 `a5a3e31`（同事后续更新以远端为准，勿覆盖）。默认 main 是旧单城 Demo。协作前 `git fetch origin` 核对分叉，不强推。

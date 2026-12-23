@@ -145,6 +145,14 @@ def set_owner_mode_like(src_new: Path, dst_old: Path):
 
 # Atomic os.replace for data files (CSV/JSON only; taxonomy & renderer NOT touched)
 replace_order = ["CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv", "city_profile_rules.json", "NATIONAL_REPORT_FACTPACK_V1.json", "QUARTERS.json"]
+# Pre-swap integrity gate on unpacked incoming dir (before any production file is replaced)
+for _fn in replace_order:
+    assert (incoming / _fn).is_file(), f"pre-swap missing incoming file: {_fn}"
+assert (incoming / "artifacts" / "ARTIFACT_MANIFEST.json").is_file(), "pre-swap missing incoming artifacts manifest"
+assert hashlib.sha256((incoming / "CITY_PROFILE_289_SIX_DIM_MASTER_V1.csv").read_bytes()).hexdigest() == EXPECTED_MASTER_CSV_SHA, "pre-swap incoming master csv sha mismatch"
+_in_fp_sem = json.loads((incoming / "NATIONAL_REPORT_FACTPACK_V1.json").read_text(encoding="utf-8")).get("factpack_sha256")
+assert _in_fp_sem == EXPECTED_FP_SHA, f"pre-swap incoming factpack semantic sha mismatch: {_in_fp_sem} != {EXPECTED_FP_SHA}"
+assert json.loads((incoming / "artifacts" / "ARTIFACT_MANIFEST.json").read_text(encoding="utf-8"))["factpack_sha256"] == EXPECTED_FP_SHA, "pre-swap incoming artifacts manifest factpack sha mismatch"
 for fn in replace_order:
     old_p = phase9_data / fn
     new_p = incoming / fn
@@ -179,7 +187,7 @@ try:
     if not exchanged:
         raise OSError("renameat2 unavailable")
 except Exception:
-    bak_swap = phase9_data / f".artifacts_old_p93_{ts}"
+    bak_swap = phase9_data / f".artifacts_old_p94_{ts}"
     os.rename(old_art, bak_swap)
     os.rename(new_art, old_art)
     shutil.move(str(bak_swap), str(incoming / "artifacts"))

@@ -125,7 +125,7 @@ def compute_window_metrics(con: sqlite3.Connection, now_ts: float, window_s: flo
     ).fetchall()
     new_cnt = len(new_recs)
 
-    n_reply = n_dept = n_rdate = n_trip = n_city289 = n_cityname = n_body10 = n_full_core = 0
+    n_reply = n_dept = n_rdate = n_rdate_dept = n_trip = n_city289 = n_cityname = n_body10 = n_full_core = 0
     ym_dist = Counter()
     cities_set = set()
     city_names_set = set()
@@ -147,6 +147,8 @@ def compute_window_metrics(con: sqlite3.Connection, now_ts: float, window_s: flo
             n_dept += 1
         if rd:
             n_rdate += 1
+        if rd and dp:
+            n_rdate_dept += 1
         if has_r and has_rd and has_dp:
             n_trip += 1
         cid_s = str(cid or "")
@@ -255,6 +257,8 @@ def compute_window_metrics(con: sqlite3.Connection, now_ts: float, window_s: flo
             "with_reply_date_pct": round(100.0 * n_rdate / new_cnt, 2) if new_cnt else None,
             "complete_reply_body_date_dept_triplet_pct": round(100.0 * n_trip / new_cnt, 2) if new_cnt else None,
             "department_present_pct": round(100.0 * n_dept / new_cnt, 2) if new_cnt else None,
+            "with_official_reply_date_and_dept_incl_body_pending_pct": round(100.0 * n_rdate_dept / new_cnt, 2) if new_cnt else None,
+            "note_cn": "同一分母均为窗口内新记录数。部分平台列表页直接公布官方回复日期与回复部门但不展示回复正文，因此 with_reply_date_pct 可达 100% 而回复正文率（with_reply_body_pct）随详情补全逐步上升；正文未补齐但有官方日期与部门的记录不计 response_efficiency_days，统一以三要素完整率 complete_reply_body_date_dept_triplet_pct 衡量全回复字段。",
         },
         "field_coverage_on_new_messages": {
             "body_len_ge_10_pct": round(100.0 * n_body10 / new_cnt, 2) if new_cnt else None,
