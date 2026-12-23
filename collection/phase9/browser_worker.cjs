@@ -367,6 +367,23 @@ async function handle(cmd) {
     });
     context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'zh-CN' });
     await context.route(BLOCK_ROUTE, r => r.abort());
+    // Wire-level pacing guard: a single page.goto can make the SPA fire multiple data POSTs back-to-back.
+    // Python-side limiter only spaces goto calls; enforce >=10.5s between real wire continuations of /v1/threads/ POSTs
+    // by delaying route.continue() (never modifying payload/headers/signature, never forging responses).
+    context.__radsLastDataPostAt = 0;
+    await context.route(/\/v1\/threads\//, async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST') {
+        const now = Date.now();
+        const minGapMs = 10500;
+        const waitMs = Math.max(0, minGapMs - (now - context.__radsLastDataPostAt));
+        if (waitMs > 0) {
+          await new Promise(resolve => setTimeout(resolve, waitMs));
+        }
+        context.__radsLastDataPostAt = Date.now();
+      }
+      await route.continue();
+    });
     listPage = await context.newPage();
     detailPage = await context.newPage();
     const warmUrl = cmd.warmUrl || 'https://liuyan.people.com.cn/threads/list?fid=3966';

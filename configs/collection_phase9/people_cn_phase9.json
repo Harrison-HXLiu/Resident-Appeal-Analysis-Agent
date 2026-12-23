@@ -7,20 +7,28 @@
     "robots_observed": "User-agent: * Allow: / Sitemap: https://liuyan.people.com.cn/sitemap.xml",
     "public_window_note": "公开板块列表服务端窗口为近两年（timeSpan=2）；超过窗口的历史补采需官方书面授权/数据导出，不绕过窗口限制",
     "access_method": "Real Chromium official frontend session using its own vm.$http (official signature logic untouched); in-browser whitelist of publicly rendered fields only",
-    "non_public_fields_dropped": ["nickName", "ip", "ipPlace", "threadPlace", "userType", "backInfo", "backTimes"],
+    "non_public_fields_dropped": [
+      "nickName",
+      "ip",
+      "ipPlace",
+      "threadPlace",
+      "userType",
+      "backInfo",
+      "backTimes"
+    ],
     "pii_policy": "浏览器侧不落非公开字段；入库前再经 Phase2 privacy_rules v0.2.2 脱敏；脱敏后残留手机号/证件/固话/邮箱则隔离不入标准研究层",
     "copyright_and_reuse": "用户协议1.11限制转载/公开发行/商业使用，1.9.11禁止非法收集个人信息；页脚有未经书面授权禁止使用提示。本项目仅限内部非商业学术统计研究与语义归并，公开平台不展示居民原话，不公开发布原文；正式对外再发布/商用及超两年窗口历史补采须取得人民网书面授权",
     "bypass_forbidden": true
   },
   "workers": {
-    "count": 2,
+    "count": 1,
     "node_bin": "node",
     "call_timeout_s": 45,
     "warm_url": "https://liuyan.people.com.cn/threads/list?fid=3966"
   },
   "rate_limit": {
-    "min_interval_s": 2.2,
-    "jitter_s": 0.8
+    "min_interval_s": 10.0,
+    "jitter_s": 0.0
   },
   "schedule": {
     "weight_detail_new": 6,

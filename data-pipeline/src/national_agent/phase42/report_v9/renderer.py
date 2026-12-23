@@ -33,7 +33,7 @@ DIM_SECTION_TITLES = {
     "population": "（五）人口结构维度：不同人口结构城市的诉求差异",
     "region": "（六）区域位置维度：不同区域城市的诉求差异",
 }
-PLATFORM_SOURCE_CAVEAT = "发布包聚合表无平台来源维度，无法直接剔除平台结构效应，因此跨期比较同时给出连续城市 cohort 对照"
+PLATFORM_SOURCE_CAVEAT = "发布包聚合表无平台来源维度，无法直接剔除平台结构效应，因此跨期比较同时给出固定连续城市对照组序列"
 
 
 def fmt1(x: Any) -> str:
@@ -55,6 +55,14 @@ def istr(x: Any) -> str:
 def pp_diff(a: Any, b: Any) -> float:
     """Difference in percentage points computed before rounding (a minus b)."""
     return round(float(a) - float(b), 4)
+
+
+def pp_word(v: Any) -> str:
+    """Directional difference text in Chinese, never prints a negative minus inside （差...）."""
+    x = float(v or 0.0)
+    if abs(x) < 0.05:
+        return "基本持平（差值0.0个百分点）"
+    return f"高{fmt1(x)}个百分点" if x > 0 else f"低{fmt1(abs(x))}个百分点"
 
 
 def han_of_text(text: str) -> int:
@@ -120,6 +128,9 @@ def window_time_text(period: str) -> str:
     if period == "all":
         return "发布包全部观察季度（2005年9月至2026年11月范围内的索引季度）"
     m = re.match(r"^(\d{4})-(ALL|H1)$", period)
+    if re.fullmatch(r"\d{4}-Q[1-4]",period):
+        end = int(period[-1])*3
+        return f"{period[:4]}年{end-2}月—{end}月（{period[-2:]}）"
     if not m:
         return period
     return f"{m.group(1)}年1月—12月（Q1—Q4季度）" if m.group(2) == "ALL" else f"{m.group(1)}年1月—6月（Q1+Q2季度）"
@@ -127,7 +138,7 @@ def window_time_text(period: str) -> str:
 
 def _trend_view(factpack: dict, period: str) -> dict[str, Any]:
     """Pure-stdlib period-specific trend view from cached factpack matrices."""
-    wt = "H1" if period.endswith("-H1") else "ALL"
+    wt = period.split("-")[-1] if period != "all" else "ALL"
     base = factpack["trend_by_window_type"][wt]
     years = list(base["years"])
     den_by_y = {y: base["denominator_by_year"][y] for y in years}
@@ -226,6 +237,90 @@ def _trend_view(factpack: dict, period: str) -> dict[str, Any]:
         "coverage_warnings": base["coverage_warnings"],
         "l2_all_series": base["l2_year_matrix"],
     }
+
+
+_VISIBLE_TOKEN_MAP = [
+    ("（topic_ok_rows）", ""),
+    ("topic_ok_rows", "有效分类留言"),
+    ("region_official", "四大地区归属"),
+    ("reporting_region", "历史地理分区"),
+    ("official_published", "官方公布值"),
+    ("derived_same_year_official", "同年推算值"),
+    ("extra.cutpoints", "上方分类标准表"),
+    ("extra.fixed_cohort_values_pct", "对照组占比表"),
+    ("l1_shares_pooled_pct", "组内合并占比"),
+    ("share_of_scope_classified_pct", "组占全部有效留言比例"),
+    ("share_of_all_classified_pct", "组占全部有效留言比例"),
+    ("sample_n", "抽样样本量"),
+    ("support_in_l2_sample_share", "样本中含该表述的比例"),
+    ("support_in_sample_share", "聚类簇占比"),
+    ("paid_api_used=false", "未调用外部大模型"),
+    ("paid_api_used为false", "未调用外部大模型"),
+    ("paid_api_used", "外部接口调用标记"),
+    ("city_quarter_index", "城市-季度索引"),
+    ("city.parquet", "城市汇总表"),
+    ("index_messages_rows", "索引报告消息数"),
+    ("index_topic_ok_rows", "索引有效分类留言数"),
+    ("reply_date_present_rows", "含回复日期记录数"),
+    ("cohort", "对照组"),
+    ("pooled", "合并"),
+    ("topic_ok", "有效分类"),
+    ("该L1", "该一级领域"),
+    ("各L1", "各一级领域"),
+    ("L1内", "一级领域内"),
+    ("messages合计", "报告消息数合计"),
+    ("messages口径", "报告消息数口径"),
+]
+
+
+def _clean_visible(s: Any) -> Any:
+    if not isinstance(s, str):
+        return s
+    t = s
+    for a, b in _VISIBLE_TOKEN_MAP:
+        if a in t:
+            t = t.replace(a, b)
+    t = t.replace("对照组 对照", "对照组序列").replace("对照组对照", "对照组序列")
+    t = t.replace(" 对照组", "对照组").replace("对照组 ", "对照组")
+    t = t.replace("统计可用记录（符合统计纳入规则的记录）", "统计可用记录（符合统计纳入规则的记录）")
+    return t
+
+
+def _sanitize_block(b: dict) -> dict:
+    if not isinstance(b, dict):
+        return b
+    t = b.get("type")
+    if t in ("p", "note", "h1", "h2", "h3", "meta"):
+        if isinstance(b.get("text"), str):
+            b = dict(b, text=_clean_visible(b["text"]))
+    elif t == "table":
+        b = dict(b)
+        if isinstance(b.get("title"), str):
+            b["title"] = _clean_visible(b["title"])
+        if isinstance(b.get("note"), str):
+            n = _clean_visible(b["note"])
+            b["note"] = n if "分母" in n else n + "（占比指标的分母见本表及对应正文说明）"
+        b["columns"] = [dict(c, label=_clean_visible(c.get("label"))) for c in (b.get("columns") or []) if isinstance(c, dict)]
+        b["rows"] = [
+            {k: (_clean_visible(v) if isinstance(v, str) else v) for k, v in row.items()}
+            if isinstance(row, dict) else row
+            for row in (b.get("rows") or [])
+        ]
+    elif t == "chart":
+        c = b.get("chart")
+        if isinstance(c, dict):
+            c2 = dict(c)
+            if isinstance(c2.get("title"), str):
+                c2["title"] = _clean_visible(c2["title"])
+            if isinstance(c2.get("note"), str):
+                c2["note"] = _clean_visible(c2["note"])
+            c2["labels"] = [_clean_visible(x) for x in (c2.get("labels") or [])]
+            b = dict(b, chart=c2)
+    return b
+
+
+def _sanitize_block_list(vb: list[dict]) -> list[dict]:
+    return [_sanitize_block(b) for b in vb]
 
 
 class _Composer:
@@ -661,7 +756,7 @@ class _Composer:
 
         self._h3("（二）年度趋势对比分析")
         self._note(
-            f"长期趋势窗口类型为{win_lbl}，可比年份为{y0}—{y1}年共{len(years)}年；各年占比分母为该年对应窗口的全部有效分类留言（topic_ok_rows）。"
+            f"长期趋势窗口类型为{win_lbl}，可比年份为{y0}—{y1}年共{len(years)}年；各年占比分母为该年对应窗口的全部有效分类留言。"
             f"未纳入的不完整或早期低覆盖观察年份共{len(tr['excluded_years'])}个，剔除原因详见本节末与数据说明；固定连续城市对照组含{tr['fixed_cohort']['cohort_city_count']}个城市。"
         )
 
@@ -669,7 +764,7 @@ class _Composer:
         top5 = tr["top5_l1_series"]
         self._chart(
             "fig3_l1_annual_trend", "line",
-            f"{y0}—{y1}年全国前五位一级领域{'同期' if wt == 'H1' else ''}占比变化（{win_lbl}）",
+            f"{y0}—{y1}年全国前五位一级领域{'同期' if wt != 'ALL' else ''}占比变化（{win_lbl}）",
             "%",
             [str(y) for y in years],
             [
@@ -682,7 +777,7 @@ class _Composer:
                 }
                 for i, s in enumerate(top5)
             ],
-            f"分母为各年同一比较窗口（{win_lbl}）的全部有效分类留言（topic_ok_rows），不是固定城市分母；本图选取本期排名前5位的一级领域作背景序列，前10位完整背景序列已存于事实包。"
+            f"分母为各年同一比较窗口（{win_lbl}）的全部有效分类留言，不是固定城市分母；本图选取本期排名前5位的一级领域作背景序列，前10位完整背景序列已存于事实包。"
             f"各年城市覆盖不同，趋势解读须结合固定城市对照。",
             extra={
                 "years": [int(y) for y in years],
@@ -692,7 +787,7 @@ class _Composer:
                 "top10_background_series_count": len(tr["l1_series"]),
                 "coverage_note_short": "城市覆盖逐年变化，详见coverage_by_year",
             },
-            x_label="年份（同一窗口口径）" if wt == "ALL" else "年份（各年上半年同期）",
+            x_label="年份（同一窗口口径）" if wt == "ALL" else f"年份（各年{win_lbl}）",
         )
         cols3 = [("year", "年份")] + [(f"c_{s['l1_id']}", s["l1_name"]) for s in top5]
         rows3 = []
@@ -702,7 +797,7 @@ class _Composer:
                 r[f"c_{s['l1_id']}"] = pct1(s["values_pct"][j])
             rows3.append(r)
         self._table(
-            f"全国前五位一级领域历年{'同期' if wt == 'H1' else ''}占比（%）",
+            f"全国前五位一级领域历年{'同期' if wt != 'ALL' else ''}占比（%）",
             cols3, rows3,
             f"分母为各年对应窗口全部有效分类留言，各年分母依次为：{denom_list_txt}；图3仅列示前5位背景领域，事实包同时保留本期前10位一级领域背景序列。",
         )
@@ -727,7 +822,7 @@ class _Composer:
         top3 = tr["top3_l2_series"]
         self._chart(
             "fig4_top3_l2_trend", "line",
-            f"本期全国排名前三的二级事项历年{'同期' if wt == 'H1' else ''}占比变化（{y0}—{y1}年）",
+            f"本期全国排名前三的二级事项历年{'同期' if wt != 'ALL' else ''}占比变化（{y0}—{y1}年）",
             "%",
             [str(y) for y in years],
             [
@@ -740,8 +835,8 @@ class _Composer:
                 }
                 for i, s in enumerate(top3)
             ],
-            f"二级事项占比的分母为同期（{win_lbl}）全部有效分类留言（topic_ok_rows），而非所属一级领域留言数；"
-            f"图中主线为全样本口径，extra.fixed_cohort_values_pct与extra.fixed_cohort_series给出固定连续城市对照组（{tr['fixed_cohort']['cohort_city_count']}城）占比，cohort分母为对照组内同期有效分类留言数。",
+            f"二级事项占比的分母为同期（{win_lbl}）全部有效分类留言，而非所属一级领域留言数；"
+            f"图中主线为全样本口径，下方固定连续城市对照组附表同步列出对照组（{tr['fixed_cohort']['cohort_city_count']}城）各年占比，对照组分母为对照组内同期有效分类留言数。",
             extra={
                 "years": [int(y) for y in years],
                 "window_type": wt,
@@ -765,12 +860,12 @@ class _Composer:
             rows4.append(r)
             rows4c.append(rc)
         self._table(
-            f"本期全国前三位二级事项历年{'同期' if wt == 'H1' else ''}全样本占比",
+            f"本期全国前三位二级事项历年{'同期' if wt != 'ALL' else ''}全样本占比",
             cols4, rows4,
             f"分母为各年同窗口全部有效分类留言，具体各年分母为：{denom_list_txt}。",
         )
         self._table(
-            f"固定连续城市对照组中本期前三位二级事项历年{'同期' if wt == 'H1' else ''}占比",
+            f"固定连续城市对照组中本期前三位二级事项历年{'同期' if wt != 'ALL' else ''}占比",
             cols4, rows4c,
             f"分母为固定连续城市对照组（{tr['fixed_cohort']['cohort_city_count']}个城市）在各年同窗口内的有效分类留言数，各年对照组分母为："
             + "、".join(f"{y}年{istr(d)}条" for y, d in zip(years, tr["cohort_denominator_by_year"]))
@@ -889,15 +984,30 @@ class _Composer:
         self._h2("二、居民政策诉求结构性分析")
         self._p(
             f"本部分基于统一版本的城市属性底表（{master_ver}，底表城市数{master_total}个）将城市分别划入六个维度分组，"
-            f"比较各组内居民政策诉求的占比结构。分析以组内合并留言（pooled）占比为主口径，即某一级领域在某组内的占比，"
+            f"比较各组内居民政策诉求的占比结构。分析以组内合并留言占比为主口径，即某一级领域在某组内的占比，"
             f"分母为该组内本期有效分类留言总数；同时给出城市等权平均占比作为参考，即先算每个城市内部的一级领域占比，"
             f"再对组内本期有留言城市取简单算术平均。凡缺失相应维度属性的城市一律从该维度分组中剔除，不插补、不以省均值代填；"
             f"各维度有效属性城市所贡献的留言量占比并不相同，跨组差异为描述性统计关系，不作因果解释。"
         )
         self._note(
-            f"结构性分析统一分母规则：l1_shares_pooled_pct分母为各组内有效分类留言（L1计数之和）；"
-            f"share_of_all_classified_pct与share_of_scope_classified_pct分母为本期全部有效分类留言{istr(scope_total)}条，"
-            f"由于缺失属性城市被剔除，各组share_of_scope_classified_pct之和等于该维度留言覆盖率而非必然100%。"
+            f"结构性分析统一分母规则：组内合并占比的分母为各组内有效分类留言（一级领域计数之和）；"
+            f"各组占全部有效留言比例的分母为本期全部有效分类留言{istr(scope_total)}条。"
+            f"由于缺失属性城市被剔除，各组占全部有效留言比例之和等于该维度留言覆盖率而非必然100%。"
+        )
+        _gc_meta = (self.fp.get("grouping_rules") or {}).get("group_consistency_with_shared_rules") or {}
+        _gc_mis = sum(int(v.get("mismatched_cities", 0)) for v in _gc_meta.values()) if isinstance(_gc_meta, dict) else 0
+        _top_grp_bits = []
+        for _d in self.dims:
+            _gs = sorted(_d["groups"], key=lambda g: (-float(g.get("share_of_scope_classified_pct") or 0.0), str(g.get("group"))))
+            if _gs:
+                _g0 = _gs[0]
+                _top_grp_bits.append(f"{_d['label']}中{_g0['group']}占该期有效留言{fmt1(_g0['share_of_scope_classified_pct'])}%（{_g0['cities']}城）")
+        self._note(
+            f"城市分组统计与平台集中度提示：各组城市数、缺失剔除城市数与指标年份分布已在上方各维度表中逐项列明，"
+            f"底表分组标签与共享分组规则脚本逐城核对的不一致城市数合计为{istr(_gc_mis)}个。六维中留言集中度最高的分组依次为："
+            + "；".join(_top_grp_bits) +
+            "。上述集中度反映历史平台收录渠道与城市接入结构形成的样本构成，不代表各类型城市在全国人口、行政单位或现实治理工作量中的实际权重；"
+            "人口结构维度有效城市覆盖偏低时，仅作该有效子样本的描述性参考。"
         )
 
         top8_l1 = self.ov["all_l1"][:8]
@@ -915,8 +1025,8 @@ class _Composer:
             if dkey == "economic":
                 bc = d.get("gdp_basis_city_counts") or {}
                 basis_txt = (
-                    f" 人均GDP来源口径城市数：官方直接公布（official_published）{int(bc.get('official_published', 0))}城、"
-                    f"同年官方GDP与常住人口推算（derived_same_year_official）{int(bc.get('derived_same_year_official', 0))}城、"
+                    f" 人均GDP来源口径城市数：官方直接公布{int(bc.get('official_published', 0))}城、"
+                    f"同年官方GDP与常住人口推算{int(bc.get('derived_same_year_official', 0))}城、"
                     f"未标注来源{int(bc.get('未标注', 0))}城；不同来源分别披露、不作混同解释。"
                 )
 
@@ -938,7 +1048,7 @@ class _Composer:
                     {
                         "item": "统计分母与留言覆盖",
                         "content": (
-                            f"组内pooled占比分母为各组内有效分类留言数；占本期全部留言比分母为{istr(scope_total)}条；"
+                            f"组内合并占比分母为各组内有效分类留言数；占本期全部留言比分母为{istr(scope_total)}条；"
                             f"具有本维度属性的城市留言合计{istr(d['message_coverage_classified_rows'])}条，"
                             f"占本期全部有效分类留言的{fmt1(d['message_coverage_share_pct'])}%（分子除以上述分母{istr(d['message_coverage_denominator_rows'])}条）。"
                         ),
@@ -946,11 +1056,11 @@ class _Composer:
                     {"item": "指标年份分布", "content": f"{ydist_txt}。{d['year_note']}{basis_txt}"},
                     {"item": "数据来源与口径", "content": d["source_note"]},
                 ],
-                f"本表占比指标的分母已分别注明：组内pooled占比分母为各组有效分类留言，占本期全部留言比分母为本期全部有效分类留言{istr(scope_total)}条；缺失城市不参与分组分母。",
+                f"本表占比指标的分母已分别注明：组内合并占比分母为各组有效分类留言，占本期全部留言比分母为本期全部有效分类留言{istr(scope_total)}条；缺失城市不参与分组分母。",
             )
             self._note(
                 f"{dlabel}口径补充：并列值规则为{d['tie_rule']}。{d['caliber_notes'][0] if d['caliber_notes'] else ''}"
-                f"{d['caliber_notes'][1] if len(d['caliber_notes']) > 1 else ''}分类切点数值见extra.cutpoints及上表。"
+                f"{d['caliber_notes'][1] if len(d['caliber_notes']) > 1 else ''}分类标准与切点数值详见上方指标分类标准表。"
             )
 
             # Heatmap (top 8 L1 columns, full 18 L1 referenced in extra & factpack)
@@ -973,8 +1083,8 @@ class _Composer:
                 HEATMAP_IDS[dkey], "heatmap", f"不同{dlabel}城市主要诉求领域组内占比热力图（前8位一级领域）",
                 "%", [g["group"] for g in groups], hm_series,
                 f"分母为各组（行）组内有效分类留言数（见下方表格），每个单元格为该组内对应一级领域的pooled占比（%）；"
-                f"列展示本期全国前8位一级领域而非全部18个领域，故横向相加小于100%（全部18领域数组见事实包l1_shares_pooled_pct，ID列表见extra.full_l1_ids）；"
-                f"矩阵约定：rows=labels、cols=series、cell[j][i]=series[i].values[j]。",
+                f"列展示本期全国前8位一级领域而非全部18个领域，故横向相加小于100%（全部18个一级领域均已完整保留于附表与事实包）；"
+                f"热力图每行对应一个{dlabel}分组、每列对应一个一级领域。",
                 extra={
                     "matrix_convention": "rows=labels, cols=series, cell[j][i]=series[i].values[j]",
                     "matrix": hm_matrix,
@@ -1008,7 +1118,7 @@ class _Composer:
             self._table(
                 f"不同{dlabel}城市主要一级领域组内占比对照（前6位领域）",
                 tcols, trows,
-                f"各L1列分母为该组（行）组内有效分类留言数（“组内有效留言”列，等于该组18个一级领域计数之和），"
+                f"各一级领域列分母为该组（行）组内有效分类留言数（“组内有效留言”列，等于该组18个一级领域计数之和），"
                 f"“占本期全部有效留言”列分母为本期全部有效分类留言{istr(scope_total)}条；未纳入本表的其余12个一级领域在各组内仍存在，故前6列相加小于100%。",
             )
 
@@ -1124,7 +1234,7 @@ class _Composer:
             if best_w is not None:
                 _, wg, wl1, pv, ev, dpp = best_w
                 w_txt = (
-                    f"权重口径对照方面，在{wg['group']}组的{wl1['l1_name']}上，按留言量合并的组内占比（pooled）为{fmt1(pv)}%，"
+                    f"权重口径对照方面，在{wg['group']}组的{wl1['l1_name']}上，按留言量合并的组内合并占比为{fmt1(pv)}%，"
                     f"而组内{wg['cities_in_equal_weight_n']}个本期有留言城市的城市等权简单平均占比为{fmt1(ev)}%，两者相差{fmt1(abs(dpp))}个百分点；"
                     f"该组属性有效城市共{wg['cities']}个，其中{wg['cities_in_equal_weight_n']}个城市本期有留言进入等权平均。"
                     f"pooled受高留言量城市拉动，城市等权突出城市个体的普遍水平且非人口加权，两者并列有助于识别头部城市对组内均值的拉动方向。"
@@ -1192,7 +1302,7 @@ class _Composer:
 
         top3d = focus[:3]
         d_segs = [
-            f"{d['l1_name']}在资源型组为{fmt1(d['resource_share_pct'])}%、非资源型组为{fmt1(d['non_resource_share_pct'])}%（差{fmt1(d['diff_pp_resource_minus_non'])}个百分点）"
+            f"{d['l1_name']}在资源型组为{fmt1(d['resource_share_pct'])}%、非资源型组为{fmt1(d['non_resource_share_pct'])}%（资源型组较非资源型组{pp_word(d['diff_pp_resource_minus_non'])}）"
             for d in top3d
         ]
         p_r1 = (
@@ -1220,7 +1330,7 @@ class _Composer:
             f"{sem_r_txt}"
             f"解释这一对照时必须保留三重边界：其一，资源型城市依据2013年政策名录识别，未列入仅表示不在该版名单内，不等于这些城市完全不具有资源型产业或历史遗留负担；"
             f"其二，资源型身份与二产占比分组是重叠关系，不能把两组差异全部归因于资源开采本身；"
-            f"其三，上述组内占比分母为两类城市各自的留言总量，留言活跃度高的城市在pooled口径中权重更大，故描述性差异不作因果推断。"
+            f"其三，上述组内占比分母为两类城市各自的留言总量，留言活跃度高的城市在合并口径中权重更大，故描述性差异不作因果推断。"
         )
         self._p(p_r2, anchor_name="res_comp_b")
 
@@ -1236,7 +1346,7 @@ class _Composer:
                 {"name": "前6位一级领域平均组间极差", "values": [round(d["descriptive_spread"], 4) for d in self.dims], "color": "#2f5b88"},
                 {"name": "全部18个一级领域平均组间极差", "values": [round(d["descriptive_spread_all18"], 4) for d in self.dims], "color": "#d89b3c"},
             ],
-            "本图单位为百分点（组内pooled占比最大值减最小值的平均），各组占比的分母为各组内有效分类留言数；"
+            "本图单位为百分点（组内合并占比最大值减最小值的平均），各组占比的分母为各组内有效分类留言数；"
             "指标衡量的是本数据中的描述性差异幅度，不是统计显著性检验量，也不代表因果效应大小。",
             extra={
                 "dimension_keys": [d["key"] for d in self.dims],
@@ -1312,6 +1422,63 @@ class _Composer:
         )
         self._p(p_s2, anchor_name="synth_b")
 
+    def _identity_facts(self) -> dict[str, Any]:
+        """Identity vs statistics-eligible vs UNKNOWN denominator facts (uses precomputed factpack fields or exact fallback)."""
+        nc = self.nat_ctx or {}
+        cur_elig = int(nc.get("current_identity_rows") or 0)
+        dup_rows = int(nc.get("duplicate_ingestion_rows") or 0)
+        ident_rows = int(nc.get("identity_rows") or (cur_elig + dup_rows))
+        unk_geo = int(nc.get("unknown_geography_rows") or 0)
+        nat_tok = int(nc.get("topic_ok_rows") or 0)
+        non_tok = int(nc.get("non_topic_ok_eligible_rows") if nc.get("non_topic_ok_eligible_rows") is not None else max(0, cur_elig - nat_tok))
+
+        def _p2(num: float, den: float, pre_key: str) -> float:
+            if nc.get(pre_key) is not None:
+                return float(nc[pre_key])
+            return round(100.0 * num / den, 2) if den > 0 else 0.0
+
+        return {
+            "ident_rows": ident_rows, "cur_elig": cur_elig, "dup_rows": dup_rows, "unk_geo": unk_geo,
+            "nat_tok": nat_tok, "non_tok": non_tok,
+            "elig_pct": _p2(cur_elig, ident_rows, "stats_eligible_share_of_identity_pct"),
+            "dup_pct": _p2(dup_rows, ident_rows, "duplicate_share_of_identity_pct"),
+            "unk_geo_elig_pct": _p2(unk_geo, cur_elig, "unknown_geo_share_of_current_eligible_pct"),
+            "tok_elig_pct": _p2(nat_tok, cur_elig, "topic_ok_share_of_current_eligible_pct"),
+            "non_tok_elig_pct": _p2(non_tok, cur_elig, "non_topic_ok_share_of_current_eligible_pct"),
+        }
+
+    def _recon_texts(self) -> tuple[str, str]:
+        rec = self.den_rec or {}
+        f = self._identity_facts()
+        total_ok = self.ov["total_classified"]
+        idx_ok = rec.get("index_topic_ok_sum", total_ok)
+        nat_ok = rec.get("national_overview_topic_ok_rows", idx_ok)
+        city_ok = rec.get("city_parquet_topic_ok_sum", idx_ok)
+        diff_city_idx = rec.get("difference_city_parquet_minus_index_topic_ok", city_ok - idx_ok)
+        diff_nat_city = rec.get("difference_national_minus_city_parquet_topic_ok", nat_ok - city_ok)
+        full = (
+            f"第二，发布包内部不同统计口径的分母已完成勾稽核对，身份记录数与统计可用数严格分开。全部当前身份记录（含重复入库行）为{istr(f['ident_rows'])}条，"
+            f"其中重复入库排除{istr(f['dup_rows'])}条（占全部当前身份记录的{fmt2(f['dup_pct'])}%），剔除后统计可用记录（符合统计纳入规则的记录）为{istr(f['cur_elig'])}条，"
+            f"占全部当前身份记录的{fmt2(f['elig_pct'])}%；该统计可用记录数是身份层面的统计基数，不作议题占比分母。"
+            f"统计可用记录中，有效分类留言为{istr(f['nat_tok'])}条（占统计可用记录的{fmt2(f['tok_elig_pct'])}%），"
+            f"未形成有效主题分类的记录为{istr(f['non_tok'])}条（占统计可用记录的{fmt2(f['non_tok_elig_pct'])}%，即主题分类未知部分，单列保留、不强行归入任一领域）；"
+            f"地域归属为未知的统计可用记录为{istr(f['unk_geo'])}条（占统计可用记录的{fmt2(f['unk_geo_elig_pct'])}%，保留于全国口径但按规则不摊入任何已知城市）。"
+            f"有效分类留言口径下：全国统计概览合计{istr(nat_ok)}条（含未知地域归属和无有效季度归属记录），城市汇总统计表合计{istr(city_ok)}条，"
+            f"城市-季度索引合计与地图一级、二级主题聚合表合计均为{istr(idx_ok)}条，三者逐城市-季度核对一致。"
+            f"差额精确分解为：可报告城市但无有效季度索引归属差额{istr(diff_city_idx)}条、未知地域归属城市的有效分类留言差额{istr(diff_nat_city)}条，"
+            f"合计差额{istr(nat_ok - idx_ok)}条。为使分子（主题聚合留言数）与分母同范围且18个一级领域占比之和约为100%，"
+            f"本报告全国概览、趋势和城市分组统一采用城市-季度索引有效分类留言分母。"
+        )
+        concise = (
+            f"分母与身份口径勾稽：全部当前身份记录{istr(f['ident_rows'])}条含重复入库{istr(f['dup_rows'])}条（占{fmt2(f['dup_pct'])}%），"
+            f"剔除后统计可用记录{istr(f['cur_elig'])}条（占全部当前身份记录的{fmt2(f['elig_pct'])}%，非议题占比分母）；"
+            f"其中有效分类留言{istr(f['nat_tok'])}条（占统计可用记录的{fmt2(f['tok_elig_pct'])}%），主题分类未知记录{istr(f['non_tok'])}条（占{fmt2(f['non_tok_elig_pct'])}%），"
+            f"地域未知记录{istr(f['unk_geo'])}条（占统计可用记录的{fmt2(f['unk_geo_elig_pct'])}%，不摊入城市）。"
+            f"全国全量有效分类留言{istr(nat_ok)}条较城市-季度索引{istr(idx_ok)}条多{istr(nat_ok - idx_ok)}条"
+            f"（无有效季度归属差额{istr(diff_city_idx)}条、未知地域归属有效留言差额{istr(diff_nat_city)}条），本报告议题占比统一采用同范围的索引口径分母。"
+        )
+        return full, concise
+
     def _build_response_and_notes(self, cl: int) -> None:
         resp = self.resp
         hist = resp.get("historical_response_efficiency", {})
@@ -1345,7 +1512,7 @@ class _Composer:
         if rc_p:
             resp_p2 = (
                 f"回到本期议题统计范围，{self.period_label}城市-季度索引内的报告消息总数（messages口径）为{istr(rc_p.get('index_messages_rows', 0))}条，"
-                f"其中含回复日期的记录（reply_date_present_rows）为{istr(rc_p.get('reply_date_present_rows', 0))}条，"
+                f"其中含回复日期的记录为{istr(rc_p.get('reply_date_present_rows', 0))}条，"
                 f"占同期索引内报告消息总数的{fmt1(rc_p.get('reply_date_present_share_of_messages_pct', 0.0))}%"
                 f"（该比例分母为{istr(rc_p.get('index_messages_rows', 0))}条报告消息，而非{istr(rc_p.get('index_topic_ok_rows', 0))}条有效分类留言，两个分母严格区分）。"
                 f"本期有效回复时间差记录为{istr(rc_p.get('valid_reply_interval_rows', 0))}条。发布包城市-季度索引仅提供回复时间计数、不提供区间分位明细，"
@@ -1368,29 +1535,15 @@ class _Composer:
         total_ok = self.ov["total_classified"]
         denom_l1 = self.ov["denominator_used"]
         p_n1 = (
-            f"第一，统计分母体系统一且逐层明确。一级领域占比（图1、图3）的分母为对应时期全部有效分类留言（topic_ok_rows），"
+            f"第一，统计分母体系统一且逐层明确。一级领域占比（图1、图3）的分母为对应时期全部有效分类留言，"
             f"本期分母为{istr(denom_l1)}条；一级领域内部二级事项占比（图2分段、十大领域小节）的分母为所属一级领域的有效分类留言数，"
             f"例如本期第一位领域{self.ov['top10_l1'][0]['l1_name']}的领域内分母为其自身有效分类留言{istr(self.ov['top10_l1'][0]['count'])}条；图4及长期趋势中二级事项的占比分母为同期全部有效分类留言，"
-            f"不随所属一级领域规模变化；城市分组分析中组内pooled占比的分母为各组内有效分类留言数，而各组“占本期全部留言”比例的分母为本期全部有效分类留言{istr(total_ok)}条。"
+            f"不随所属一级领域规模变化；城市分组分析中组内合并占比的分母为各组内有效分类留言数，而各组“占本期全部留言”比例的分母为本期全部有效分类留言{istr(total_ok)}条。"
             f"正文百分比和百分点差值均由未舍入数值计算后四舍五入保留一位小数，因此个别分项直接用显示值相减可能有0.1个百分点尾差。"
         )
         self._p(p_n1, anchor_name="note_den")
 
-        rec = self.den_rec
-        idx_ok = rec.get("index_topic_ok_sum", total_ok)
-        nat_ok = rec.get("national_overview_topic_ok_rows", idx_ok)
-        city_ok = rec.get("city_parquet_topic_ok_sum", idx_ok)
-        diff_city_idx = rec.get("difference_city_parquet_minus_index_topic_ok", city_ok - idx_ok)
-        diff_nat_city = rec.get("difference_national_minus_city_parquet_topic_ok", nat_ok - city_ok)
-        p_n2 = (
-            f"第二，发布包内部不同统计口径的分母已完成勾稽核对。全国统计概览文件中的topic_ok_rows为{istr(nat_ok)}条，"
-            f"对应全量正式分类有效记录（含未知地域归属和无有效季度归属的记录）；city.parquet按可报告地理城市汇总的topic_ok_rows合计为{istr(city_ok)}条；"
-            f"城市-季度索引的topic_ok_rows合计、地图一级主题聚合表messages合计与地图二级主题聚合表messages合计三者均为{istr(idx_ok)}条，"
-            f"且逐城市-季度单元核对一致。三者差额可精确分解：城市汇总比季度索引多{istr(diff_city_idx)}条（属可报告城市但无有效季度索引归属的topic_ok记录），"
-            f"全国概览比城市汇总多{istr(diff_nat_city)}条（属未知地理归属城市的topic_ok记录），合计差额{istr(nat_ok - idx_ok)}条。"
-            f"为保证分子（主题聚合留言数）与分母严格同范围、使18个一级领域占比之和约为100%，本报告全国概览、趋势和城市分组统一采用城市-季度索引口径的topic_ok_rows分母，"
-            f"不使用包含未知地域和无有效季度记录的全国总分母去配地图分子。此外，全国当前身份记录数{istr(self.nat_ctx.get('current_identity_rows', 0))}条为实体身份背景指标，不作议题占比分母。"
-        )
+        p_n2 = self._recon_texts()[0]
         self._p(p_n2, anchor_name="note_recon")
 
         dim_cov_bits = "、".join(f"{d['label']}{d['sample_cities']}城（留言覆盖{fmt1(d['message_coverage_share_pct'])}%）" for d in self.dims)
@@ -1410,7 +1563,7 @@ class _Composer:
             f"产业结构主口径对非资源城市二产占比计算25%和75%分位后应用于全部有二产数据的城市，不使用样稿中的40%或60%演示阈值，"
             f"第二产业含建筑业、不等同纯制造业，资源型名单标识独立重叠且未列入不等于没有资源型特征；"
             f"人口结构M值为同一年份常住人口与户籍人口存量差占户籍人口比重，不是年度净迁移率，户籍人口缺失或年份不配对的样本不计算M；"
-            f"区域位置使用国家统计局四大经济区域映射（region_official），与平台历史华东华北等区域字段不同。"
+            f"区域位置使用国家统计局四大经济区域划分，与平台历史华东、华北等传统地理分区字段不同。"
         )
         self._p(p_n4, anchor_name="note_caliber")
 
@@ -1418,7 +1571,7 @@ class _Composer:
         p_n5 = (
             f"第五，跨期比较受覆盖扩张与平台结构限制。本报告趋势窗口采用{tr['window_label']}口径，"
             f"仅纳入窗口季度完整且满足可比留言量与城市数下限的年份（{tr['years'][0]}—{tr['years'][-1]}年），"
-            f"观察期内未满足条件的年份（如缺少部分季度或仅个别城市残留尾记录的年份）均不进入长期趋势线；H1报告采用各年Q1与Q2同期窗口比较，不与全年口径混算。"
+            f"观察期内未满足条件的年份（如缺少部分季度或仅个别城市残留尾记录的年份）均不进入长期趋势线；各年只比较相同报告期。"
             f"固定连续城市对照组由在趋势各年均具备完整窗口季度索引记录的{tr['fixed_cohort']['cohort_city_count']}个城市组成，"
             f"其定义和逐年分母已在图4对照表及事实包中完整披露；固定组可减少城市进出样本造成的偏差，但不能消除同一批城市内部平台活跃度与留言结构的变化。"
             f"{PLATFORM_SOURCE_CAVEAT}。"
@@ -1427,12 +1580,12 @@ class _Composer:
 
         p_n6 = (
             f"第六，语义证据的边界与整体代表性声明。正文所引具体短表述全部来自公开版语义证据文件，其样本来自约199万条去重标注候选池的平台均衡分层抽样"
-            f"（每个二级事项抽样上限400条，单平台占比受约束），与发布包全量统计分母不同。正文统一引用“样本中含该表述的比例”（support_in_l2_sample_share），"
-            f"分母为该二级事项的抽样样本量sample_n（各段已标明n值），该比例既不是聚类簇占比（support_in_sample_share），更不是全国留言总体发生率，"
+            f"（每个二级事项抽样上限400条，单平台占比受约束），与发布包全量统计分母不同。正文统一引用“样本中含该表述的比例”，"
+            f"分母为该二级事项的抽样样本量（各段已标明样本量数值），该比例既不是聚类簇内部占比，更不是全国留言总体发生率，"
             f"绝不能乘以全量留言人数推断涉及人数。展示前已按明确规则过滤“石沉大海”“十全十美”“严重影响”及客套感谢类空泛或称谓短语；"
             f"轮廓系数偏低的二级事项其短语仅作软语义方向参考，未纳入52项公开抽样的二级事项一律不编写痛点短语。"
             f"内容短语仅用于研究语义归并，不构成新增正式三级标签。最后，留言反映平台收录样本中的诉求表达结构，不等于全体居民的问题发生率；"
-            f"描述性差异不解释为因果。本报告全文由确定性统计与模板程序生成，paid_api_used为false，未调用任何外部大模型接口。"
+            f"描述性差异不解释为因果。本报告全文由确定性统计与模板程序生成，未调用任何外部大模型接口。"
         )
         self._p(p_n6, anchor_name="note_sem")
 
@@ -1443,10 +1596,10 @@ class _Composer:
             self.core_phrases.add(ph)
         return {"type": "p", "text": t}
 
-    def _pick_compact_phrases(self, l2_ids: list[str], max_total: int = 2, per_l2: int = 1) -> list[dict]:
+    def _pick_compact_phrases(self, l2_ids: list[str], max_total: int = 2, per_l2: int = 1, offset: int = 0) -> list[dict]:
         picked: list[dict] = []
         chosen_strings: list[str] = []
-        for lid in l2_ids:
+        for li, lid in enumerate(l2_ids):
             se = self.sem.get(lid)
             if not se or not se.get("covered"):
                 continue
@@ -1455,6 +1608,9 @@ class _Composer:
                 ph = issue.get("phrase")
                 if ph in self.allowed_phrases and ph not in cands:
                     cands.append(ph)
+            if cands and offset:
+                off = (offset + li) % len(cands)
+                cands = cands[off:] + cands[:off]
             got = 0
             for p in cands:
                 if p in self.core_phrases or p in chosen_strings:
@@ -1504,19 +1660,19 @@ class _Composer:
             s += "（轮廓偏低仅作软参考）"
         return s
 
-    def _concise_l1_p(self, item: dict, cl: int) -> str:
+    def _concise_l1_p(self, item: dict, cl: int, phrase_offset: int = 0) -> str:
         t3 = item["top3_l2"]
         oth = item["other_l2_in_l1"]
         if not t3:
             return f"{item['l1_name']}占全部有效分类留言{fmt1(item['share_pct'])}%（{istr(item['count'])}条，第{istr(item['rank'])}位），暂无细分二级事项计数，差异不作因果解释。"
         lid_order = [t3[k]["l2_id"] for k in range(min(2, len(t3)))]
         if cl < 2:
-            picked = self._pick_compact_phrases(lid_order[:1], max_total=2, per_l2=2)
+            picked = self._pick_compact_phrases(lid_order[:1], max_total=2, per_l2=2, offset=phrase_offset)
             if len(picked) < 2:
-                more = self._pick_compact_phrases(lid_order[1:], max_total=2 - len(picked), per_l2=1)
+                more = self._pick_compact_phrases(lid_order[1:], max_total=2 - len(picked), per_l2=1, offset=phrase_offset + 1)
                 picked.extend(more)
         else:
-            picked = self._pick_compact_phrases(lid_order, max_total=1, per_l2=1)
+            picked = self._pick_compact_phrases(lid_order, max_total=1, per_l2=1, offset=phrase_offset)
         if cl == 2:
             if picked:
                 d = picked[0]
@@ -1547,6 +1703,26 @@ class _Composer:
                 txt += f"该领域在{self.trend['years'][0]}年同窗口占比为{fmt1(ls['values_pct'][0])}%，可与长期位次对照阅读。"
         return txt
 
+    def _l1_fact_only_p(self, item: dict) -> str:
+        """Real-fact L1 paragraph with no corner-bracket phrase citation (reduces semantic phrase fatigue)."""
+        t3 = item["top3_l2"]
+        oth = item["other_l2_in_l1"]
+        if not t3:
+            return f"{item['l1_name']}占全部有效分类留言{fmt1(item['share_pct'])}%（{istr(item['count'])}条，第{istr(item['rank'])}位），暂无细分二级事项计数，不作因果推断。"
+        t_names = "、".join(x["l2_name"] for x in t3)
+        shs = "、".join(f"{fmt1(x['share_in_l1_pct'])}%" for x in t3)
+        ls = next((s for s in self.trend["l1_series"] if s["l1_id"] == item["l1_id"]), None)
+        chg_txt = ""
+        if ls:
+            chg = float(ls["change_pp"])
+            direction = "上升" if chg >= 0 else "下降"
+            chg_txt = f"同窗口长期对照中该领域占比首尾{direction}{fmt1(abs(chg))}个百分点，"
+        return (
+            f"{item['l1_name']}占全部有效分类留言{fmt1(item['share_pct'])}%（{istr(item['count'])}条，第{istr(item['rank'])}位），"
+            f"{t_names}居本领域前三，占本领域留言分别为{shs}（分母为该领域有效留言），前三合计{fmt1(item['top3_l2_share_sum_in_l1_pct'])}%、"
+            f"其他二级事项合计占{fmt1(oth['share_in_l1_pct'])}%；{chg_txt}头部事项集中与细分需求并存，差异不作因果外推。"
+        )
+
     def _short_shape(self, values: list[float]) -> str:
         if len(values) < 2:
             return "序列点少"
@@ -1559,7 +1735,7 @@ class _Composer:
             return "总体趋降"
         return f"波动变化（升{nu}次降{nd}次）"
 
-    def _concise_trend_l2_p(self, s: dict, k: int, cl: int) -> str:
+    def _concise_trend_l2_p(self, s: dict, k: int, cl: int, phrase_offset: int = 0, with_phrase: bool = True) -> str:
         vals, cvals = s["values_pct"], s["cohort_values_pct"]
         years = self.trend["years"]
         mx, mn = max(vals), min(vals)
@@ -1568,8 +1744,13 @@ class _Composer:
         same = (chg > 0 and cchg > 0) or (chg < 0 and cchg < 0) or (chg == 0 and cchg == 0)
         dir_txt = "方向一致" if same else "方向不同"
         max_p = 2 if cl == 0 else 1
-        pk = self._pick_compact_phrases([s["l2_id"]], max_total=max_p, per_l2=max_p)
-        ev = self._fmt_compact_phrases(pk) + "。" if pk else "该事项未纳入本轮公开语义抽样，不推断痛点短语。"
+        pk = self._pick_compact_phrases([s["l2_id"]], max_total=max_p, per_l2=max_p, offset=phrase_offset) if with_phrase else []
+        if pk:
+            ev = self._fmt_compact_phrases(pk) + "。"
+        elif with_phrase:
+            ev = "该事项未纳入本轮公开语义抽样，不推断痛点短语。"
+        else:
+            ev = f"统计分母为各年同窗口全部有效分类留言，首尾占比差值为{fmt1(abs(chg))}个百分点（未舍入值计算）。"
         extra_mid = ""
         if cl >= 1 and all(y in years for y in ("2020", "2022")):
             v20, v22 = vals[years.index("2020")], vals[years.index("2022")]
@@ -1582,12 +1763,12 @@ class _Composer:
             f"（变动{fmt1(cchg)}个百分点），方向{dir_txt}。{ev}"
         )
 
-    def _concise_shift_p(self, sh: dict, l1_chg: float, si: int, cl: int) -> str:
+    def _concise_shift_p(self, sh: dict, l1_chg: float, si: int, cl: int, phrase_offset: int = 0, with_phrase: bool = True) -> str:
         inc, dec = sh.get("largest_increase"), sh.get("largest_decrease")
         if not inc or not dec:
             return f"{sh['l1_name']}在基期筛选后样本事项有限，不对其内部消长作定量推断。"
         rel = "超过一级整体变动幅度" if abs(inc["change_pp"]) > abs(l1_chg) else "未超过一级整体变动幅度"
-        pk = self._pick_compact_phrases([inc["l2_id"], dec["l2_id"]], max_total=2 if cl == 0 else 1, per_l2=1)
+        pk = self._pick_compact_phrases([inc["l2_id"], dec["l2_id"]], max_total=2 if cl == 0 else 1, per_l2=1, offset=phrase_offset) if with_phrase else []
         if pk:
             d = pk[0]
             ev = f"「{d['phrase']}」的样本中含该表述的比例（分母为{d['l2_name']}抽样样本量n={istr(d['n'])}）为{fmt1(d['pct'])}%"
@@ -1595,8 +1776,10 @@ class _Composer:
                 d2 = pk[1]
                 ev += f"，「{d2['phrase']}」为{fmt1(d2['pct'])}%"
             ev += "。"
-        else:
+        elif with_phrase:
             ev = "变动事项未纳入本轮公开语义抽样，不推断痛点短语。"
+        else:
+            ev = "占比变化按未舍入值计算，分母为各年同窗口全部有效分类留言。"
         return (
             f"{sh['l1_name']}内基期≥0.5%的{sh['eligible_child_l2_n']}个事项中，{inc['l2_name']}由{fmt1(inc['start_share_pct'])}%变为{fmt1(inc['end_share_pct'])}%"
             f"（{fmt1(inc['change_pp'])}个百分点），{dec['l2_name']}由{fmt1(dec['start_share_pct'])}%变为{fmt1(dec['end_share_pct'])}%"
@@ -1641,7 +1824,7 @@ class _Composer:
         w_txt = ""
         if best_w:
             _, wg, l1nm, pv, ev = best_w
-            w_txt = f"{wg['group']}{l1nm}合并占{fmt1(pv)}%、等权{fmt1(ev)}%（差{fmt1(abs(pp_diff(pv, ev)))}个百分点）；"
+            w_txt = f"{wg['group']}{l1nm}合并占{fmt1(pv)}%、等权{fmt1(ev)}%（差值{fmt1(abs(pp_diff(pv, ev)))}个百分点）；"
 
         low_txt = ""
         if d["key"] == "population" or d["sample_share_of_cities_pct"] < 50.0:
@@ -1663,7 +1846,7 @@ class _Composer:
         out = (
             f"{d['label']}有效{istr(d['sample_cities'])}城（剔缺失{istr(d['missing_cities'])}城占{fmt1(d['missing_share_of_cities_pct'])}%），"
             f"留言覆盖{fmt1(d['message_coverage_share_pct'])}%（分母{istr(scope_total)}条）；各组城市/留言比为{cities_seq}。"
-            f"组内pooled占比（分母为各组有效留言）极差前三：{sp_sh}，极差{sp_vals}个百分点。{l2_txt}{maj_txt}{ph_txt}{w_txt}{low_txt}"
+            f"组内合并占比（分母为各组有效留言）极差前三：{sp_sh}，极差{sp_vals}个百分点。{l2_txt}{maj_txt}{ph_txt}{w_txt}{low_txt}"
             f"差异受年份与平台结构影响，不作因果解释。"
         )
         if han_of_text(out) < 230:
@@ -1742,7 +1925,7 @@ class _Composer:
             return [{"type": "note", "text": (
                 f"内部结构更替口径说明：选取本期排名前4位一级领域（及补充小节前10位领域）在{y0}年与{y1}年同窗口间比较二级事项占比；"
                 f"仅纳入基期（{y0}年同窗口）占全国全部有效分类留言比重≥0.5%的二级事项以避免极小基数噪声；"
-                f"此处二级事项占比的分母为各年同窗口全部有效分类留言（topic_ok_rows），非所属一级领域留言数。"
+                f"此处二级事项占比的分母为各年同窗口全部有效分类留言，非所属一级领域留言数。"
             )}]
         if aname and re.fullmatch(r"shift_\d+", aname):
             si = int(aname.split("_")[1])
@@ -1779,7 +1962,7 @@ class _Composer:
             rg, ng = rc["resource_group"], rc["non_resource_group"]
             f3 = rc["focus_l1"][:3]
             ftxt = "；".join(
-                f"{f['l1_name']}资源型{fmt1(f['resource_share_pct'])}%对非资源型{fmt1(f['non_resource_share_pct'])}%（差{fmt1(f['diff_pp_resource_minus_non'])}个百分点）"
+                f"{f['l1_name']}资源型{fmt1(f['resource_share_pct'])}%对非资源型{fmt1(f['non_resource_share_pct'])}%（前者较后者{pp_word(f['diff_pp_resource_minus_non'])}）"
                 for f in f3
             )
             rt = rg["top_l2"][0]["l2_name"] if rg["top_l2"] else "—"
@@ -1818,14 +2001,14 @@ class _Composer:
             if rc_p:
                 return [self._core_p_block(
                     f"本期城市-季度索引内报告消息{istr(rc_p.get('index_messages_rows', 0))}条中含回复日期记录{istr(rc_p.get('reply_date_present_rows', 0))}条，"
-                    f"占{fmt1(rc_p.get('reply_date_present_share_of_messages_pct', 0.0))}%（分母为同期索引报告消息数而非有效分类留言{istr(rc_p.get('index_topic_ok_rows', 0))}条）；"
+                    f"占{fmt1(rc_p.get('reply_date_present_share_of_messages_pct', 0.0))}%（分母为同期索引报告消息数而非有效分类留言）；"
                     f"索引不含区间明细，故不虚构本期P90。{mode_n}已记录时间差也不等于问题实际解决质量。"
                 )]
             return [self._core_p_block(f"{mode_n}本期回复时间分布数据不足，不虚构本期耗时指标。")]
         if aname == "note_den":
             return [self._core_p_block(
-                f"分母规则汇总：一级占比分母为同期全部有效分类留言（本期{istr(ov['denominator_used'])}条）；L1内二级占比分母为该L1有效分类留言；"
-                f"图4二级占比分母为同期全部有效分类留言；城市分组pooled占比分母为组内有效分类留言（并附非人口加权的城市等权参考）；"
+                f"分母规则汇总：一级占比分母为同期全部有效分类留言（本期{istr(ov['denominator_used'])}条）；一级领域内二级占比分母为该L1有效分类留言；"
+                f"图4二级占比分母为同期全部有效分类留言；城市分组合并占比分母为组内有效分类留言（并附非人口加权的城市等权参考）；"
                 f"“占本期全部留言”比例分母为本期全部有效分类留言{istr(ov['total_classified'])}条。所有正文比例按未舍入值计算后四舍五入保留一位小数。"
             )]
         if aname == "note_recon":
@@ -1838,11 +2021,11 @@ class _Composer:
             sem_note = str((self.fp.get("semantic_display_filter") or {}).get("phrases_display_note", ""))
             return [
                 self._core_p_block(
-                    "语义短语来自约199万条去重候选池的平台均衡抽样（单L2上限400条），统一引用样本中含该表述的比例（分母为各L2抽样样本量），"
-                    "非全国发生率；空泛短语已滤除，低轮廓事项仅作软参考，未抽样L2不写痛点。内容短语仅用于研究语义归并，不构成新增正式三级标签。"
+                    "语义短语来自约199万条去重候选池的平台均衡抽样（单个二级事项上限400条），统一引用样本中含该表述的比例（分母为各二级事项抽样样本量），"
+                    "非全国发生率；空泛短语已滤除，低轮廓事项仅作软参考，未抽样二级事项不写痛点。内容短语仅用于研究语义归并，不构成新增正式三级标签。"
                     "留言结构不等同全体居民问题发生率，差异不作因果解释。"
                 ),
-                {"type": "note", "text": sem_note + " 平台留言受收录渠道与用户表达意愿影响，描述性差异不解释为因果；本报告未调用外部大模型API（paid_api_used=false）。"},
+                {"type": "note", "text": sem_note + " 平台留言受收录渠道与用户表达意愿影响，描述性差异不解释为因果；本报告由确定性程序生成，未调用外部大模型接口。"},
             ]
         return [{"type": "note", "text": stext}] if stext else []
 
@@ -1931,7 +2114,7 @@ class _Composer:
             rc = self.rc
             rg, ng = rc["resource_group"], rc["non_resource_group"]
             f2 = rc["focus_l1"][:2]
-            ft = "；".join(f"{f['l1_name']}资源型{fmt1(f['resource_share_pct'])}%对非资源型{fmt1(f['non_resource_share_pct'])}%（差{fmt1(f['diff_pp_resource_minus_non'])}个百分点）" for f in f2)
+            ft = "；".join(f"{f['l1_name']}资源型{fmt1(f['resource_share_pct'])}%对非资源型{fmt1(f['non_resource_share_pct'])}%（前者较后者{pp_word(f['diff_pp_resource_minus_non'])}）" for f in f2)
             return (
                 f"资源型（2013名单）{rg['cities']}城留言{istr(rg['topic_ok_rows'])}条（占全部留言{fmt1(rg['share_of_scope_classified_pct'])}%），"
                 f"未列入名单{ng['cities']}城{istr(ng['topic_ok_rows'])}条（{fmt1(ng['share_of_scope_classified_pct'])}%）。占比差居前的是{ft}（分母为各组内有效留言）；"
@@ -1961,12 +2144,12 @@ class _Composer:
             )
         if aname == "note_den":
             return (
-                f"分母规则：一级与图4二级占比分母为同期全部有效分类留言（本期{istr(ov['total_classified'])}条）；L1内二级分母为该L1有效留言；"
+                f"分母规则：一级与图4二级占比分母为同期全部有效分类留言（本期{istr(ov['total_classified'])}条）；一级领域内二级分母为该L1有效留言；"
                 f"城市分组pooled分母为组内有效留言（另附城市等权均值）；各组占全部留言比分母为本期全部有效留言{istr(ov['total_classified'])}条。"
             )
         if aname == "note_sem":
             return (
-                "语义短语取自约199万去重候选池的平台均衡抽样（单L2样本上限400条），统一用样本中含该表述的比例（分母为该L2抽样样本量），不外推全国发生率。"
+                "语义短语取自约199万去重候选池的平台均衡抽样（单个二级事项样本上限400条），统一用样本中含该表述的比例（分母为该二级事项抽样样本量），不外推全国发生率。"
                 "低轮廓仅作软参考，未抽样L2不写痛点；内容短语仅用于研究语义归并，不构成新增正式三级标签；留言结构非全体问题发生率，描述差异非因果。"
             )
         return None
@@ -1981,6 +2164,31 @@ class _Composer:
             out = self._concise_slot_blocks(aname, stext, cl)
             self.core_phrases = saved
             raw_variants.append(out)
+
+        if aname and re.fullmatch(r"l1_\d+", aname):
+            idx_l1 = int(aname.split("_")[1])
+            for off in (3, 7, 11):
+                saved = set(self.core_phrases)
+                self.core_phrases = set(saved)
+                raw_variants.append([self._core_p_block(self._concise_l1_p(self.ov["top10_l1"][idx_l1], 1, phrase_offset=off))])
+                self.core_phrases = saved
+            raw_variants.append([self._core_p_block(self._l1_fact_only_p(self.ov["top10_l1"][idx_l1]))])
+
+        if aname and re.fullmatch(r"trend_l2_\d+", aname):
+            ki = int(aname.split("_")[-1])
+            ts = self.trend["top3_l2_series"][ki]
+            for off in (2, 4, 6):
+                raw_variants.append([self._core_p_block(self._concise_trend_l2_p(ts, ki, 1, phrase_offset=off, with_phrase=True))])
+            raw_variants.append([self._core_p_block(self._concise_trend_l2_p(ts, ki, 1, with_phrase=False))])
+
+        if aname and re.fullmatch(r"shift_[0-2]", aname):
+            si_x = int(aname.split("_")[-1])
+            sh_x = self.trend["internal_l1_shifts"][si_x]
+            l1s_x = next((s for s in self.trend["l1_series"] if s["l1_id"] == sh_x["l1_id"]), None)
+            l1chg_x = l1s_x["change_pp"] if l1s_x else 0.0
+            for off in (2, 4, 6):
+                raw_variants.append([self._core_p_block(self._concise_shift_p(sh_x, l1chg_x, si_x, 1, phrase_offset=off, with_phrase=True))])
+            raw_variants.append([self._core_p_block(self._concise_shift_p(sh_x, l1chg_x, si_x, 1, with_phrase=False))])
 
         # Extra variants to give wide han range
         if aname:
@@ -2027,24 +2235,19 @@ class _Composer:
                     f"各维度结论仅适用于各自有效城市集合，尤其低覆盖的人口维度不可外推全部城市。"
                 )])
             elif aname == "note_recon":
-                rec = self.den_rec
-                raw_variants.insert(0, [self._core_p_block(
-                    f"分母勾稽显示，全国全量topic_ok_rows为{istr(rec.get('national_overview_topic_ok_rows', 0))}条，而城市-季度索引topic_ok_rows与一、二级主题聚合表合计均为"
-                    f"{istr(rec.get('index_topic_ok_sum', 0))}条，差额可分解为无有效季度归属的{istr(rec.get('difference_city_parquet_minus_index_topic_ok', 0))}条和"
-                    f"未知地域归属的{istr(rec.get('difference_national_minus_city_parquet_topic_ok', 0))}条；为使分子与分母同范围，本报告统一采用索引口径分母。"
-                )])
+                raw_variants.insert(0, [self._core_p_block(self._recon_texts()[1])])
             elif aname == "note_caliber":
                 eco_cp = self.dims_by_key["economic"]["cutpoints"]
                 ind_cp = self.dims_by_key["industry"]["cutpoints"]
                 raw_variants.insert(0, [self._core_p_block(
                     f"属性口径上，城市规模为2022年城区人口加暂住人口代理（城区人口非全市常住）；人均GDP本期切点约{fmt1(eco_cp.get('cut1') or 0)}与{fmt1(eco_cp.get('cut2') or 0)}元/人，"
-                    f"区分官方公布与同年推算来源；收入严格用城镇口径；产业结构二产非资源分位切点q25={fmt2(ind_cp.get('q25') or 0)}%、q75={fmt2(ind_cp.get('q75') or 0)}%，"
+                    f"区分官方公布与同年推算来源；收入严格用城镇口径；产业结构二产非资源下四分位切点为{fmt2(ind_cp.get('q25') or 0)}%、上四分位切点为{fmt2(ind_cp.get('q75') or 0)}%，"
                     f"资源型身份独立重叠；人口M是存量差代理而非年度净迁移率，区域按国家统计局四大地区划分。"
                 )])
             elif aname == "note_cov":
                 tr = self.trend
                 raw_variants.insert(0, [self._core_p_block(
-                    f"跨期口径仅纳入{tr['years'][0]}—{tr['years'][-1]}年{tr['window_label']}可比窗口，H1报告按各年Q1+Q2同期比较；"
+                    f"跨期口径仅纳入{tr['years'][0]}—{tr['years'][-1]}年{tr['window_label']}可比窗口，按各年相同报告期比较；"
                     f"固定连续城市对照组为{tr['fixed_cohort']['cohort_city_count']}个城市（各年均有完整窗口季度索引记录）。"
                     f"{PLATFORM_SOURCE_CAVEAT}。固定组内平台活跃度仍会变动，趋势差值不作简单线性外推。"
                 )])
@@ -2052,8 +2255,7 @@ class _Composer:
         elif aname == "resp_2":
             stxt = self.bp.get("response_completeness", {})
             raw_variants.append([{"type": "note", "text": (
-                f"本期回复覆盖补充（分母为本期城市-季度索引报告消息数）：reply_date_present_rows={stxt.get('reply_date_present_rows', 0)}，"
-                f"index_messages_rows={stxt.get('index_messages_rows', 0)}，占比分母见正文。" + self.resp.get("response_mode_scope_note", "")
+                f"本期回复覆盖补充（分母为本期城市-季度索引报告消息数{istr(stxt.get('index_messages_rows', 0))}条）：含回复日期记录{istr(stxt.get('reply_date_present_rows', 0))}条，占比分母见正文。" + self.resp.get("response_mode_scope_note", "")
             )}])
 
         # Deduplicate identical block lists and sort deterministically by (han, canonical)
@@ -2087,7 +2289,7 @@ class _Composer:
         base = (
             f"{d['label']}有效{istr(d['sample_cities'])}城（剔缺失{istr(d['missing_cities'])}城占{fmt1(d['missing_share_of_cities_pct'])}%，不插补），"
             f"留言覆盖{fmt1(d['message_coverage_share_pct'])}%（分母{istr(scope_total)}条）；各组城市/占全部留言比为{cities_seq}。"
-            f"组内pooled占比（分母为各组有效留言）极差前三为{sp_sh}，极差{sp_vals}个百分点。{low_txt}"
+            f"组内合并占比（分母为各组有效留言）极差前三为{sp_sh}，极差{sp_vals}个百分点。{low_txt}"
         )
         bl, sl = (g_big["top_l2"][0] if g_big["top_l2"] else None), (g_small["top_l2"][0] if g_small["top_l2"] else None)
         l2_txt = ""
@@ -2106,7 +2308,7 @@ class _Composer:
         w_txt = ""
         if best_w:
             _, wg, l1nm, pv, ev = best_w
-            w_txt = f"{wg['group']}{l1nm}合并占{fmt1(pv)}%、城市等权{fmt1(ev)}%（差{fmt1(abs(pp_diff(pv, ev)))}个百分点、{wg['cities_in_equal_weight_n']}城均值）；"
+            w_txt = f"{wg['group']}{l1nm}合并占{fmt1(pv)}%、城市等权{fmt1(ev)}%（差值{fmt1(abs(pp_diff(pv, ev)))}个百分点、{wg['cities_in_equal_weight_n']}城均值）；"
 
         tail_noncausal = "上述差异受年份与平台结构影响，仅作描述性参考，不作因果解释。"
 
@@ -2115,6 +2317,11 @@ class _Composer:
         pk = self._pick_compact_phrases([it["l2_id"] for it in (g_big["top_l2"][:3] + g_small["top_l2"][:3])], max_total=1)
         self.core_phrases = saved
         ph_txt = f"「{pk[0]['phrase']}」样本中含该表述的比例（分母为{pk[0]['l2_name']}抽样量n={istr(pk[0]['n'])}）为{fmt1(pk[0]['pct'])}%；" if pk else ""
+        saved2 = set(self.core_phrases)
+        self.core_phrases = set(saved2)
+        pk_b = self._pick_compact_phrases([it["l2_id"] for it in (g_big["top_l2"][:3] + g_small["top_l2"][:3])], max_total=1, offset=3)
+        self.core_phrases = saved2
+        ph_txt_b = f"「{pk_b[0]['phrase']}」样本中含该表述的比例（分母为{pk_b[0]['l2_name']}抽样量n={istr(pk_b[0]['n'])}）为{fmt1(pk_b[0]['pct'])}%；" if pk_b else ph_txt
 
         ml1 = self.ov["all_l1"][0]
         mlid = ml1["l1_id"]
@@ -2138,12 +2345,18 @@ class _Composer:
         extra4 = f"各组进入城市等权计算的有留言城市数依次为{eq_ns}（非人口加权）；"
 
         fixed_required = l2_txt + w_txt
-        opt_clauses = [c for c in (ph_txt, maj_txt, extra2, extra3, extra4) if c]
+        rest_facts = [c for c in (maj_txt, extra2, extra3, extra4) if c]
+        opt_sets = [
+            [c for c in (ph_txt,) + tuple(rest_facts) if c],
+            list(rest_facts),  # phrase-free real-fact option 1
+            [c for c in (ph_txt_b, extra2, maj_txt, extra4, extra3) if c],
+            list(reversed(rest_facts)),  # phrase-free real-fact option 2
+        ]
         end_base_han = han_of_text(base + fixed_required + tail_noncausal)
-        targets = [max(236, end_base_han + 2), max(266, end_base_han + 32), max(292, end_base_han + 58)]
+        targets = [max(236, end_base_han + 2), max(266, end_base_han + 32), max(292, end_base_han + 58), max(276, end_base_han + 40)]
         variants: list[list[dict]] = []
         seen_t: set[str] = set()
-        for ti, target in enumerate(targets):
+        for ti, (target, opt_clauses) in enumerate(zip(targets, opt_sets)):
             chosen = ""
             for oc in opt_clauses:
                 cand = chosen + oc
@@ -2154,8 +2367,7 @@ class _Composer:
             txt = base + fixed_required + chosen + tail_noncausal
             h = han_of_text(txt)
             if h < 230:
-                # Append remaining real clauses until >= 230
-                for oc in opt_clauses:
+                for oc in rest_facts:
                     if oc not in chosen and h < 230:
                         chosen += oc
                         h = han_of_text(base + fixed_required + chosen + tail_noncausal)
@@ -2177,7 +2389,7 @@ class _Composer:
 
         # Mandatory p slots (must emit at least one body paragraph)
         mandatory_names = {
-            "abs_1", "abs_2", "conc", "tiers", "coverage", "res_comp_a", "synth_a", "resp_1", "resp_2", "note_den", "note_sem",
+            "abs_1", "abs_2", "conc", "tiers", "coverage", "res_comp_a", "synth_a", "resp_1", "resp_2", "note_den", "note_recon", "note_sem",
             "trend_l2_0", "trend_l2_1", "trend_l2_2", "shift_0", "shift_1", "shift_2",
         }
         mandatory_names.update(f"l1_{i}" for i in range(len(self.ov["top10_l1"])))
@@ -2200,7 +2412,11 @@ class _Composer:
                 elif aname and re.fullmatch(r"l1_\d+", aname):
                     in_band = [v for v in variants if 120 <= compute_han_char_count(v) <= 170]
                     if in_band:
-                        variants = in_band
+                        free_extra = [
+                            v for v in variants
+                            if v not in in_band and "「" not in "".join(str(b.get("text", "")) for b in v)
+                        ][:3]
+                        variants = in_band + free_extra
                 elif aname and re.fullmatch(r"trend_l2_\d+", aname):
                     in_band = [v for v in variants if compute_han_char_count(v) >= 85]
                     if in_band:
@@ -2213,6 +2429,7 @@ class _Composer:
                 # Ensure at least one zero-han fallback exists for optional slots (except shift_intro note-only)
                 if not any(compute_han_char_count(v) == 0 for v in variants):
                     variants.append([])
+            variants = [_sanitize_block_list(v) for v in variants]
             variants.sort(key=lambda v: (compute_han_char_count(v), json.dumps(v, ensure_ascii=False, sort_keys=True)))
             sidx = len(self.slot_variants)
             self.plan.append(("slot", sidx))
@@ -2224,11 +2441,10 @@ class _Composer:
             )
             for v in variants:
                 has_p = any(b.get("type") == "p" for b in v)
-                ph_pairs = sum(str(b.get("text", "")).count("「") for b in v if b.get("type") == "p")
                 if is_extra_slot:
                     pen = 6 if has_p else 0
                 else:
-                    pen = (0 if has_p else 4) - min(4, ph_pairs)
+                    pen = (0 if has_p else 4)
                 pens.append(pen)
             self.slot_pen.append(pens)
             self.slot_names.append(aname)
@@ -2272,40 +2488,106 @@ def render_report(factpack: dict, period: str | None = None, *, taxonomy_path: P
     n_slots = len(h_table)
     ideal = 4500
 
-    def score_of(cur: int, pen: int) -> tuple[int, int, int]:
-        return (0 if 4050 <= cur <= 4950 else 1, abs(cur - ideal), pen)
+    # Precompute per-variant corner-bracket phrase counters for deterministic overlap-aware selection.
+    from collections import Counter
 
-    # Start from richest variant per slot, then descend han toward ideal
+    slot_pc: list[list[dict[str, int]]] = []
+    for variants in comp.slot_variants:
+        row_pc = []
+        for vb in variants:
+            c: Counter = Counter()
+            for b in vb:
+                if b.get("type") == "p":
+                    c.update(re.findall(r"「([^」]+)」", str(b.get("text", ""))))
+            row_pc.append(dict(c))
+        slot_pc.append(row_pc)
+
+    phrase_cnt: Counter = Counter()
+    for kind, payload in comp.plan:
+        if kind == "fixed" and payload.get("type") == "p":
+            phrase_cnt.update(re.findall(r"「([^」]+)」", str(payload.get("text", ""))))
+
+    def overlap_total() -> int:
+        return sum(cnt - 1 for cnt in phrase_cnt.values() if cnt > 1)
+
+    def move_delta_ov(slots: list[int], v_old: list[int], v_new: list[int]) -> int:
+        aff: set[str] = set()
+        for si, vo, vn in zip(slots, v_old, v_new):
+            aff.update(slot_pc[si][vo].keys())
+            aff.update(slot_pc[si][vn].keys())
+        if not aff:
+            return 0
+        d_ov = 0
+        for ph in aff:
+            cb = phrase_cnt.get(ph, 0)
+            ca = cb
+            for si, vo, vn in zip(slots, v_old, v_new):
+                ca += slot_pc[si][vn].get(ph, 0) - slot_pc[si][vo].get(ph, 0)
+            d_ov += max(0, ca - 1) - max(0, cb - 1)
+        return d_ov
+
+    def apply_move_ov(slots: list[int], v_old: list[int], v_new: list[int]) -> None:
+        for si, vo, vn in zip(slots, v_old, v_new):
+            for ph, cnt in slot_pc[si][vo].items():
+                phrase_cnt[ph] = phrase_cnt.get(ph, 0) - cnt
+                if phrase_cnt[ph] <= 0:
+                    phrase_cnt.pop(ph, None)
+            for ph, cnt in slot_pc[si][vn].items():
+                phrase_cnt[ph] = phrase_cnt.get(ph, 0) + cnt
+
+    def score_of(cur: int, pen: int, ov: int) -> tuple[int, int, int, int, int]:
+        # Hard outer 4000-5000 contract first; then eliminate repeated phrases; then inner [4050,4950] band & closeness to ideal.
+        return (
+            0 if 4000 <= cur <= 5000 else 1,
+            ov,
+            0 if 4050 <= cur <= 4950 else 1,
+            abs(cur - ideal),
+            pen,
+        )
+
+    # Start from richest variant per slot, then descend han / overlap toward target
     choice = [max(range(len(row)), key=lambda v: (h_table[s][v], -p_table[s][v])) for s, row in enumerate(h_table)]
+    # initialize phrase_cnt from chosen variants cleanly
+    phrase_cnt = Counter()
+    for kind, payload in comp.plan:
+        if kind == "fixed" and payload.get("type") == "p":
+            phrase_cnt.update(re.findall(r"「([^」]+)」", str(payload.get("text", ""))))
+    for s in range(n_slots):
+        for ph, cnt in slot_pc[s][choice[s]].items():
+            phrase_cnt[ph] = phrase_cnt.get(ph, 0) + cnt
     cur = sum(h_table[s][choice[s]] for s in range(n_slots))
     pen = sum(p_table[s][choice[s]] for s in range(n_slots))
+    cur_ov = overlap_total()
 
     for _ in range(400):
-        cur_score = score_of(cur, pen)
-        if abs(cur - ideal) <= 1 and cur_score[0] == 0:
+        cur_score = score_of(cur, pen, cur_ov)
+        if cur_score[0] == 0 and cur_ov == 0 and abs(cur - ideal) <= 20:
             break
         best_move = None
         for s in range(n_slots):
             hs, ps = h_table[s], p_table[s]
+            c_old = choice[s]
             for v in range(len(hs)):
-                if v == choice[s]:
+                if v == c_old:
                     continue
-                nxt_c = cur - hs[choice[s]] + hs[v]
-                nxt_p = pen - ps[choice[s]] + ps[v]
-                sc = score_of(nxt_c, nxt_p)
+                nxt_c = cur - hs[c_old] + hs[v]
+                nxt_p = pen - ps[c_old] + ps[v]
+                nxt_ov = cur_ov + move_delta_ov([s], [c_old], [v])
+                sc = score_of(nxt_c, nxt_p, nxt_ov)
                 if sc < cur_score and (best_move is None or (sc, s, v) < best_move[0]):
-                    best_move = ((sc, s, v), nxt_c, nxt_p)
+                    best_move = ((sc, s, v), nxt_c, nxt_p, nxt_ov, v)
         if best_move is None:
             break
         _, s, v = best_move[0]
-        cur, pen = best_move[1], best_move[2]
+        apply_move_ov([s], [choice[s]], [v])
+        cur, pen, cur_ov = best_move[1], best_move[2], best_move[3]
         choice[s] = v
 
-    # Pairwise polish (stops early once exact ideal is hit; otherwise improves score)
-    for _ in range(20):
-        if abs(cur - ideal) <= 1 and score_of(cur, pen)[0] == 0:
+    # Pairwise polish (escapes local minima on overlap + han jointly)
+    for _ in range(10):
+        if score_of(cur, pen, cur_ov)[0] == 0 and cur_ov == 0 and abs(cur - ideal) <= 12:
             break
-        cur_score = score_of(cur, pen)
+        cur_score = score_of(cur, pen, cur_ov)
         best_pair = None
         for s1 in range(n_slots):
             h1, pn1 = h_table[s1], p_table[s1]
@@ -2322,22 +2604,28 @@ def render_report(factpack: dict, period: str | None = None, *, taxonomy_path: P
                         if v2 == c2:
                             continue
                         nxt_c = base_c + h1[v1] + h2[v2]
-                        sc = score_of(nxt_c, base_p + pn1[v1] + pn2[v2])
+                        nxt_p = base_p + pn1[v1] + pn2[v2]
+                        # fast precheck before overlap delta (cheap prune)
+                        pre_sc = (0 if 4000 <= nxt_c <= 5000 else 1,)
+                        if pre_sc > (cur_score[0],) and cur_score[0] == 0:
+                            continue
+                        nxt_ov = cur_ov + move_delta_ov([s1, s2], [c1, c2], [v1, v2])
+                        sc = score_of(nxt_c, nxt_p, nxt_ov)
                         if sc < cur_score and (best_pair is None or (sc, s1, s2, v1, v2) < best_pair[0]):
-                            best_pair = ((sc, s1, s2, v1, v2), nxt_c, base_p + pn1[v1] + pn2[v2])
+                            best_pair = ((sc, s1, s2, v1, v2), nxt_c, nxt_p, nxt_ov, v1, v2)
         if best_pair is None:
             break
         _, s1, s2, v1, v2 = best_pair[0]
-        choice[s1] = v1
-        choice[s2] = v2
-        cur, pen = best_pair[1], best_pair[2]
+        apply_move_ov([s1, s2], [choice[s1], choice[s2]], [v1, v2])
+        choice[s1], choice[s2] = v1, v2
+        cur, pen, cur_ov = best_pair[1], best_pair[2], best_pair[3]
 
     blocks: list[dict] = []
     for kind, payload in comp.plan:
         if kind == "fixed":
-            blocks.append(payload)
+            blocks.append(_sanitize_block(payload))
         else:
-            blocks.extend(comp.slot_variants[payload][choice[payload]])
+            blocks.extend(_sanitize_block_list(comp.slot_variants[payload][choice[payload]]))
 
     # Final reproducibility note (note blocks are not counted in p-block word count)
     pre_han = compute_han_char_count(blocks)

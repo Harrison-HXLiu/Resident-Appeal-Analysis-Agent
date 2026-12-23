@@ -38,3 +38,10 @@
 - 不绕过验证码、登录、签名、403、访问频率限制；不使用代理轮换规避限制。
 - 不采集未授权个人身份、联系方式、敏感个人信息；不跨平台关联自然人；不做个人画像与风险评分。
 - 官方聚合数据不与居民留言计数混表。
+
+## 6. Phase 9.1 复核与限速加固（2026-12-23）
+
+- **人民网在线仍关闭**：实验室单次只读请求 `liuyan.people.com.cn/robots.txt` 返回 HTTP 200（72 字节，12-22 的 `cli_ip` 临时封禁已自然解除），但页脚“未经书面授权禁止使用”及用户协议书面许可条件未满足，保持 `online_enabled_default=false`、`HALTED_FAIL_CLOSED_PENDING_WRITTEN_AUTHORIZATION`。授权落盘 standby（`authorized_drop_worker`）仅处理带有效授权 sidecar 的文件，零网络连接。
+- **24 条与 7 条复核**：实验室实物库与导出 parquet 核验：24 个 `tid`、`content_hash`、`content_date_hash`、`identity_key` 各自唯一；实验室 7 条严格为 24 条子集（交集 7、并集 24、内部重复 0）；对 4,582,548 条历史哈希索引三种哈希命中均 0；生产 PG `rads_research.research_identity`（4,582,548 行）与 `rads_search.search_document`（3,258,230 行）中 24 个 `message_id`/`record_key` 命中 0，各表状态/标签列 `PENDING_ANNOTATION` 计数 0。三视图在实验室独立目录离线重建通过（`view_new_people` 24、统一候选规范行 4,558,427、`reconciliation_pass=true`），不并入生产统计库。
+- **限速与防自动连发加固（仅保护性代码，未开启人民网在线）**：`GlobalRateLimiter` 类级硬下限 ≥10s（默认 10s、jitter 默认 0），`people_cn_phase9.json` 设为 `workers.count=1`、`min_interval_s=10.0`、`jitter_s=0.0`；`browser_worker.cjs` 对 `/v1/threads/` POST 路由增加线级 ≥10.5s 延迟放行（仅延后 `route.continue()`，不改签名/请求头、不伪造响应），防止单次 `page.goto` 前端自动连发双 POST 造成线级间隔过小。
+- **官方统计采集单一全局任务**：旧 4.5s 间隔监督器已用自带 `STOP` 停止并设持久禁用标记，由实验室 systemd 服务 `rads-p91-official-collector.service`（单实例 flock、Nice=15、重启断点恢复）承担；所有线上 HTTP（含 `robots.txt`、手动重定向每跳）共用 ≥12.5s 全局限速并逐条写审计，`max_retries=0`，robots 不可达失败关闭，401/403/412/429 封禁对应主机（24h 或 Retry-After），仅 `.gov.cn` 域名。

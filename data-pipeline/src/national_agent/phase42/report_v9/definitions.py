@@ -193,13 +193,13 @@ def build_definitions(cutpoints: dict[str, Any] | None = None) -> dict[str, dict
             "classification_text": eco_text,
             "cutpoints": {"cut1": eco_cp.get("cut1"), "cut2": eco_cp.get("cut2"), "unit": "元/人"},
             "classification_text_detail": eco_text + " 人均GDP保留官方公布值与同年官方推算值两类口径并分别统计城市数、分别披露指标年份分布。",
-            "year_note": "各城市指标年份以gdp_per_capita_year为准，分年度频数见year_distribution；跨年份名义人均GDP未做价格平减。",
+            "year_note": "各城市指标年份详见上方指标年份分布（逐城对应指标年份）；跨年份名义人均GDP未做价格平减。",
             "source_note": (
-                "数据来源与口径：各城市统计公报/统计年鉴官方发布值（official_published），或同年官方GDP与同年官方常住人口推算值"
-                "（derived_same_year_official），事实包与报告分别披露两类城市数。不用商业城市排行榜替代人均GDP。"
+                "数据来源与口径：各城市统计公报/统计年鉴官方发布值，或同年官方GDP与同年官方常住人口推算值；"
+                "两类口径分别统计城市数、分别披露。不用商业城市排行榜替代人均GDP。"
             ),
             "caliber_notes": [
-                "official_published为统计部门直接公布的人均GDP；derived_same_year_official仅在GDP年份与常住人口年份完全一致时计算，两类口径分开计数披露。",
+                "官方公布值指统计部门直接公布的人均GDP；同年推算值仅在GDP年份与常住人口年份完全一致时计算，两类口径分开计数披露。",
                 "不同城市指标年份可能不同，本维度为样本横截面三分位相对比较，未做跨年份价格平减。",
                 common_missing,
                 common_causal,
@@ -215,7 +215,7 @@ def build_definitions(cutpoints: dict[str, Any] | None = None) -> dict[str, dict
             "classification_text": inc_text,
             "cutpoints": {"cut1": inc_cp.get("cut1"), "cut2": inc_cp.get("cut2"), "unit": "元"},
             "classification_text_detail": inc_text + " 严格限定城镇口径，绝不混用全体居民或农村居民人均可支配收入。",
-            "year_note": "各城市收入年份以urban_income_year为准，频数见year_distribution；名义收入未做价格平减。",
+            "year_note": "各城市收入年份详见上方指标年份分布（逐城对应指标年份）；名义收入未做价格平减。",
             "source_note": (
                 "数据来源与口径：各城市统计公报公布的城镇（常住）居民人均可支配收入（元），严格排除全体居民收入与农村收入。"
                 "不同年份名义收入未剔除价格因素，仅作同组相对位置划分。"
@@ -242,8 +242,8 @@ def build_definitions(cutpoints: dict[str, Any] | None = None) -> dict[str, dict
                 "rules_mode": ind_mode,
                 "unit": "%",
             },
-            "classification_text_detail": ind_text + " 资源型城市（2013名单，resource_city_2013=YES）与非资源型城市（未列入2013名单）的比较为独立重叠维度，不覆盖三类产业结构分组。",
-            "year_note": "各城市产业占比年份以industry_share_year为准，频数见year_distribution。",
+            "classification_text_detail": ind_text + " 资源型城市（已列入2013国家名单）与非资源型城市（未列入2013名单）的比较为独立重叠维度，不覆盖三类产业结构分组。",
+            "year_note": "各城市产业占比年份详见上方指标年份分布（逐城对应指标年份）。",
             "source_note": (
                 "数据来源与口径：各城市统计公报三次产业增加值及比重；资源型城市依据《全国资源型城市可持续发展规划（2013—2020年）》"
                 "（国发〔2013〕45号）名单标识。未列入2013名单仅表示不在该版国家名单中，不等同于永久不具有资源型产业特征。"
@@ -266,7 +266,7 @@ def build_definitions(cutpoints: dict[str, Any] | None = None) -> dict[str, dict
             "classification_text": pop_text,
             "cutpoints": {"lower_pct": float(pop_lo), "upper_pct": float(pop_hi), "unit": "%"},
             "classification_text_detail": pop_text + " 户籍人口缺失、为零或常住与户籍年份不一致时一律不计算M。",
-            "year_note": "各城市M值年份以pop_struct_year（常住与户籍共同年份）为准，频数见year_distribution。",
+            "year_note": "各城市M值年份详见上方指标年份分布（取常住人口与户籍人口共同的配对年份）。",
             "source_note": (
                 "数据来源与口径：各城市官方统计公报常住人口与户籍人口（万人），仅使用同一年份配对值计算。"
                 "M是存量相对差异代理值，不是当年人口净迁移率或年度净流入率，也不包含短期流动人口的完整变动。"
@@ -288,15 +288,15 @@ def build_definitions(cutpoints: dict[str, Any] | None = None) -> dict[str, dict
                 "region_provinces": {k: list(v) for k, v in NBS_REGION_PROVINCES.items()},
             },
             "classification_text_detail": (
-                f"{region_lines}。使用独立的region_official字段，不以产品历史华东/华北等reporting_region字段代替国家统计局四大区域。"
+                f"{region_lines}。使用独立的四大经济区域归属口径，不以产品历史华东/华北等传统地理分区代替国家统计局四大区域。"
             ),
             "year_note": "区域划分为稳定的行政区划归属（国家统计局四大经济区域口径），无年度缺失插补。",
             "source_note": (
-                "数据来源与口径：国家统计局四大经济区域划分标准，基于城市所属省级行政区映射生成region_official字段；"
+                "数据来源与口径：国家统计局四大经济区域划分标准，依据城市所属省级行政区映射生成四大地区归属；"
                 "不使用华东、华北等传统地理分区替代四大经济区域。"
             ),
             "caliber_notes": [
-                "region_official为国家统计局四大经济区域口径，与平台历史reporting_region（华东/华北等）字段含义不同。",
+                "四大地区归属为国家统计局四大经济区域口径，与平台历史华东、华北等传统地理分区字段含义不同。",
                 common_missing,
                 common_causal,
             ],

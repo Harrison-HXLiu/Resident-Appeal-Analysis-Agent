@@ -6,7 +6,37 @@ from pathlib import Path
 
 import pytest
 
-from collection.phase9.worker_client import BrowserWorker
+from collection.phase9.worker_client import BrowserWorker, GlobalRateLimiter
+
+
+def test_global_rate_limiter_hard_floor_and_config(monkeypatch):
+    # Direct construction with low interval must clamp to >=10s hard floor (not just engine-level clamp)
+    rl_low = GlobalRateLimiter(2.2, 0.8)
+    assert rl_low.min_interval_s >= 10.0
+    assert rl_low.jitter_s >= 0.0
+
+    # Positive timing test with deterministic clock: consecutive acquire() spacing never below 10s
+    rl = GlobalRateLimiter(10.0, 0.0)
+    fake_now = [1000.0]
+    slept = []
+
+    def fake_sleep(s):
+        slept.append(s)
+        fake_now[0] += s
+
+    monkeypatch.setattr("collection.phase9.worker_client.time.monotonic", lambda: fake_now[0])
+    monkeypatch.setattr("collection.phase9.worker_client.time.sleep", fake_sleep)
+    starts = []
+    for _ in range(4):
+        starts.append(rl.acquire())
+    gaps = [starts[i + 1] - starts[i] for i in range(len(starts) - 1)]
+    assert all(g >= 10.0 - 1e-9 for g in gaps), gaps
+
+    cfg_path = Path(__file__).resolve().parents[1] / "configs" / "collection_phase9" / "people_cn_phase9.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    assert float(cfg["rate_limit"]["min_interval_s"]) >= 10.0
+    assert float(cfg["rate_limit"]["jitter_s"]) >= 0.0
+    assert int(cfg["workers"]["count"]) == 1
 
 
 def test_broken_js_fails_fast_without_recursion(tmp_path):

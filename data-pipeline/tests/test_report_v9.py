@@ -805,3 +805,38 @@ def test_real_validator_negative_cases(real_pack):
     _recompute_and_set_counts(r_num)
     vnum = validate.validate_report(r_num, fp)
     assert vnum["status"] == "FAIL" and vnum["checks"]["numeric_provenance_reference_render"] is False
+
+
+def test_phase91_report_quality_positive_and_negative(synth):
+    """Phase 9.1 quality closure: zero phrase repetition, no internal field names, identity labels, positive+negative."""
+    import re as _re
+    from collections import Counter as _Counter
+
+    fp = synth["factpack"]
+    for p in fp["available_periods"]:
+        rep = renderer.render_report(fp, p)
+        val = validate.validate_report(rep, fp)
+        assert val["status"] == "PASS", (p, val["problems"])
+        assert 4000 <= rep["han_char_count"] <= 5000
+        p_texts = [b["text"] for b in rep["blocks"] if b.get("type") == "p"]
+        n_texts = [b["text"] for b in rep["blocks"] if b.get("type") == "note"]
+        all_p = "\n".join(p_texts)
+        qc = _Counter(_re.findall(r"「([^」]+)」", all_p))
+        assert all(c <= 1 for c in qc.values()), (p, qc.most_common(3))
+        all_vis = all_p + "\n" + "\n".join(n_texts)
+        assert "topic_ok_rows" not in all_vis and "extra.cutpoints" not in all_vis
+        assert "（差-" not in all_vis
+        assert "统计可用记录" in all_vis
+
+    # Negative: tampering numeric tokens or factpack hash must fail validate_report
+    rep_bad = copy.deepcopy(renderer.render_report(fp, fp["default_period"]))
+    p_idx = next(i for i, b in enumerate(rep_bad["blocks"]) if b.get("type") == "p")
+    m_num = _re.search(r"\d{3,}", rep_bad["blocks"][p_idx]["text"])
+    assert m_num is not None
+    orig_s = rep_bad["blocks"][p_idx]["text"]
+    rep_bad["blocks"][p_idx]["text"] = orig_s[:m_num.start()] + str(int(m_num.group(0)) + 12345) + orig_s[m_num.end():]
+    assert validate.validate_report(rep_bad, fp)["status"] == "FAIL"
+
+    rep_hash_bad = copy.deepcopy(renderer.render_report(fp, fp["default_period"]))
+    rep_hash_bad["factpack_sha256"] = "0" * 64
+    assert validate.validate_report(rep_hash_bad, fp)["status"] == "FAIL"

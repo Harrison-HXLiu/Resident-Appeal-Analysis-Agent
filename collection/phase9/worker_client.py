@@ -15,9 +15,10 @@ from typing import Any
 class GlobalRateLimiter:
     """Thread-safe global minimum interval between source data requests (all workers)."""
 
-    def __init__(self, min_interval_s: float = 2.2, jitter_s: float = 0.6):
-        self.min_interval_s = float(min_interval_s)
-        self.jitter_s = float(jitter_s)
+    def __init__(self, min_interval_s: float = 10.0, jitter_s: float = 0.0):
+        # Hard floor >=10s for every source request regardless of caller override (Phase 9.1 compliance policy).
+        self.min_interval_s = max(10.0, float(min_interval_s))
+        self.jitter_s = max(0.0, float(jitter_s))
         self._lock = threading.Lock()
         self._next_at = 0.0
         import random

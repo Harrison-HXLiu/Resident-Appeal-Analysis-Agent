@@ -274,7 +274,7 @@ def build_xlsx(factpack: dict, report: dict, period: str, out_path: Path) -> dic
                 "l2_rank_in_l1": l2.get("rank"), "l2_id": l2.get("l2_id"), "l2_name": l2.get("l2_name"),
                 "l2_count": l2.get("count"), "l2_share_in_l1_pct": l2.get("share_in_l1_pct"),
                 "l2_share_overall_pct": l2.get("share_overall_pct"),
-                "denominator_note": "l1_share_pct分母为本期全国有效分类留言；l2_share_in_l1_pct分母为该一级领域本期有效分类留言（group_l1内占比）",
+                "denominator_note": "l1_share_pct分母为本期全国有效分类留言；l2_share_in_l1_pct分母为该一级领域本期有效分类留言（一级领域内占比）",
             })
     add_sheet("十大领域Top3二级", top10_rows)
 
@@ -433,6 +433,30 @@ def build_xlsx(factpack: dict, report: dict, period: str, out_path: Path) -> dic
         {"item": "semantic_display_filter", "value": json.dumps(factpack.get("semantic_display_filter"), ensure_ascii=False)[:3000]},
     ]
     add_sheet("口径与说明", notes_rows)
+
+    # 11. Identity vs statistics-eligible vs UNKNOWN reconciliation sheet (Chinese labels & explicit denominators)
+    nc = factpack.get("national_context") or {}
+    ident_rows_nc = int(nc.get("identity_rows") or nc.get("current_identity_rows") or 0)
+    cur_elig_nc = int(nc.get("current_identity_rows") or 0)
+    dup_rows_nc = int(nc.get("duplicate_ingestion_rows") or 0)
+    unk_geo_nc = int(nc.get("unknown_geography_rows") or 0)
+    nat_tok_nc = int(nc.get("topic_ok_rows") or 0)
+    non_tok_nc = int(nc.get("non_topic_ok_eligible_rows") if nc.get("non_topic_ok_eligible_rows") is not None else max(0, cur_elig_nc - nat_tok_nc))
+    recon_sheet_rows = [
+        {"指标项": "全部当前身份记录数（含重复入库行）", "数值": ident_rows_nc, "单位": "条", "口径与分母说明": "实体身份背景总量，含重复入库行；不作议题占比分母"},
+        {"指标项": "重复入库排除记录数", "数值": dup_rows_nc, "单位": "条", "口径与分母说明": "从全部当前身份记录中剔除的重复入库行；占全部当前身份记录的比例见下一行"},
+        {"指标项": "重复入库占全部当前身份记录比例", "数值": float(nc.get("duplicate_share_of_identity_pct") or 0.0), "单位": "%", "口径与分母说明": "分母为全部当前身份记录数（含重复入库行）"},
+        {"指标项": "统计可用记录数（符合统计纳入规则）", "数值": cur_elig_nc, "单位": "条", "口径与分母说明": "全部当前身份记录剔除重复入库后的统计基数，不是议题占比分母"},
+        {"指标项": "统计可用记录占全部当前身份记录比例", "数值": float(nc.get("stats_eligible_share_of_identity_pct") or 0.0), "单位": "%", "口径与分母说明": "分母为全部当前身份记录数"},
+        {"指标项": "统计可用记录中的有效分类留言数", "数值": nat_tok_nc, "单位": "条", "口径与分母说明": "全量正式分类有效记录（含未知地域归属和无有效季度归属记录）；占统计可用记录的比例见下一行"},
+        {"指标项": "有效分类留言占统计可用记录比例", "数值": float(nc.get("topic_ok_share_of_current_eligible_pct") or 0.0), "单位": "%", "口径与分母说明": "分母为统计可用记录数"},
+        {"指标项": "主题分类未知记录数", "数值": non_tok_nc, "单位": "条", "口径与分母说明": "统计可用但未形成有效主题分类的记录，单列保留、不摊入任一领域；占统计可用记录的比例见下一行"},
+        {"指标项": "主题分类未知记录占统计可用比例", "数值": float(nc.get("non_topic_ok_share_of_current_eligible_pct") or 0.0), "单位": "%", "口径与分母说明": "分母为统计可用记录数"},
+        {"指标项": "地域归属未知的统计可用记录数", "数值": unk_geo_nc, "单位": "条", "口径与分母说明": "地域归属为未知的统计可用记录，保留于全国口径但不摊入任何已知城市；占统计可用记录的比例见下一行"},
+        {"指标项": "地域未知记录占统计可用比例", "数值": float(nc.get("unknown_geo_share_of_current_eligible_pct") or 0.0), "单位": "%", "口径与分母说明": "分母为统计可用记录数"},
+        {"指标项": "本期全国议题统计分母（城市-季度索引有效分类留言）", "数值": int(ov.get("total_classified") or 0), "单位": "条", "口径与分母说明": "本报告全国概览、趋势与一级领域占比使用的本期分母"},
+    ]
+    add_sheet("身份与分母勾稽", recon_sheet_rows, cols=["指标项", "数值", "单位", "口径与分母说明"])
 
     wb.close()
     return sheet_stats

@@ -68,10 +68,10 @@ GROUP_MASTER_COLUMNS = {
 }
 
 PHRASES_DISPLAY_NOTE = (
-    "语义短语均来自公开版分层抽样聚类归并结果（SEMANTIC_EVIDENCE_PUBLIC_V1），为真实留言抽取的短表述而非完整原句；"
-    "正文统一引用support_in_l2_sample_share（样本中含该主短语表述的留言比例，分母为该L2分层抽样样本量sample_n），"
-    "该抽样来自1.99M去重标注候选池的平台均衡分层抽样（单L2样本上限400条），与发布包全量统计分母不同，"
-    "抽样内比例绝不直接外推为全国总体发生率或全量留言人数；轮廓系数偏低的L2仅作软语义方向参考；"
+    "语义短语均来自公开版分层抽样聚类归并结果，为真实留言抽取的短表述而非完整原句；"
+    "正文统一引用“样本中含该表述的比例”（样本中含该主短语表述的留言占比，分母为该二级事项分层抽样样本量），"
+    "该抽样来自约199万条去重标注候选池的平台均衡分层抽样（单个二级事项样本上限400条），与发布包全量统计分母不同，"
+    "抽样内比例绝不直接外推为全国总体发生率或全量留言人数；轮廓系数偏低的二级事项短语仅作软语义方向参考；"
     "内容短语仅用于研究语义归并，不构成新增正式三级标签。"
 )
 
@@ -126,9 +126,9 @@ def parse_period(period: str) -> tuple[int | None, str]:
     p = str(period).strip()
     if p == "all":
         return None, "ALL_SCOPE"
-    m = re.fullmatch(r"(\d{4})-(ALL|H1)", p)
+    m = re.fullmatch(r"(\d{4})-(ALL|H1|Q[1-4])", p)
     if not m:
-        raise ValueError(f"Unsupported period format: {period!r} (expected YYYY-ALL, YYYY-H1 or all)")
+        raise ValueError(f"Unsupported period format: {period!r} (expected YYYY-ALL, YYYY-H1, YYYY-Q1…Q4 or all)")
     return int(m.group(1)), m.group(2)
 
 
@@ -136,6 +136,8 @@ def required_quarter_numbers(period: str) -> list[int] | None:
     _, wt = parse_period(period)
     if period == "all" or wt == "ALL_SCOPE":
         return None
+    if wt.startswith("Q"):
+        return [int(wt[1])]
     return [1, 2, 3, 4] if wt == "ALL" else [1, 2]
 
 
@@ -143,7 +145,7 @@ def quarters_for_period(period: str) -> list[str] | None:
     y, wt = parse_period(period)
     if y is None:
         return None
-    qnums = [1, 2, 3, 4] if wt == "ALL" else [1, 2]
+    qnums = required_quarter_numbers(period) or []
     return [f"{y}-Q{q}" for q in qnums]
 
 
@@ -151,16 +153,18 @@ def period_label(period: str) -> str:
     if period == "all":
         return "全部历史观察期"
     y, wt = parse_period(period)
+    if wt.startswith("Q"):
+        return f"{y}年第{'一二三四'[int(wt[1])-1]}季度"
     return f"{y}年全年" if wt == "ALL" else f"{y}年上半年"
 
 
 def window_type_of(period: str) -> str:
     _, wt = parse_period(period)
-    return "ALL" if wt in ("ALL", "ALL_SCOPE") else "H1"
+    return "ALL" if wt == "ALL_SCOPE" else wt
 
 
 def trend_window_type_for_period(period: str) -> str:
-    return "ALL" if window_type_of(period) == "ALL" else "H1"
+    return window_type_of(period)
 
 
 # ---------------------------------------------------------------------------
@@ -384,6 +388,15 @@ def _reconcile_denominators(tables: dict[str, Any], tax: dict[str, Any]) -> tupl
 # Window coverage & period selection
 # ---------------------------------------------------------------------------
 
+QUARTERS = {f"Q{n}": [n] for n in range(1, 5)}
+
+
+def _complete(st, wt):
+    if wt in QUARTERS:
+        return bool(st["windows"][wt]["observed_quarters"])
+    return st["complete_full_year"] if wt == "ALL" else st["complete_h1"]
+
+
 def _build_window_stats(
     idx: pl.DataFrame,
     min_topic_ok: int = MIN_WINDOW_TOPIC_OK,
@@ -433,7 +446,7 @@ def _build_window_stats(
             "h1_min_quarter_city_ratio": round(h1_min_c, 4),
             "windows": {},
         }
-        for wt, req_qs in (("ALL", [1, 2, 3, 4]), ("H1", [1, 2])):
+        for wt, req_qs in (("ALL", [1, 2, 3, 4]), ("H1", [1, 2]), *QUARTERS.items()):
             qkeys = [f"{y}-Q{q}" for q in req_qs]
             present_qkeys = [qk for qk in qkeys if qk in all_quarters_observed]
             wdf = idx.filter(pl.col("quarter_effective").is_in(qkeys))
@@ -464,7 +477,7 @@ def _build_window_stats(
 
     period_windows: dict[str, dict[str, Any]] = {}
     for y in all_years:
-        for wt in ("ALL", "H1"):
+        for wt in ("ALL", "H1", *QUARTERS):
             p = f"{y}-{wt}"
             w = year_stats[str(y)]["windows"][wt]
             period_windows[p] = {
@@ -474,14 +487,14 @@ def _build_window_stats(
                 "quarters": w["required_quarters"],
                 "observed_quarters": w["observed_quarters"],
                 "observed_quarters_national": w["observed_quarters_national"],
-                "complete_window": bool(year_stats[str(y)]["complete_full_year"] if wt == "ALL" else year_stats[str(y)]["complete_h1"]),
+                "complete_window": _complete(year_stats[str(y)], wt),
                 "total_classified": w["total_classified"],
                 "cities_with_data": w["cities_with_data"],
             }
     return year_stats, period_windows, all_quarters_observed
 
 
-def _select_available_periods(year_stats: dict[str, dict[str, Any]], master_rows: list[dict], idx: pl.DataFrame) -> tuple[list[str], str, dict[str, Any]]:
+def _select_available_periods(year_stats: dict[str, dict[str, Any]], master_rows: list[dict], idx: pl.DataFrame, *, quarters=False) -> tuple[list[str], str, dict[str, Any]]:
     complete_all_years = sorted([int(y) for y, s in year_stats.items() if s["complete_full_year"]])
     if not complete_all_years:
         raise ValueError("No complete full years found in city_quarter_index")
@@ -500,7 +513,8 @@ def _select_available_periods(year_stats: dict[str, dict[str, Any]], master_rows
     candidates: list[tuple[str, str]] = []
     for y in sorted(year_stats.keys(), key=int):
         st = year_stats[y]
-        for wt, complete_ok in (("ALL", st["complete_full_year"]), ("H1", st["complete_h1"])):
+        for wt in (QUARTERS if quarters else ("ALL","H1")):
+            complete_ok = _complete(st, wt)
             w = st["windows"][wt]
             if not complete_ok:
                 continue
@@ -526,6 +540,10 @@ def _select_available_periods(year_stats: dict[str, dict[str, Any]], master_rows
 
     # Order descending by (year, ALL before H1)
     auto_periods.sort(key=lambda p: (int(p[:4]), 1 if p.endswith("-ALL") else 0), reverse=True)
+    if quarters:
+        if not auto_periods:
+            raise ValueError("没有达到既有全国样本要求的季度")
+        default_period = max(auto_periods)
     if default_period not in auto_periods:
         auto_periods.insert(0, default_period)
         auto_periods.sort(key=lambda p: (int(p[:4]), 1 if p.endswith("-ALL") else 0), reverse=True)
@@ -1111,10 +1129,10 @@ def _structure_from_agg(
         "total_messages_context": int(agg["total_messages"]),
         "l1_total_classified_sum": scope_l1_sum,
         "denominator_rule": (
-            "组内pooled占比（l1_shares_pooled_pct）分母为该组有效分类留言数；l1_shares_city_equal_pct为组内本期有分类留言城市的城市层面占比简单平均；"
-            "share_of_all_classified_pct与share_of_scope_classified_pct分母为本期全部有效分类留言（topic_ok_rows，与L1合计一致）"
+            "组内合并占比的分母为该组有效分类留言数；组内城市等权占比为组内本期有分类留言城市的城市层面占比简单平均；"
+            "各组占全部有效留言比例的分母为本期全部有效分类留言数（与各一级领域合计一致）"
         ),
-        "weighting_note": "pooled口径受头部城市留言量影响，城市等权口径为城市简单平均、不代表城市人口或全市居民，两者并列参考；缺失属性城市不插补、直接剔除出该维度分组",
+        "weighting_note": "合并占比口径受头部城市留言量影响，城市等权口径为城市简单平均、不代表城市人口或全市居民，两者并列参考；缺失属性城市不插补、直接剔除出该维度分组",
         "master_cities_total": master_total,
         "cities_in_release_denominator": cities_in_release_denominator,
         "dimensions": dimensions,
@@ -1182,7 +1200,7 @@ def compute_structure_for_scope(
 # Long-term trends (ALL full years and H1 same-period years)
 # ---------------------------------------------------------------------------
 
-PLATFORM_SOURCE_CAVEAT = "发布包聚合表无平台来源维度，无法直接剔除平台结构效应，因此跨期比较同时给出连续城市 cohort 对照"
+PLATFORM_SOURCE_CAVEAT = "发布包聚合表无平台来源维度，无法直接剔除平台结构效应，因此跨期比较同时给出固定连续城市对照组序列"
 
 
 def _build_window_trend_base(wt: str, year_stats: dict[str, dict[str, Any]], idx: pl.DataFrame, l1: pl.DataFrame, l2: pl.DataFrame, tax: dict[str, Any]) -> dict[str, Any]:
@@ -1194,7 +1212,7 @@ def _build_window_trend_base(wt: str, year_stats: dict[str, dict[str, Any]], idx
     for y in sorted(year_stats.keys(), key=int):
         st = year_stats[y]
         w = st["windows"][wt]
-        complete = st["complete_full_year"] if wt == "ALL" else st["complete_h1"]
+        complete = _complete(st, wt)
         if not complete:
             if not w["observed_quarters"] or len(w["observed_quarters"]) < len(w["required_quarters"]):
                 obs_set = set(w["observed_quarters"])
@@ -1222,7 +1240,7 @@ def _build_window_trend_base(wt: str, year_stats: dict[str, dict[str, Any]], idx
     if len(years) < 3:
         raise ValueError(f"Too few comparable years for trend window {wt}: {years}")
 
-    qnums = [1, 2, 3, 4] if wt == "ALL" else [1, 2]
+    qnums = QUARTERS[wt] if wt in QUARTERS else ([1, 2] if wt == "H1" else [1, 2, 3, 4])
     qkeys = [f"{y}-Q{q}" for y in years for q in qnums]
     sub_idx = idx.filter(pl.col("quarter_effective").is_in(qkeys)).with_columns(pl.col("quarter_effective").str.slice(0, 4).alias("year"))
     sub_l1 = l1.filter(pl.col("quarter_effective").is_in(qkeys)).with_columns(pl.col("quarter_effective").str.slice(0, 4).alias("year"))
@@ -1303,6 +1321,8 @@ def _build_window_trend_base(wt: str, year_stats: dict[str, dict[str, Any]], idx
     y0, y1 = years[0], years[-1]
     cov0, cov1 = coverage_by_year[y0], coverage_by_year[y1]
     win_label = "全年（Q1—Q4）" if wt == "ALL" else "上半年同期（Q1+Q2）"
+    if wt in QUARTERS:
+        win_label = f"第{'一二三四'[int(wt[1])-1]}季度同期（{wt}）"
     warnings = [
         (
             f"{win_label}趋势窗口为{y0}—{y1}年共{len(years)}个可比年份：有有效分类留言城市数由{y0}年的{cov0['cities_with_data']}个"
@@ -1329,7 +1349,7 @@ def _build_window_trend_base(wt: str, year_stats: dict[str, dict[str, Any]], idx
         "l2_year_matrix": l2_year_matrix,
         "l2_all_series": l2_year_matrix,
         "cohort": {
-            "definition": f"在{y0}—{y1}年全部{len(years)}个可比年份中，每一年均在city_quarter_index具备窗口要求的{len(qnums)}个季度索引记录的城市固定集合",
+            "definition": f"在{y0}—{y1}年全部{len(years)}个可比年份中，每一年均具备窗口要求的{len(qnums)}个季度索引记录的城市固定集合",
             "cohort_city_count": len(cohort_ids),
             "cohort_city_ids": cohort_ids,
             "denominator_by_year": cohort_den_by_y,
@@ -1721,6 +1741,7 @@ def build_factpack(
     default_period: str | None = None,
     *,
     city_master_version: str | None = None,
+    quarters: bool = False,
 ) -> dict:
     release_dir = Path(release_dir)
     master_csv = Path(master_csv)
@@ -1750,7 +1771,7 @@ def build_factpack(
         eff_min_cities = max(2, min(MIN_WINDOW_CITIES, int(n_rel_cities * 0.4)))
         eff_min_topic_ok = min(MIN_WINDOW_TOPIC_OK, max(20, int(idx["topic_ok_rows"].sum() * 0.0005)))
     year_stats, period_windows, all_quarters_observed = _build_window_stats(idx, min_topic_ok=eff_min_topic_ok, min_cities=eff_min_cities)
-    auto_periods, auto_default, period_rule = _select_available_periods(year_stats, master_rows, idx)
+    auto_periods, auto_default, period_rule = _select_available_periods(year_stats, master_rows, idx, quarters=quarters)
     dp = default_period or auto_default
 
     def _validate_period_observed(p: str) -> None:
@@ -1830,6 +1851,18 @@ def build_factpack(
     built_at = str(tables["manifest"].get("generated_at_utc") or tables["national_overview"].get("generated_at_utc") or "")
     nat_over = tables["national_overview"]
 
+    # Precomputed identity vs statistics-eligible vs UNKNOWN denominator facts (never mislabel current_identity_rows as identity_rows)
+    _cur_elig = int(nat_over["current_identity_rows"])
+    _dup_rows = int(nat_over.get("duplicate_ingestion_rows") or 0)
+    _ident_rows = int(nat_over.get("identity_rows") or (_cur_elig + _dup_rows))
+    _unk_geo = int(nat_over.get("unknown_geography_rows") or 0)
+    _nat_tok = int(nat_over["topic_ok_rows"])
+    _non_tok = max(0, _cur_elig - _nat_tok)
+    _unk_geo_tok_gap = int(reconciliation.get("difference_national_minus_city_parquet_topic_ok") or 0)
+
+    def _pct2(num: int, den: int) -> float:
+        return round(float(num) / float(den) * 100.0, 2) if den > 0 else 0.0
+
     factpack: dict[str, Any] = {
         "schema": FACTPACK_SCHEMA,
         "factpack_version": FACTPACK_VERSION,
@@ -1846,7 +1879,18 @@ def build_factpack(
         "period_selection_rule": period_rule,
         "period_windows": {p: period_windows[p] for p in avail if p in period_windows},
         "national_context": {
-            "current_identity_rows": int(nat_over["current_identity_rows"]),
+            "identity_rows": _ident_rows,
+            "duplicate_ingestion_rows": _dup_rows,
+            "unknown_geography_rows": _unk_geo,
+            "current_identity_rows": _cur_elig,
+            "stats_eligible_share_of_identity_pct": _pct2(_cur_elig, _ident_rows),
+            "duplicate_share_of_identity_pct": _pct2(_dup_rows, _ident_rows),
+            "unknown_geo_share_of_current_eligible_pct": _pct2(_unk_geo, _cur_elig),
+            "topic_ok_share_of_current_eligible_pct": _pct2(_nat_tok, _cur_elig),
+            "non_topic_ok_eligible_rows": _non_tok,
+            "non_topic_ok_share_of_current_eligible_pct": _pct2(_non_tok, _cur_elig),
+            "unknown_geo_topic_ok_gap_rows": _unk_geo_tok_gap,
+            "unknown_geo_topic_ok_share_of_national_topic_ok_pct": _pct2(_unk_geo_tok_gap, _nat_tok),
             "classification_input_rows": int(nat_over["classification_input_rows"]),
             "topic_ok_rows": int(nat_over["topic_ok_rows"]),
             "map_scope_rows": int(nat_over.get("map_scope_rows", reconciliation["index_topic_ok_sum"])),
@@ -1895,21 +1939,22 @@ def build_factpack(
         },
         "by_period": {},
         "trend_by_window_type": {
-            "ALL": _build_window_trend_base("ALL", year_stats, idx, l1, l2, tax),
-            "H1": _build_window_trend_base("H1", year_stats, idx, l1, l2, tax),
+            wt: _build_window_trend_base(wt, year_stats, idx, l1, l2, tax)
+            for wt in (("Q1", "Q2", "Q3", "Q4") if quarters else ("ALL", "H1"))
         },
         "coverage_by_year": {
             y: {
-                "ALL": year_stats[y]["windows"]["ALL"],
-                "H1": year_stats[y]["windows"]["H1"],
+                wt: year_stats[y]["windows"][wt]
+                for wt in (("Q1", "Q2", "Q3", "Q4") if quarters else ("ALL", "H1"))
             }
             for y in sorted(year_stats.keys(), key=int)
         },
         "all_observed_quarters_national": all_quarters_observed,
     }
 
-    # Precompute per-period overview + structure (and 'all' for city-profile/structure reuse)
-    periods_to_precompute = list(dict.fromkeys(list(avail) + ["all"]))
+    # Precompute per-period overview + structure (and 'all' for city-profile/structure reuse; omitted in quarters pack)
+    extra_scope_periods = [] if quarters else ["all"]
+    periods_to_precompute = list(dict.fromkeys(list(avail) + extra_scope_periods))
     for p in periods_to_precompute:
         agg = _aggregate_scope_frames(idx, l1, l2, p)
         overview = _compute_overview_from_agg(agg, tax, p)
@@ -1929,7 +1974,7 @@ def build_factpack(
         }
 
     # Period-specific trend views (compact in by_period; full matrix view at top level)
-    for p in list(avail) + ["all"]:
+    for p in list(avail) + extra_scope_periods:
         factpack["by_period"][p]["yearly_trends"] = trend_for_period(factpack, p, include_l2_matrix=False, include_internal_shifts=True)
 
     default_trend = trend_for_period(factpack, dp, include_l2_matrix=True, include_internal_shifts=True)
