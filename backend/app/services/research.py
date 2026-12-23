@@ -393,12 +393,33 @@ def register(app, client, root, envelope):
         except DataServiceError as e:
             raise HTTPException(e.status, "统计产品未就绪或该期暂无数据") from None
 
+    published = Path(root) / "published"
+    reviewed_path = published / "2025-H1.json"
+
+    @app.get("/api/v1/research/options")
+    def options():
+        enabled = os.getenv("RADS_CUSTOM_REPORTS") == "1" and bool(os.getenv("DEEPSEEK_API_KEY"))
+        periods = sorted(f.stem for f in published.glob("????-H1.json")
+                         if f.is_file() and re.fullmatch(r"[0-9]{4}-H1", f.stem))
+        return envelope(None, {"custom": enabled, "reviewed": periods})
+
+    @app.get("/api/v1/research/reviewed/{period}")
+    def reviewed(period: str):
+        if not re.fullmatch(r"[0-9]{4}-H1", period) or not (published / (period + ".json")).is_file():
+            raise HTTPException(404, "该期审阅版暂不可用")
+        edition = json.loads((published / (period + ".json")).read_text(encoding="utf8"))
+        return envelope(edition["release"], edition["data"])
+
     @app.post("/api/v1/research/report")
     def report(body: dict):
         question = body.get("question", "")
         if not isinstance(question, str) or len(question) > 600:
             raise HTTPException(422, "研究需求限600字")
         question = question.strip()
+        # A reviewed edition is immutable and requires no live model access.
+        if re.fullmatch(r"(?:全国)?2025年?上半年(?:全国)?(?:居民政策诉求)?(?:深度)?总?报告", question):
+            if reviewed_path.is_file():
+                return reviewed("2025-H1")
         if question and os.environ.get("RADS_CUSTOM_REPORTS") != "1":
             raise HTTPException(503, "此环境尚未开放专题生成")
         if not LOCK.acquire(False):

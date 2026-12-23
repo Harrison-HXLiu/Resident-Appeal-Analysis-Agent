@@ -349,20 +349,45 @@ def _check_no_forbidden_text(report: dict[str, Any]) -> list[str]:
 
 @lru_cache(maxsize=32)
 def _render_report_cached(fp_path_s: str, fp_mtime_ns: int, fp_sha: str, period: str, taxonomy_path_s: str | None) -> dict[str, Any]:
-    fp = _load_factpack_or_503()
+    fp = _read_json_cached(fp_path_s, fp_mtime_ns)
     from .report_v9.renderer import render_report
 
     tp = Path(taxonomy_path_s) if taxonomy_path_s else None
     return render_report(fp, period, taxonomy_path=tp)
 
 
-def _get_rendered_report(service: Any, period: str | None) -> dict[str, Any]:
+@lru_cache(maxsize=2)
+def _quarter_pack(path: str, stamp: int, base_sha: str):
+    q = _read_json_cached(path, stamp)
+    if q.get("factpack_sha256") != _factpack_hash({k:v for k,v in q.items() if k != "factpack_sha256"}):
+        raise ValueError("季度文件完整性校验失败")
+    if q.get("parent_sha256") != base_sha:
+        raise ValueError("季度包未匹配当前报告版本")
+    return q
+
+
+def _report_source(period):
     fp = _load_factpack_or_503()
-    available = list(fp.get("available_periods") or sorted(fp["by_period"].keys()))
-    p = period or fp.get("default_period") or (available[0] if available else None)
+    path = _factpack_path()
+    available = list(fp.get("available_periods") or sorted(fp["by_period"]))
+    p = period or ("2026-H1" if "2026-H1" in available else fp.get("default_period") or available[0])
+    quarters = path.with_name("QUARTERS.json")
+    if quarters.is_file():
+        try:
+            q = _quarter_pack(str(quarters), quarters.stat().st_mtime_ns, _factpack_hash(fp))
+            available.extend(q["available_periods"])
+            if p in q["available_periods"]:
+                fp, path = q, quarters
+        except (OSError, ValueError, KeyError) as exc:
+            if p and "-Q" in p:
+                raise HTTPException(503, "季度报告数据版本不匹配或读取失败") from exc
     if not p or p not in fp["by_period"]:
-        raise HTTPException(status_code=404, detail=f"报告期 {p or '未指定'} 无预计算事实数据，可选报告期见 available_periods")
-    fp_path = _factpack_path()
+        raise HTTPException(404, "该报告期数据未达到全国报告覆盖要求或未发布")
+    return fp, path, p, available
+
+
+def _get_rendered_report(service: Any, period: str | None) -> dict[str, Any]:
+    fp, fp_path, p, available = _report_source(period)
     fp_sha = _factpack_hash(fp)
     tax_env = os.getenv("RADS_TAXONOMY_YAML") or ""
     tax_s: str | None = tax_env if tax_env and Path(tax_env).is_file() else None
@@ -384,6 +409,9 @@ def _get_rendered_report(service: Any, period: str | None) -> dict[str, Any]:
         "docx": f"{base}&format=docx",
         "factpack": f"{base}&format=json",
     }
+    if "-Q" in p:
+        for fmt in ("pdf","xlsx","docx"):
+            report["downloads"].pop(fmt, None)
     report["paid_api_used"] = False
     if not report.get("release_id"):
         report["release_id"] = getattr(service.cfg, "release_id", None) or fp.get("release_id") or "unknown"
@@ -522,7 +550,7 @@ def register_phase9(app: FastAPI, service: Any, check_release) -> None:
     ) -> Response:
         check_release(request)
         svc = svc_ensure()
-        fp = _load_factpack_or_503()
+        fp, _, period, _ = _report_source(period)
         if format == "json":
             rep = _get_rendered_report(svc, period)
             p = rep["period"]

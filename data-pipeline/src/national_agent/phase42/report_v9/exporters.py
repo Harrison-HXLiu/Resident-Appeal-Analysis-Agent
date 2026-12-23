@@ -302,7 +302,8 @@ def render_html(report: dict) -> str:
 
     parts.append(
         '<div class="report-footer">'
-        "本报告由确定性统计程序与模板生成，未调用外部大模型API；"
+        + ("研究稿 · DeepSeek 辅助写作，编辑核校 · " if report.get("paid_api_used") else
+           "本报告由确定性统计程序与模板生成，未调用外部大模型API；") +
         f"事实包哈希：{_e(str(report.get('factpack_sha256', ''))[:16])}…｜正文汉字数：{_e(report.get('han_char_count', ''))}"
         "</div></article></body></html>"
     )
