@@ -1,14 +1,14 @@
 # 新会话接手 · 全国居民政策诉求研究平台
 
-目标：让研究人员从居民留言判断城市诉求结构、地方特色与跨期变化。保留原界面，最小改动。数据处理、标签验证与批量分类由数据同事负责；数据库结构、核心架构或统计口径重大变化先提方案确认。代码合并、数据就绪和生产部署分开汇报，不提交凭证、个人信息或居民未脱敏原文。
+保留原界面最小改动；不提交凭证、个人信息或未脱敏原文。
 
-## Phase 9.4 状态快照（最新）
-- 分支：`research/phase9.4-sustained-collection-data-quality`（基线 `ddef4dd`），代码与单测见 `research/phase94/README.md`。
-- AutoDL 唯一采集：supervisord 六服务持续 RUNNING，单实例限速实测 `>=12.650s`（锚点补丁已修 12.49963s 抖动）。Band 145 回复/补详情、144 前向链（边界停、≤8 页）、143 窗口锁存交替回填/统计。启动脚本可在 supervisord 运行时恢复异常子服务；备份含恢复演练与独立副本；60s 看门狗运行。实验室零采集/守护任务。
-- 统一候选集：AutoDL `candidate_asset/current`（在 `/root/autodl-tmp/p93_persistent/` 下）每 10 分钟滚动，锚定 V2 `369,207`（丢失 0）+ Pass 3 净增 `21`（653,185/20,080 已桥接闭合）+ 在线去重增量（已超 `369,878` 且持续增长）。V2 原 58 列、全 `PENDING_ANNOTATION`、`statistics_eligible=False`，无回复日期不算效率天数，不进生产统计（`identity_rows` 仍 `4,582,548`）。
-- 24h/72h 指标：AutoDL `online_crawl/METRICS_24H_72H.json` 每 120s 更新；未满窗 `window_complete=false`，成熟时刻 24h=`2026-12-24T09:06:50Z`、72h=`2026-12-26T09:06:50Z`。
-- 生产 V8 已零重启纯数据热更（2026-12-23T14:11Z）：master `CITY-MASTER-V1-2f1ffdd041fe`（原 V7 `d8b0f1dc349e`）。人口结构 183→178、收入 18→16、人均 GDP 17→15、产业 17→16（规模 42 冻结），六维全齐 89→93；12 数值列零回归零变化。同事 Web `83c19549…`、静态指纹、`renderer.py`、compose、taxonomy 与容器前后不变。回滚：`/home/ubuntu/rads/backups/p94_before_v8_20261223T140919Z/rollback.sh`。
-- 报告与运维：见 `phase94_work/deliverables/` 下 `PHASE94_FINAL_REPORT_CN.md`（在 `E:\居民政治诉求分析AGENT\02_ACTIVE\` 下）与 `PHASE94_OPS_GUIDE_CN.md`。DeepSeek 标注/训练未启动；受限源需官方授权。
+## Phase 9.5 收官快照（最新）
+- 分支 `research/phase9.5-sustained-collection-final`（HEAD `a334cbaa81`），代码与测试见 `research/phase95/`。交付件在 `02_ACTIVE/phase95_work/deliverables/`：`PHASE9_FINAL_ACCEPTANCE.json`、`PHASE10_INPUT_MANIFEST.json`、`PHASE9_FINAL_REPORT_CN.md`。
+- AutoDL 唯一采集：6 服务 RUNNING，单实例串行，wire 间隔 min `12.650357s`（>=12.65s），TLS/robots/WAF 边界未绕。独立 CLI `env -u PYTHONPATH` 跑 `p94_unified_dataset.py` 通过；跨设备备份 `/root/p95_cross_device_backup`（dev 2304→62）；写盘门禁 5–15 GiB，大 PDF 有限 256 MiB+EOF 门禁。
+- 多源拓展：新接入 `VERIFIED_ENROLLED` **17** 源（15 城，`>=3` 清洁去重），覆盖 4 类格式；候选真实首探 HTTP **60** 个。
+- 统一候选与三账：规范 `370601`（V2 `369,207` 零丢失+Pass3 `21`+在线闭合），较 P9.4 `369,878` 净增 `+723`。新增/详情补全/回复版本更新三账分开；12h/48h 冷却与时间戳未改（刷新状态 `PASS`）。未消费增量不删，`--mark-consumed` 确认消费。
+- 不可变快照与 Phase 10（未启动）：`/root/autodl-tmp/p93_persistent/phase9_final_snapshot_20261223T181727Z`（只读，根哈希 `9f776aa18461`），含 58 列字典、18/158 标签、100 行批索引与回写校验器。唯一可写运行目录 `/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z`（`writeback/` 为空）。严禁提前调 DeepSeek 或训练，语料不进 GitHub。
+- 生产与窗口：腾讯云保持 V8 `CITY-MASTER-V1-2f1ffdd041fe`（`4,582,548`），同事 Web `83c19549…` 与前端指纹未动（门禁 `PASS`）；V8 六维缺口 42/15/16/16/178，全齐 93。24h/72h `window_complete=false`，UTC `2026-12-24T09:06:50Z` / `2026-12-26T09:06:50Z` 成熟前如实标未成熟。回滚 `/root/autodl-tmp/p93_persistent/code_backups/pre_p95_20261223T151940Z/rollback.sh`。
 
 ## 原有交接要点（保留同事分支与环境说明）
 仓库 `Harrison-HXLiu/Resident-Appeal-Analysis-Agent`。协作分支 `feature/platform-ui-v9` 与 `research/phase82-delivery-integration` 曾同在业务提交 `a5a3e31`（同事后续更新以远端为准，勿覆盖）。默认 main 是旧单城 Demo。协作前 `git fetch origin` 核对分叉，不强推。

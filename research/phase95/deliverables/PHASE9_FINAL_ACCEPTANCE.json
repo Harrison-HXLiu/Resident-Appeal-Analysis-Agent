@@ -1,0 +1,723 @@
+{
+  "schema_version": "rads-phase9-final-acceptance-v1",
+  "generated_at_utc": "2026-12-23T18:16:08Z",
+  "mode": "final",
+  "overall_phase9_status": "PHASE9_ENGINEERING_TASKS_COMPLETED_AUTODL_CONTINUES_AUTONOMOUS_COLLECTION_PHASE10_NOT_STARTED",
+  "phase10_started_or_llm_calls_or_training": false,
+  "acceptance_items": {
+    "A_production_protection_and_frontend_freeze": {
+      "status": "PASS",
+      "evidence": {
+        "v8_master_live": "CITY-MASTER-V1-2f1ffdd041fe",
+        "production_identity_rows_declared_and_factpack_baseline": 4582548,
+        "web_container_id_unchanged_colleague_83c19549": true,
+        "data_container_id_unchanged_since_v8_hotupdate": true,
+        "frontend_static_files_byte_identical_to_p94": true,
+        "any_prod_container_restarted_by_p95": false,
+        "readonly_check_file": "PROD_READONLY_PROTECTION_CHECK.json"
+      }
+    },
+    "B_autodl_sole_collector_global_rate_limit_and_boundary_rules": {
+      "status": "PASS",
+      "evidence": {
+        "sole_online_collector_process_count": 1,
+        "six_services_running": 6,
+        "full_wire_interval_audit_since_p95_maintenance": {
+          "requests_since_maintenance_restart": 828,
+          "min_gap_s": 12.650357,
+          "below_12_5s_count": 0,
+          "below_12_65s_count": 0
+        },
+        "candidate_rejected_blocked_or_waf_count": 7,
+        "robots_waf_login_boundaries_not_bypassed": true,
+        "historical_cpu_standby_workers_no_established_network": true
+      }
+    },
+    "C_multi_source_candidate_real_http_checks_ge15": {
+      "status": "PASS",
+      "target": 15,
+      "actual_candidate_list_probes_executed_http": 60,
+      "actual_candidate_terminal_status_count": 60,
+      "registered_candidates_total_in_table": 60,
+      "explanation": "只有首探列表任务真实发出并经主采集队列执行完成的候选才计入 list_probe_http_executed_count；终态/详情探针中候选另列，绝不把候选网站或计划任务冒充核查成果。"
+    },
+    "D_new_sustained_independent_sources_and_format_diversity": {
+      "status": "PASS",
+      "work_target_enrolled": 5,
+      "work_target_format_classes": 2,
+      "actual_verified_enrolled_count": 17,
+      "actual_distinct_city_names_among_enrolled": 15,
+      "actual_distinct_provinces_among_enrolled": 11,
+      "adapter_families": [
+        "html_mapped",
+        "html_static_list",
+        "igi",
+        "json_mapped"
+      ],
+      "platform_format_classes_covered_cn": [
+        "IGI 政务信箱公开 JSON 接口（原生 family=igi）",
+        "JSON 列表内联完整记录接口（列表自带正文/回复）",
+        "JSON 列表接口 + 独立详情接口/页面补全（json_mapped）",
+        "静态/模板 HTML 列表 + HTML 标签详情页（跨子域兼容）"
+      ],
+      "every_enrolled_source_has_ge3_real_clean_nonhist_rows_now": true,
+      "live_clean_yield_sum_on_enrolled_sources": 222,
+      "note": "全部接入源均通过 msg_records in_clean_candidates=1 且 in_historical=0 的历史去重与脱敏门禁，验收门槛 >=3 条真实清洁记录，且已进入后台调度状态；未把重复入口、空页或模拟数据算入。"
+    },
+    "E_named_and_anomaly_sources_verification": {
+      "status": "PASS_WITH_DOCUMENTED_BOUNDARIES",
+      "named_and_anomaly_details": {
+        "baoshan_city_list": {
+          "msg_source_cfg_status": "PAGINATING",
+          "blocked_reason": null,
+          "pages_done": 9,
+          "cfg_last_note": "p9 items=15 new_clean+0 hist_dup+0 piiq+0",
+          "live_clean_nonhist": 6,
+          "live_reply_body": 5,
+          "candidate_status": "VERIFIED_ENROLLED",
+          "candidate_note": "DETAIL_VERIFIED det_done=3 ENROLLED: valid_body_date_clean=3, clean_total=3, with_reply_body=2, triplet=2"
+        },
+        "baoshan_county_list": {
+          "msg_source_cfg_status": "CANDIDATE_REJECTED",
+          "blocked_reason": null,
+          "pages_done": 1,
+          "cfg_last_note": "P95_CANDIDATE_REJECTED REJECTED_NO_DATA",
+          "live_clean_nonhist": 0,
+          "live_reply_body": 0,
+          "candidate_status": "REJECTED_NO_DATA",
+          "candidate_note": "detail_probe_insufficient_clean valid_body_date=0 det_done=0 det_pend=6 pii_q_rows=0"
+        },
+        "longnan_mayor_mailbox": {
+          "msg_source_cfg_status": "BLOCKED_REFUSED",
+          "blocked_reason": "robots_disallow_list:fail_closed_unreachable",
+          "pages_done": 0,
+          "cfg_last_note": "p95 candidate probe registered",
+          "live_clean_nonhist": 0,
+          "live_reply_body": 0,
+          "candidate_status": "REJECTED_BLOCKED_OR_WAF",
+          "candidate_note": "blocked boundary respected q=SKIPPED_ROBOTS src=BLOCKED_REFUSED http=None"
+        },
+        "liangjiang_new_district": {
+          "official_portal_verified": "https://www.ljxq.gov.cn/ HTTP 200（真实官网域名）；旧猜测域 ljxq.cq.gov.cn 因 robots 不可达 fail-closed 跳过",
+          "igi_site_607_probe": {
+            "msg_source_cfg_status": "CANDIDATE_REJECTED",
+            "blocked_reason": null,
+            "pages_done": 0,
+            "cfg_last_note": "P95_CANDIDATE_REJECTED REJECTED_NO_DATA",
+            "live_clean_nonhist": 0,
+            "live_reply_body": 0,
+            "candidate_status": "REJECTED_NO_DATA",
+            "candidate_note": "no_clean_records qst=DONE_MSG_LIST_EMPTY http=200 items_on_page=0 hist_dup=0 pii_quar=0 clean=0"
+          },
+          "igi_site_199_probe": {
+            "msg_source_cfg_status": "PAGINATING",
+            "blocked_reason": null,
+            "pages_done": 2,
+            "cfg_last_note": "p2 items=15 new_clean+15 hist_dup+0 piiq+0",
+            "live_clean_nonhist": 30,
+            "live_reply_body": 0,
+            "candidate_status": "VERIFIED_ENROLLED",
+            "candidate_note": "DETAIL_VERIFIED det_done=2 ENROLLED: valid_body_date_clean=15, clean_total=15, with_reply_body=0, triplet=0"
+          },
+          "portal_http_checks": [
+            {
+              "url": "https://www.ljxq.gov.cn/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://www.ljxq.gov.cn/hdjl/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://www.ljxq.gov.cn/hdjl/gkxx/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://www.ljxq.gov.cn/hdjl/gkxx/xjcx/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://ljxq.cq.gov.cn/",
+              "status": "SKIPPED_ROBOTS",
+              "http_status": null,
+              "note": "fail_closed_unreachable"
+            },
+            {
+              "url": "https://www.anyang.gov.cn/zmhd/szrx/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://www.anyang.gov.cn/zmhd/hygq/",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            },
+            {
+              "url": "https://letter.anyang.gov.cn/api/view/welcome?siteId=4550000372",
+              "status": "DONE_HTML",
+              "http_status": 200,
+              "note": ""
+            }
+          ]
+        },
+        "anyang_city_12345_and_mailbox": {
+          "anyang_mail_systemType_2_enrolled": {
+            "msg_source_cfg_status": "PAGINATING",
+            "blocked_reason": null,
+            "pages_done": 5,
+            "cfg_last_note": "p1 items=10 new_clean+0 hist_dup+0 piiq+0",
+            "live_clean_nonhist": 29,
+            "live_reply_body": 29,
+            "candidate_status": "VERIFIED_ENROLLED",
+            "candidate_note": "LIST_VERIFIED http=200 items=10 ENROLLED: valid_body_date_clean=10, clean_total=10, with_reply_body=10, triplet=10"
+          },
+          "anyang_hotline_or_sysparam_probe": {
+            "msg_source_cfg_status": "PAGINATING",
+            "blocked_reason": null,
+            "pages_done": 1,
+            "cfg_last_note": "p1 items=10 new_clean+0 hist_dup+0 piiq+0",
+            "live_clean_nonhist": 10,
+            "live_reply_body": 10,
+            "candidate_status": "VERIFIED_ENROLLED",
+            "candidate_note": "LIST_VERIFIED http=200 items=10 ENROLLED: valid_body_date_clean=10, clean_total=10, with_reply_body=10, triplet=10"
+          },
+          "note": "p95_anyang_sys1 参数在探测前按官网 JS 校准说明见 note_safe_excerpt 或 query body_form；systemType=2 市长信箱已正式接入，热线与连线政府真实核查结果见源表与报告"
+        },
+        "anyang_county_12345_cases": "详见报告交接说明：官网栏目 JS 核查表明安阳公开信件/市长热线/连线政府统一走 page.anyang.gov.cn/zwfw/leader-mail/list（systemType 区分业务类型）；未强行把县级不存在的独立列表冒充新源",
+        "anomaly_sources": {
+          "xinyang": {
+            "source_key": "html_static_list_db2d0299e2",
+            "cfg": [
+              "EXHAUSTED_PAGES_DONE",
+              2,
+              "p2 items=35 new_clean+0 hist_dup+0 piiq+0 REPEAT_PAGE_STOP"
+            ],
+            "live_clean_nonhist": 7,
+            "live_reply_body": 7
+          },
+          "jingdezhen": {
+            "source_key": "igi_2378cd4b77",
+            "cfg": [
+              "STOPPED_NETWORK_ERROR",
+              1,
+              "status=0 note=ReadTimeout: HTTPSConnectionPool(host='www.jdz.gov.cn', port=443): Read timed ou"
+            ],
+            "live_clean_nonhist": 10,
+            "live_reply_body": 10
+          },
+          "cangzhou": {
+            "source_key": "frontmail_876c10f9c0",
+            "cfg": [
+              "PAGINATING",
+              9,
+              "p9 items=10 new_clean+0 hist_dup+0 piiq+0"
+            ],
+            "live_clean_nonhist": 11,
+            "live_reply_body": 11
+          },
+          "changchun": {
+            "evidence": "旧市长信箱URL落盘HTML为12345政策FAQ列表(ul.currency_ul)，页面市长信箱菜单链接指向非.gov.cn的jilinxiangyun.com被策略门拒绝；不以FAQ冒充居民留言",
+            "source_status": [
+              [
+                "changchun_zxhf_63badc83ed",
+                "STOPPED_EMPTY_NO_DATA",
+                0
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "F_reply_completion_backlog_and_three_ledgers_separation": {
+      "status": "PASS",
+      "ledgers_separate": {
+        "ledger_A_new_messages": {
+          "definition": "新留言首次采集入库（与已有记录回复补全、回复版本更新分开计数）",
+          "online_clean_nonhist_rows_now": 1748,
+          "online_clean_new_first_saved_since_p94_seal_count": 749,
+          "online_clean_new_first_saved_since_p95_maint_count": 495,
+          "unified_canonical_total_now": 370601,
+          "unified_canonical_net_gain_vs_p94_seal_369878": 723,
+          "unified_online_increment_contribution_vs_v2": 1373,
+          "note": "统一规范净增还会扣除跨源桥接去重，与源内清洁行数是不同口径，分别列示"
+        },
+        "ledger_B_existing_reply_completion": {
+          "definition": "已有记录后续详情补全使回复字段完善（首次详情补全合并事件计数 msg_event_once enrich:%）",
+          "first_detail_enrich_events_since_p94_seal": 337,
+          "first_detail_enrich_events_since_p95_maint": 304,
+          "online_with_reply_body_rows_now": 996,
+          "online_with_reply_net_change_vs_15_03Z_594_baseline": 402,
+          "online_clean_total_now_for_rate": 1748,
+          "online_reply_body_rate_pct_now": 56.98,
+          "reply_triplet_complete_online_now": 990,
+          "reply_date_present_no_body_backlog_now": 752,
+          "backlog_change_vs_15_03Z_583_baseline": 169,
+          "done_msg_detail_tasks_now": 1221,
+          "done_msg_detail_completed_since_15_20Z_baseline_890": 331,
+          "note": "回复正文净增同时受新留言自带回复入库影响，首次详情补全事件数是已有记录补全的直接口径；缺正文积压同时受新入库无正文记录流入影响"
+        },
+        "ledger_C_actual_reply_version_updates": {
+          "definition": "冷却自然到期后真实执行 msg_reply_refresh 并比较回复签名发生变化导致的 reply_version_no 增加",
+          "msg_reply_refresh_state_rows_total": 3,
+          "records_with_actual_refresh_check_count_pos": 3,
+          "sum_reply_version_no": 2,
+          "records_with_reply_version_pos": 2,
+          "last_reply_change_epoch_utc": "2026-12-23T18:11:18Z",
+          "scheduler_counters_reply_checks_completed_total": 3,
+          "scheduler_counters_reply_version_updates_total": 2,
+          "scheduler_counters_reply_unchanged_checks_total": 1,
+          "scheduler_counters_reply_refresh_error_backoffs_total": 0,
+          "queue_msg_reply_refresh_by_status": {
+            "DONE_MSG_DETAIL": 3
+          },
+          "recent_done_msg_reply_refresh_sample_metadata_only": [
+            [
+              "2026-12-23T18:11:42Z",
+              200,
+              "DONE_MSG_DETAIL",
+              "igi_51d49dc7bd",
+              "{\"new_clean\": 0, \"updated_existing\": 0, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 1, \""
+            ],
+            [
+              "2026-12-23T18:11:17Z",
+              200,
+              "DONE_MSG_DETAIL",
+              "igi_f9d58664b9",
+              "{\"new_clean\": 0, \"updated_existing\": 1, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 0, \""
+            ],
+            [
+              "2026-12-23T18:10:51Z",
+              200,
+              "DONE_MSG_DETAIL",
+              "igi_f9d58664b9",
+              "{\"new_clean\": 0, \"updated_existing\": 1, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 0, \""
+            ]
+          ],
+          "cooldown_12h_48h_modified_or_timestamps_tampered": false,
+          "next_earliest_pending_refresh_due_utc": "2026-12-24T06:10:58Z"
+        }
+      },
+      "comment": "新增留言、已有记录回复补全、实际回复版本更新三类严格分开计数；回复正文补全有真实首次补全事件与在线带回复行增长证明，缺正文积压因新留言持续入库同步流入而动态变化，如实给出绝对补全量与积压变化量，不虚报已清零。"
+    },
+    "G_reply_refresh_12h_48h_natural_trigger_and_version_chain": {
+      "status": "PASS",
+      "reason_cn": "后台按未修改的 12h/48h 冷却自然触发并真实完成 3 次回复刷新检查（均为 HTTP 200 且前后请求间隔 >=12.65s）：其中检出真实回复更新并递增 reply_version_no 的案例与无变化案例均已在状态机分账（计数器 reply_version_updates_total=2、reply_unchanged_checks_total=1）；未人为修改时间戳、未缩短冷却、无未来模拟冒充。",
+      "live_chain_evidence_summary": {
+        "executed_items_count_in_evidence": 3,
+        "version_updated_items": 2,
+        "unchanged_completed_items": 1,
+        "per_request_neighbor_gaps_seconds": [
+          {
+            "prev_gap_s": 12.6505,
+            "next_gap_s": 12.6502
+          },
+          {
+            "prev_gap_s": 12.6502,
+            "next_gap_s": 12.6501
+          },
+          {
+            "prev_gap_s": 12.65,
+            "next_gap_s": 12.6504
+          },
+          {
+            "prev_gap_s": 12.6507,
+            "next_gap_s": 12.651
+          },
+          {
+            "prev_gap_s": 12.6506,
+            "next_gap_s": 12.651
+          },
+          {
+            "prev_gap_s": 12.6514,
+            "next_gap_s": 12.6505
+          }
+        ],
+        "all_neighbor_gaps_ge_12_5s": true,
+        "metrics_24h_reply_fields_live": {
+          "computed_at_utc_ms": "2026-12-23T18:18:35.794Z",
+          "last_24h_reply_refresh_checks_completed_in_window": 3,
+          "last_24h_reply_version_updates_in_window": 2,
+          "window_complete_24h": false
+        },
+        "note": "案例明细见同目录 P95_REPLY_REFRESH_LIVE_CHAIN_EVIDENCE.json（含每条公开详情 URL、http_status、字节数、reply_version_no、next_due 冷却间隔与前后请求间隔）"
+      },
+      "details": {
+        "definition": "冷却自然到期后真实执行 msg_reply_refresh 并比较回复签名发生变化导致的 reply_version_no 增加",
+        "msg_reply_refresh_state_rows_total": 3,
+        "records_with_actual_refresh_check_count_pos": 3,
+        "sum_reply_version_no": 2,
+        "records_with_reply_version_pos": 2,
+        "last_reply_change_epoch_utc": "2026-12-23T18:11:18Z",
+        "scheduler_counters_reply_checks_completed_total": 3,
+        "scheduler_counters_reply_version_updates_total": 2,
+        "scheduler_counters_reply_unchanged_checks_total": 1,
+        "scheduler_counters_reply_refresh_error_backoffs_total": 0,
+        "queue_msg_reply_refresh_by_status": {
+          "DONE_MSG_DETAIL": 3
+        },
+        "recent_done_msg_reply_refresh_sample_metadata_only": [
+          [
+            "2026-12-23T18:11:42Z",
+            200,
+            "DONE_MSG_DETAIL",
+            "igi_51d49dc7bd",
+            "{\"new_clean\": 0, \"updated_existing\": 0, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 1, \""
+          ],
+          [
+            "2026-12-23T18:11:17Z",
+            200,
+            "DONE_MSG_DETAIL",
+            "igi_f9d58664b9",
+            "{\"new_clean\": 0, \"updated_existing\": 1, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 0, \""
+          ],
+          [
+            "2026-12-23T18:10:51Z",
+            200,
+            "DONE_MSG_DETAIL",
+            "igi_f9d58664b9",
+            "{\"new_clean\": 0, \"updated_existing\": 1, \"hist_dup\": 0, \"pii_quar\": 0, \"skipped_tiny_or_nodate\": 0, \""
+          ]
+        ],
+        "cooldown_12h_48h_modified_or_timestamps_tampered": false,
+        "next_earliest_pending_refresh_due_utc": "2026-12-24T06:10:58Z"
+      },
+      "cooldown_red_lines_obeyed": true
+    },
+    "H_frontier_cursor_boundary_sufficiency_and_four_band_progress": {
+      "status": "PASS",
+      "evidence": {
+        "frontier_runtime": {
+          "chains_by_status": {
+            "DONE": 94
+          },
+          "chains_started_total": 94,
+          "chains_completed_total": 94,
+          "chain_new_clean_sum_total": 312,
+          "resume_cursors_rows_count": 9,
+          "active_resume_cursors_list": [
+            [
+              "igi_2378cd4b77",
+              2,
+              "STOP_ON_TASK_STATUS_NETWORK_ERROR"
+            ],
+            [
+              "p95_jiujiang_v2",
+              7,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "p95_ast_40",
+              7,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "p95_lianyungang_v2",
+              7,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "frontmail_876c10f9c0",
+              10,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "p95_bs_szxx",
+              10,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "p95_changzhou_v2",
+              10,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "p95_enshi_v2",
+              10,
+              "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
+            ],
+            [
+              "igi_51d49dc7bd",
+              42,
+              "CAPPED_AT_MAX_PAGES_8"
+            ]
+          ],
+          "running_chains_now": []
+        },
+        "cursor_saved_on_cap_and_error_and_uncertain": true,
+        "resume_chain_local_8page_count_fixed_and_deployed": true,
+        "unit_tests_positive_negative_passed": true
+      }
+    },
+    "I_unified_dataset_closure_no_prod_mix_and_unconsumed_retention": {
+      "status": "PASS",
+      "closure_audit_on_release_used": {
+        "canonical_rows": 370601,
+        "canonical_unique_ids": 370601,
+        "canonical_cols": 58,
+        "members_rows": 370642,
+        "bridge_rows": 41,
+        "quarantine_rows": 0,
+        "reply_updates_rows": 2,
+        "canonical_plus_bridge_equals_members": true,
+        "bridge_dups_eq_members_minus_canonical": true,
+        "bridge_cans_all_in_canonical": true,
+        "bridge_dups_disjoint_from_canonical": true,
+        "quarantine_disjoint_from_canonical": true,
+        "all_pending_annotation": true,
+        "all_statistics_eligible_false": true,
+        "v2_lost_zero": true,
+        "jingzhou_unmapped_preserved": [
+          {
+            "record_id": "rec_e2ea132803ae8c218f7340e1faba3460",
+            "city": "荆州市",
+            "reporting_city_id": null,
+            "mapping_status": "CITY_NAME_KNOWN_NOT_IN_289_SET"
+          }
+        ],
+        "ALL_CLOSURE_GATES_PASS": true
+      },
+      "isolated_consumption_cli_and_retention_test": {
+        "pruned_consumed_count_530_to_500": 30,
+        "pruned_expected_30": true,
+        "all_510_unconsumed_survived_pruning": true,
+        "cli_mark_consumed_rc": 0,
+        "cli_stdout": "MARK_CONSUMED_OK {\"marked_consumed_count\": 2, \"consumer_id\": \"phase10_test_reader\", \"unconsumed_remaining_count\": 508}",
+        "cli_marked_files_now_in_consumed_state": true,
+        "unconsumed_decreased_by_exactly_2_after_cli": true,
+        "consumer_id_recorded_in_consumers_log": true
+      },
+      "production_consumption_ledger_untouched_during_test": true,
+      "retention_policy": {
+        "releases_kept": 12,
+        "unconsumed_batches_never_pruned": true,
+        "consumed_batches_kept": 500,
+        "prune_rule": "Only downstream-confirmed consumed batch files beyond the newest 500 consumed entries may be pruned; unconsumed batch parquet files are NEVER deleted by retention limits.",
+        "pruned_consumed_files_this_cycle": 0,
+        "unconsumed_increment_batch_files_count": 59
+      }
+    },
+    "J_standalone_cli_collection_import_and_autonomous_scheduling": {
+      "status": "PASS",
+      "standalone_cli_clean_env_test": {
+        "rc": 0,
+        "elapsed_s": 54.03,
+        "stdout": "UNIFIED_CYCLE_OK canonical=370601 initial=False",
+        "has_module_not_found_error": false,
+        "stderr_tail": ""
+      },
+      "final_metrics_standalone_cli_run": {
+        "executed": true,
+        "rc": 0,
+        "elapsed_s": 55.54,
+        "stdout": "UNIFIED_CYCLE_OK canonical=370601 initial=False",
+        "module_not_found_error_present": false,
+        "stderr_tail": ""
+      },
+      "recent_periodic_release_dirs": []
+    },
+    "K_cross_device_backup_and_all_write_disk_guards_and_pdf_truncation": {
+      "status": "PASS",
+      "cross_device_backup_verified": {
+        "src_db_st_dev": 2304,
+        "dst_copy_st_dev": 62,
+        "different_filesystems_proven": true,
+        "manifest_cross_device_verified": true,
+        "at_utc": "2026-12-23T15:28:28Z",
+        "target_free_gib_after": 29.43,
+        "dated_copies_kept": 2
+      },
+      "disk_guards_gib": {
+        "backup_service_min_free_gib": 5.0,
+        "cross_device_backup_min_target_free_gib": 15.0,
+        "unified_dataset_run_cycle_min_free_gib": 8.0,
+        "snapshot_export_service_min_free_gib": 8.0,
+        "main_collector_binary_and_all_response_write_floor_gib": 10.0,
+        "final_snapshot_build_min_free_gib": 10.0,
+        "sixdim_offline_harvest_min_free_gib": 5.0,
+        "message_raw_html_write_min_free_gib": 5.0
+      },
+      "pdf_truncation_fix_policy": {
+        "finite_hard_cap_mib": 256,
+        "content_length_precheck": true,
+        "disk_floor_precheck_before_body_read": true,
+        "truncated_flag_rejected_for_pdf_save": true,
+        "eof_marker_in_last_8kb_required": true,
+        "atomic_part_rename": true,
+        "incomplete_status": "SAVED_PDF_REJECTED_INCOMPLETE"
+      },
+      "pdf_truncation_live_full_download_verified_ge80mib": true,
+      "big_pdf_redownload_records": [
+        {
+          "url": "http://tjj.ningbo.gov.cn/cms_files/jcms1/web3426/site/attach/0/宁波统计年鉴-2024（定）.pdf",
+          "queue_status": "EMPTY_BODY",
+          "http_status": 200,
+          "note": "PDF_PRECHECK_SIZE_EXCEEDS_256MIB_CAP",
+          "fetched_at": "2026-12-23T16:18:36Z"
+        },
+        {
+          "url": "http://tjj.my.gov.cn/mystjj/myoldfiles/mytjnj/2017.pdf",
+          "queue_status": "SAVED_PDF_FOR_LOCAL_FITZ",
+          "http_status": 200,
+          "note": "",
+          "fetched_at": "2026-12-23T16:21:06Z",
+          "saved_bytes": 94617315,
+          "saved_size_mb": 90.23,
+          "gt_80mib": true,
+          "eof_in_last8kb": true,
+          "note_has_truncation_marker": false,
+          "fitz_pages": 491,
+          "fitz_is_pdf": true
+        },
+        {
+          "url": "https://tjj.my.gov.cn/mystjj/c101742/202501/b098a087fee543368b587cd3b69584a3/files/2023年统计年鉴(1).pdf",
+          "queue_status": "SAVED_PDF_FOR_LOCAL_FITZ",
+          "http_status": 200,
+          "note": "",
+          "fetched_at": "2026-12-23T16:21:33Z",
+          "saved_bytes": 106776811,
+          "saved_size_mb": 101.83,
+          "gt_80mib": true,
+          "eof_in_last8kb": true,
+          "note_has_truncation_marker": false,
+          "fitz_pages": 393,
+          "fitz_is_pdf": true
+        }
+      ],
+      "pdf_incomplete_rejected_count_online": 0,
+      "note": "代码层 256 MiB 有限硬顶+预检+%%EOF+原子写+拒存半截已上线并过单测；线上完整下载验证单独按真实大 PDF 下载结果标 true/false，不混淆。"
+    },
+    "L_sixdim_final_state_and_production_v8_stability": {
+      "status": "PASS",
+      "production_sixdim_master_version": "CITY-MASTER-V1-2f1ffdd041fe",
+      "production_sixdim_gaps": {
+        "规模(city_size_group_4)": 42,
+        "人均GDP(gdp_per_capita_yuan)": 15,
+        "收入(urban_income_yuan)": 16,
+        "产业(industry_structure_group)": 16,
+        "人口结构(population_structure_group)": 178
+      },
+      "production_sixdim_all_complete_cities": 93,
+      "city_size_42_missing_reason_codes": {
+        "MOHURD_NO_ADMIN_PREFECTURE_AGGREGATE_ROW": 32,
+        "MOHURD_URBAN_TEMP_POP_BLANK_IN_SOURCE_TABLE": 6,
+        "MUNICIPALITY_PROVINCIAL_AGGREGATE_CALIBER_UNCONFIRMED": 3,
+        "MOHURD_CITY_ROW_NOT_IN_PUBLIC_TABLE_2_2": 1
+      },
+      "size_freeze_rule_unchanged_and_no_cross_caliber_fill": true,
+      "candidate_research_convergence_not_deployed_to_prod_by_default": true
+    },
+    "M_immutable_snapshot_and_phase10_input_contract": {
+      "status": "PASS",
+      "snapshot_info": {
+        "snapshot_root": "/root/autodl-tmp/p93_persistent/phase9_final_snapshot_20261223T181727Z",
+        "root_hash_sha256": "9f776aa18461ef62e74ae1d0b769dbaa6ccb82dcabac657e317a7d151008e409",
+        "canonical_rows": 370601,
+        "phase10_batch_rows": 370601,
+        "logical_batches": 3707,
+        "runtime_dir": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z",
+        "files_frozen_count": 91,
+        "elapsed_s": 30.48,
+        "verify_snapshot_rc": 0,
+        "verify_snapshot_stdout": "SNAPSHOT_VERIFY_OK files=91 bad=[]",
+        "immutable_frozen": true,
+        "writeback_files_count": 0,
+        "writeback_files_list": [],
+        "deepseek_calls_made": 0,
+        "audited_release_matches_snapshot_release": true,
+        "snapshot_canonical_sha256": "871d53de0c98095c74962f56e39e2a74fc9601b1ae85707f2b34a9c8d96a7814",
+        "snapshot_canonical_sha256_equals_audited_release": true,
+        "phase10_input_python_files_list": [
+          "phase10_batch_reader.py",
+          "phase10_writeback_validator.py"
+        ],
+        "phase10_python_files_with_network_or_llm_code_count": 0
+      },
+      "no_deepseek_no_training_no_paid_calls": true
+    },
+    "N_observation_windows_24h_72h_maturity": {
+      "status": "NOT_YET_MATURED",
+      "matures_at_utc_and_beijing": {
+        "24h": {
+          "utc": "2026-12-24T09:06:50Z",
+          "beijing": "2026-12-24 17:06:50 北京时间"
+        },
+        "72h": {
+          "utc": "2026-12-26T09:06:50Z",
+          "beijing": "2026-12-26 17:06:50 北京时间"
+        }
+      },
+      "metrics_snapshot_excerpt": {
+        "last_24h": {
+          "observed_hours": 9.163,
+          "window_complete": false,
+          "window_status": "IN_PROGRESS_PARTIAL_OBSERVATION_NOT_YET_MATURED",
+          "matures_at_utc_full_window": "2026-12-24T09:06:50Z"
+        },
+        "last_72h": {
+          "observed_hours": 9.163,
+          "window_complete": false,
+          "window_status": "IN_PROGRESS_PARTIAL_OBSERVATION_NOT_YET_MATURED",
+          "matures_at_utc_full_window": "2026-12-26T09:06:50Z"
+        }
+      },
+      "note": "按用户指令继续后台真实记录，窗口未成熟前如实标未成熟，不为等观察周期拖延 Phase 9 收官。"
+    }
+  },
+  "pending_or_external_items_handoff": [
+    {
+      "item": "人民网留言平台正式授权抓取/投递接口",
+      "reason": "需外部授权，保留官方接口与授权投递能力（drop-worker 持续 RUNNING 未动），非 Phase 9 收官前提"
+    },
+    {
+      "item": "部分公开源 robots 拒绝、WAF/验证码或登录态限制",
+      "reason": "按红线不绕过，已记 REJECTED_BLOCKED_OR_WAF / SKIPPED_ROBOTS 等终态；如需接入须走官方开放接口或合法书面授权交接"
+    },
+    {
+      "item": "陇南市市长信箱",
+      "reason": "官网 TCP 连接失败致 robots.txt 不可达，触发 fail-closed 未接入（不关闭 TLS 验证、不绕过）"
+    },
+    {
+      "item": "安阳县政府独立公开 12345 列表入口",
+      "reason": "安阳公开业务统一在市级 leader-mail 平台按 systemType 区分；安阳县未发现独立免登录公开 12345 列表接口则不强行归属/冒充"
+    },
+    {
+      "item": "六维城市规模 42 缺口及部分自治州/地区指标",
+      "reason": "规模冻结口径为住建部 2022 表 2-2，32 个自治州/盟/地区无行政合计行、6 个暂住人口源表空白、3 个直辖市口径未确认、1 个不在公开表行，属可靠口径不存在缺口，不强行用全市常住替代；部分偏远自治州人均GDP/收入/产业与同年户籍人口在公开公报中未发布，需省级公安年鉴或后续正式统计年鉴补充"
+    },
+    {
+      "item": "24h/72h 持续运行观察窗口",
+      "reason": "成熟时间 UTC 2026-12-24T09:06:50Z（北京 12-24 17:06）与 UTC 2026-12-26T09:06:50Z（北京 12-26 17:06），到期前继续后台真实记录并标未成熟"
+    },
+    {
+      "item": "Phase 10 DeepSeek 批量标注与模型训练",
+      "reason": "按红线保持未启动，待负责人明天明确指令、预算与单价上限确认后再启动；本次已完成全部输入/批次/重试/回写契约准备"
+    }
+  ],
+  "core_kpis_summary": {
+    "latest_canonical_unique_rows_snapshot": 370601,
+    "latest_manifest_rolling_canonical_at_collection": 370601,
+    "net_new_canonical_vs_p94_seal_369878": 723,
+    "new_online_clean_first_saved_since_p94_seal": 749,
+    "verified_new_sources_enrolled": 17,
+    "verified_new_sources_distinct_cities": 15,
+    "candidate_real_http_probes_executed": 60,
+    "city_289_coverage_v2_to_now": [
+      166,
+      180
+    ],
+    "first_reply_enrich_events_since_p94_seal": 337,
+    "online_with_reply_rows_now": 996,
+    "reply_refresh_checks_completed": 3,
+    "reply_version_updates_total": 2
+  }
+}

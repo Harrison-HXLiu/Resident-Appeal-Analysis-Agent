@@ -1,0 +1,364 @@
+[
+  {
+    "source_key": "p95_jiujiang_v2",
+    "name": "九江市12345公开工单(补beginTime+详情API)",
+    "origin_kind": "config_refined_v2",
+    "family": "json_mapped",
+    "method": "POST",
+    "body_is_json": false,
+    "list_url": "https://zmhd.jiujiang.gov.cn/IGI/12345/api/v1/channel/wzdata",
+    "body_template": {
+      "beginTime": "2026-01-01",
+      "endTime": "2027-12-31",
+      "acceptDeptName": "",
+      "countyLevelName": "",
+      "pageNum": "{PAGE}",
+      "pageSize": 15
+    },
+    "page_size": 15,
+    "rows_paths": [
+      "data.data"
+    ],
+    "field_map": {
+      "title": [
+        "title",
+        "orderTitle"
+      ],
+      "body": "callerContent",
+      "reply": "resultHandling",
+      "dept": "acceptDeptName",
+      "post_date": "createTime",
+      "reply_date": [
+        "handleEndTime",
+        "publishTime"
+      ]
+    },
+    "id_key": "orderId",
+    "detail_url_template": "https://zmhd.jiujiang.gov.cn/IGI/12345/api/v1/order/info/{EXT_ID}",
+    "detail_root_paths": [
+      "data"
+    ],
+    "detail_field_map": {
+      "title": [
+        "title",
+        "orderTitle"
+      ],
+      "body": [
+        "callerContent",
+        "content"
+      ],
+      "reply": "resultHandling",
+      "dept": "acceptDeptName",
+      "post_date": "createTime",
+      "reply_date": [
+        "handleEndTime",
+        "publishTime"
+      ]
+    },
+    "city_name": "九江市",
+    "province": "江西省",
+    "city_id": "360400",
+    "referer": "https://zmhd.jiujiang.gov.cn/zmhd/12345/list/index.shtml",
+    "extra_headers": {
+      "X-Requested-With": "XMLHttpRequest"
+    },
+    "probe_detail_sample_max": 8
+  },
+  {
+    "source_key": "p95_changzhou_v2",
+    "name": "常州市政府留言选登(HTML表格版)",
+    "origin_kind": "config_refined_v2",
+    "family": "html_mapped",
+    "method": "GET",
+    "list_url": "https://www.changzhou.gov.cn/gova/letter/ajax.php?action=list&page=1&order=inputtime%20desc&site=0&letter_type=",
+    "first_page_url": "https://www.changzhou.gov.cn/gova/letter/ajax.php?action=list&page=1&order=inputtime%20desc&site=0&letter_type=",
+    "page_url_template": "https://www.changzhou.gov.cn/gova/letter/ajax.php?action=list&page={PAGE}&order=inputtime%20desc&site=0&letter_type=",
+    "body_template": {},
+    "row_xpath": "//table//tr[td/a[@href]]",
+    "link_xpath_in_row": ".//a[@href]",
+    "link_regex": "m=letter.*a=show.*id=",
+    "allow_cross_host_links": true,
+    "detail_label_map": {
+      "留言时间": "post_date",
+      "回复时间": "reply_date",
+      "信件标题": "title",
+      "信件内容": "body",
+      "回复单位": "dept",
+      "回复内容": "reply"
+    },
+    "city_name": "常州市",
+    "province": "江苏省",
+    "city_id": "320400",
+    "referer": "https://www.changzhou.gov.cn/gova/letter/",
+    "probe_detail_sample_max": 6
+  },
+  {
+    "source_key": "p95_lianyungang_v2",
+    "name": "连云港部门信箱(getLetterList+detail)",
+    "origin_kind": "config_refined_v2",
+    "family": "json_mapped",
+    "method": "POST",
+    "body_is_json": false,
+    "list_url": "https://www.lyg.gov.cn/TrueCMS/mailBoxLetterController/getLetterList.do",
+    "body_template": {
+      "numPerPage": 20,
+      "pageNum": "{PAGE}",
+      "replyDepart": "",
+      "letterNumber": "",
+      "keyWord": ""
+    },
+    "page_size": 20,
+    "rows_paths": [
+      "content.list"
+    ],
+    "field_map": {
+      "title": "subject",
+      "post_date": "submittime",
+      "reply_date": "replytime",
+      "dept": "replydepartname"
+    },
+    "id_key": "id",
+    "detail_url_template": "https://www.lyg.gov.cn/TrueCMS/visitorController/letterView.do?id={EXT_ID}&mailBoxId=",
+    "detail_label_map": {
+      "主题": "title",
+      "内容": "body",
+      "回复信息": "reply",
+      "收件时间": "post_date",
+      "回复时间": "reply_date"
+    },
+    "city_name": "连云港市",
+    "province": "江苏省",
+    "city_id": "320700",
+    "referer": "https://www.lyg.gov.cn/zglygzfmhwz/bmxjhz/bmxjhz.html",
+    "extra_headers": {
+      "X-Requested-With": "XMLHttpRequest"
+    },
+    "probe_detail_sample_max": 8
+  },
+  {
+    "source_key": "p95_dongguan_v2",
+    "name": "东莞12345公开诉求(moreAppeal+scanOrder)",
+    "origin_kind": "config_refined_v2",
+    "family": "json_mapped",
+    "method": "POST",
+    "body_is_json": false,
+    "list_url": "https://www.dg.gov.cn/12345/order/moreAppealListAsyc.do",
+    "body_template": {
+      "page": "{PAGE}"
+    },
+    "page_size": 10,
+    "rows_paths": [
+      "actionUnitList"
+    ],
+    "field_map": {
+      "title": "title",
+      "reply": "approveContent",
+      "dept": "handleOrgName",
+      "post_date": "createTime",
+      "reply_date": "replyTime",
+      "category": "type"
+    },
+    "id_key": "orderId",
+    "detail_url_template": "https://www.dg.gov.cn/12345/order/scanOrderAsyc.do?formId={EXT_ID}&mark=",
+    "detail_root_paths": [
+      "form"
+    ],
+    "detail_field_map": {
+      "title": "title",
+      "body": "content",
+      "reply": [
+        "handleResult",
+        "approveContent"
+      ],
+      "dept": "handleOrgName",
+      "post_date": "createTime",
+      "reply_date": [
+        "endTime",
+        "replyTime"
+      ]
+    },
+    "city_name": "东莞市",
+    "province": "广东省",
+    "city_id": "441900",
+    "referer": "https://www.dg.gov.cn/12345/201801/page/order/more_appeals_list.html",
+    "extra_headers": {
+      "X-Requested-With": "XMLHttpRequest"
+    },
+    "probe_detail_sample_max": 8
+  },
+  {
+    "source_key": "p95_enshi_v2",
+    "name": "恩施州12345公开办理案例(detail.do)",
+    "origin_kind": "config_refined_v2",
+    "family": "json_mapped",
+    "method": "GET",
+    "body_is_json": false,
+    "list_url": "http://www.enshi.gov.cn/SSOAPP/open/letter/list.do",
+    "body_template": {
+      "pageIndex": "{PAGE}",
+      "pageSize": 10
+    },
+    "page_size": 10,
+    "rows_paths": [
+      "data"
+    ],
+    "total_pages_path": "maxPage",
+    "field_map": {
+      "title": "title",
+      "post_date": "createTime",
+      "category": "formType"
+    },
+    "id_key": "formId",
+    "detail_url_template": "http://www.enshi.gov.cn/SSOAPP/open/letter/detail.do?formId={EXT_ID}",
+    "detail_root_paths": [
+      "data"
+    ],
+    "detail_field_map": {
+      "title": "title",
+      "body": "contentText",
+      "reply": [
+        "returnContent",
+        "processInfoList.0.adviceAdvContent",
+        "processInfoList.1.adviceAdvContent",
+        "processInfoList.2.adviceAdvContent"
+      ],
+      "dept": [
+        "deptName",
+        "processInfoList.0.adviceDeptName"
+      ],
+      "post_date": "createTime",
+      "reply_date": [
+        "returnTime",
+        "processInfoList.0.adviceUpdateTime"
+      ]
+    },
+    "city_name": "恩施土家族苗族自治州",
+    "province": "湖北省",
+    "city_id": "422800",
+    "referer": "http://www.enshi.gov.cn/wz/rxlb/",
+    "extra_headers": {
+      "X-Requested-With": "XMLHttpRequest"
+    },
+    "probe_detail_sample_max": 8
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "http://www.tr12345.gov.cn/tr12345/out/syAppealListMore",
+    "body_template": {
+      "curPage": "{PAGE}",
+      "len": 10,
+      "title": ""
+    },
+    "body_is_json": true,
+    "field_map": {
+      "title": "title",
+      "body": "content_text",
+      "reply": "adv_content",
+      "post_date": "create_date",
+      "reply_date": "update_date",
+      "category": "form_type"
+    },
+    "city_name": "铜仁市",
+    "province": "贵州省",
+    "city_id": "520600",
+    "referer": "http://www.tr12345.gov.cn/tr12345/out/syAppealListMore",
+    "origin_kind": "inline_refined_v2_unique_id_url",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_铜仁/铜仁市_12345rx.py",
+    "origin_idx_85": 84,
+    "source_key": "p95_tongren_v2",
+    "name": "铜仁市12345公开诉求(inline字段校准)",
+    "id_key": "id",
+    "detail_url_template": "http://www.tr12345.gov.cn/tr12345/out/syAppealListMore?id={EXT_ID}",
+    "probe_isolate": true
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "http://www.panzhihua.gov.cn/webapp/mailbox/letterListJson",
+    "body_template": {
+      "channelId": 7069,
+      "mailType": 0,
+      "pageSize": 20,
+      "pageNum": "{PAGE}",
+      "orderStr": "replytime",
+      "title": "",
+      "searchNo": "",
+      "replyTime": "",
+      "replyTime1": "",
+      "lettertypeId": "",
+      "organId": ""
+    },
+    "body_is_json": false,
+    "field_map": {
+      "title": "title",
+      "body": "content",
+      "reply": "replyContent",
+      "post_date": "crtime",
+      "reply_date": [
+        "replyTimeString",
+        "replyTime"
+      ],
+      "dept": [
+        "branchName",
+        "respBranchName"
+      ],
+      "category": "lettertypeName"
+    },
+    "city_name": "攀枝花市",
+    "province": "四川省",
+    "city_id": "510400",
+    "referer": "http://www.panzhihua.gov.cn/webapp/mailbox/letterListJson",
+    "origin_kind": "inline_refined_v2_unique_id_url",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_攀枝花/攀枝花市_市长信箱信件查询.py",
+    "origin_idx_85": 66,
+    "rows_paths": [
+      "topics"
+    ],
+    "total_pages_path": "pageCount",
+    "source_key": "p95_pzh_v2",
+    "name": "攀枝花市长信箱(inline字段校准)",
+    "id_key": "id",
+    "detail_url_template": "http://www.panzhihua.gov.cn/webapp/mailbox/letterListJson?id={EXT_ID}",
+    "probe_isolate": true
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.yc.gov.cn/12345/home/getOrderRegularPublicList.do",
+    "body_template": {
+      "pageNum": "{PAGE}",
+      "pageSize": 10,
+      "title": ""
+    },
+    "body_is_json": false,
+    "field_map": {
+      "title": "title",
+      "body": "content",
+      "reply": [
+        "replyContent",
+        "blYj"
+      ],
+      "post_date": "createDate",
+      "reply_date": [
+        "blDate",
+        "gdDate"
+      ],
+      "dept": "deptNames",
+      "category": "typeName"
+    },
+    "city_name": "伊春市",
+    "province": "黑龙江省",
+    "city_id": "230700",
+    "referer": "https://www.yc.gov.cn/12345/home/getOrderRegularPublicList.do",
+    "origin_kind": "inline_refined_v2_unique_id_url",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/黑龙江/黑龙江_伊春/伊春.py",
+    "origin_idx_85": 21,
+    "total_pages_path": "pages",
+    "source_key": "p95_yichun_v2",
+    "name": "伊春12345公开工单(inline字段校准)",
+    "id_key": "id",
+    "detail_url_template": "https://www.yc.gov.cn/12345/home/getOrderRegularPublicList.do?id={EXT_ID}",
+    "probe_isolate": true
+  }
+]

@@ -1,0 +1,1356 @@
+{
+  "manifest_version": "rads-phase10-input-manifest-v1",
+  "status": "PREPARED_ONLY_PHASE10_NOT_STARTED_NO_DEEPSEEK_CALLS_NO_TRAINING",
+  "built_at_utc": "2026-12-23T18:17:56Z",
+  "immutable_snapshot_root_remote": "/root/autodl-tmp/p93_persistent/phase9_final_snapshot_20261223T181727Z",
+  "mutable_runtime_root_remote": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z",
+  "immutability_rule": "快照目录已 chmod 只读(文件0444/目录0555)并附 SHA256SUMS.json 与 verify_snapshot.py；Phase 10 程序严禁向快照目录写任何文件，回写/重试/状态一律只写入 mutable_runtime_root_remote 下的对应子目录",
+  "read_entry_points": {
+    "canonical_full_58col_parquet": "data/canonical_candidates_latest.parquet",
+    "all_source_members_parquet": "data/all_source_members_latest.parquet",
+    "dedupe_bridge_parquet": "data/cross_source_dedupe_bridge_latest.parquet",
+    "quality_quarantine_parquet": "data/quality_quarantined_latest.parquet",
+    "reply_updates_snapshot_parquet": "data/reply_updates_latest.parquet",
+    "reply_version_state_snapshot_parquet": "data/reply_version_state_snapshot.parquet",
+    "phase10_llm_input_shards_dir": "phase10_input/shards/",
+    "phase10_batch_index_jsonl": "phase10_input/batch_index.jsonl",
+    "taxonomy_active_labels_json": "phase10_input/taxonomy_active_labels.json",
+    "reference_validator_py": "phase10_input/phase10_writeback_validator.py",
+    "offline_batch_resume_reader_py": "phase10_input/phase10_batch_reader.py（纯离线读取，含 iter_pending_batches(snapshot_root, runtime_dir, prompt_version, model_name) 自动跳过 writeback 已完成幂等键；本身不含任何网络或 LLM 调用代码）",
+    "privacy_hold_record_ids_json": "phase10_input/PRIVACY_HOLD_RECORD_IDS.json",
+    "data_dictionary_json": "DATA_DICTIONARY.json",
+    "quality_stats_json": "QUALITY_STATS.json",
+    "identity_and_hash_manifest_json": "IDENTITY_AND_HASH_MANIFEST.json"
+  },
+  "three_categories_explicit_separation": {
+    "category_1_all_historical_unlabeled_candidates": {
+      "definition": "全量历史未标注规范候选（非在线自动采集新增的规范行，含 V2 基线存量与 Pass 3 日期恢复增量，均 classification_status='PENDING_ANNOTATION'）",
+      "filter_rule": "在批次 parquet 上 phase10_cohort == 'historical_unlabeled_canonical'；细分 lineage 用 increment_lineage in ('quality_v2_baseline_historical','pass3_date_recovery_increment')",
+      "batch_id_range_in_batch_index": [
+        "b_000004",
+        "b_003706"
+      ],
+      "canonical_rows_total_in_snapshot": 370270,
+      "increment_lineage_breakdown_in_batches": {
+        "quality_v2_baseline_historical": 370249,
+        "pass3_date_recovery_increment": 21
+      },
+      "note": "历史标注池 1,992,550 已完成属性标注的语料不在本快照内（本快照是统一候选 PENDING_ANNOTATION 规范集）；是否整批送 DeepSeek 需负责人预算确认"
+    },
+    "category_2_autocollected_new_candidates": {
+      "definition": "在线自动采集新增清洁规范候选（dataset_origin='online_public_message_p92' 且经历史索引去重与 PII 脱敏门禁），确定性排在批次最前连续区间，便于 Phase 10 优先标注",
+      "filter_rule": "phase10_cohort == 'autocollected_new_canonical'（即 increment_lineage == 'online_autocollected_p92'）",
+      "batch_id_range_in_batch_index": [
+        "b_000000",
+        "b_000003"
+      ],
+      "canonical_rows_total_in_snapshot": 331
+    },
+    "category_3_existing_record_reply_update_batches": {
+      "definition": "既有 canonical 记录后续补全或刷新产生的回复更新批次（是同一 record_id 的版本演进，不是新增独立留言；与新增留言严格分开计数）",
+      "snapshot_reads": [
+        "data/reply_updates_latest.parquet（当前 release 回复更新差分批次）",
+        "data/reply_version_state_snapshot.parquet（后台回复刷新状态机 check_count / reply_version_no / last_reply_change_epoch 全量快照）"
+      ],
+      "rolling_reply_update_reads": "候选资产增量目录 incremental_batches/ 下文件名含 reply_update 的批次文件（区分于 canonical_new 批次）；Phase 10 若需对更新后的回复做研究，按 record_id 关联 data/canonical_candidates_latest.parquet 获取最新脱敏 reply_masked，reply_masked 只用于回应方式研究任务、绝不混入主题标签提示词",
+      "default_phase10_llm_input_inclusion": "默认不混入主题/性质/情感主标注批次；仅在回应方式研究任务单独评估与人工确认规则后按 record_id 关联使用"
+    }
+  },
+  "input_fields": {
+    "phase10_batch_parquet_schema_columns": [
+      "record_id",
+      "message_id",
+      "external_id",
+      "post_date",
+      "province",
+      "city",
+      "reporting_city_id",
+      "title_masked",
+      "content_masked",
+      "input_content_hash",
+      "phase10_cohort",
+      "increment_lineage"
+    ],
+    "llm_send_fields_allowed_for_topic_nature_sentiment": [
+      "title_masked",
+      "content_masked"
+    ],
+    "llm_send_fields_rule_for_reply_masked": "reply_masked 仅在独立的回应方式/回复上下文研究任务中单独使用，严禁混入主题标签判断提示词（防标签泄漏）",
+    "context_columns_for_local_stratification_only_never_send_raw_url": [
+      "post_date",
+      "province",
+      "city",
+      "reporting_city_id"
+    ],
+    "never_send_fields": [
+      "任何未脱敏原文列（本快照 text_values_are_masked=true）",
+      "source_url 中的查询追踪参数（批次内默认不含 source_url）",
+      "任何个人标识字段",
+      "department_masked / reply_masked 进主题标签提示词"
+    ],
+    "idempotency_key_formula": "idempotency_key = record_id + '|' + input_content_hash + '|' + prompt_version + '|' + model_name（input_content_hash = sha256((title_masked or '')+'\\n'+(content_masked or ''))）"
+  },
+  "taxonomy": {
+    "version": "rads-taxonomy-v0.2-l2-confirmed",
+    "source_taxonomy_sha256": "d519d5075a0a6a556ab2145e6f4ada325082daf1066a9bd0aec03c98d00691a2",
+    "l1_ids": [
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05",
+      "L06",
+      "L07",
+      "L08",
+      "L09",
+      "L10",
+      "L11",
+      "L12",
+      "L13",
+      "L14",
+      "L15",
+      "L16",
+      "L17",
+      "L18"
+    ],
+    "l1_names": {
+      "L01": "住房及服务",
+      "L02": "城市规划建设与更新",
+      "L03": "城市管理",
+      "L04": "公用事业",
+      "L05": "交通出行",
+      "L06": "教育",
+      "L07": "医疗",
+      "L08": "社会保障与社会救助",
+      "L09": "劳动就业与收入",
+      "L10": "生态环境",
+      "L11": "公共安全",
+      "L12": "市场监管与消费维权",
+      "L13": "金融理财",
+      "L14": "文体旅游",
+      "L15": "农业农村",
+      "L16": "民政与社会事务",
+      "L17": "政务服务",
+      "L18": "其他/综合"
+    },
+    "l2_active_count": 158,
+    "l2_active_ids": [
+      "T001",
+      "T002",
+      "T003",
+      "T004",
+      "T005",
+      "T006",
+      "T007",
+      "T008",
+      "T009",
+      "T010",
+      "T011",
+      "T012",
+      "T013",
+      "T014",
+      "T015",
+      "T016",
+      "T017",
+      "T018",
+      "T019",
+      "T020",
+      "T021",
+      "T023",
+      "T024",
+      "T025",
+      "T026",
+      "T027",
+      "T029",
+      "T030",
+      "T031",
+      "T032",
+      "T033",
+      "T034",
+      "T035",
+      "T036",
+      "T037",
+      "T038",
+      "T039",
+      "T040",
+      "T041",
+      "T042",
+      "T043",
+      "T044",
+      "T045",
+      "T046",
+      "T047",
+      "T048",
+      "T049",
+      "T050",
+      "T051",
+      "T052",
+      "T053",
+      "T054",
+      "T055",
+      "T056",
+      "T057",
+      "T058",
+      "T059",
+      "T060",
+      "T061",
+      "T062",
+      "T063",
+      "T064",
+      "T065",
+      "T066",
+      "T067",
+      "T068",
+      "T069",
+      "T070",
+      "T071",
+      "T072",
+      "T073",
+      "T074",
+      "T075",
+      "T076",
+      "T077",
+      "T078",
+      "T079",
+      "T080",
+      "T081",
+      "T082",
+      "T083",
+      "T084",
+      "T085",
+      "T086",
+      "T087",
+      "T088",
+      "T089",
+      "T090",
+      "T091",
+      "T092",
+      "T093",
+      "T094",
+      "T095",
+      "T096",
+      "T097",
+      "T098",
+      "T099",
+      "T100",
+      "T101",
+      "T102",
+      "T103",
+      "T104",
+      "T105",
+      "T106",
+      "T107",
+      "T108",
+      "T109",
+      "T110",
+      "T111",
+      "T112",
+      "T113",
+      "T114",
+      "T115",
+      "T116",
+      "T117",
+      "T118",
+      "T119",
+      "T120",
+      "T121",
+      "T122",
+      "T123",
+      "T124",
+      "T125",
+      "T126",
+      "T127",
+      "T128",
+      "T129",
+      "T130",
+      "T131",
+      "T132",
+      "T133",
+      "T134",
+      "T135",
+      "T136",
+      "T137",
+      "T138",
+      "T139",
+      "T140",
+      "T141",
+      "T142",
+      "T143",
+      "T144",
+      "T145",
+      "T146",
+      "T147",
+      "T148",
+      "T150",
+      "T151",
+      "T152",
+      "T153",
+      "T154",
+      "T155",
+      "T156",
+      "T157",
+      "T158",
+      "T159",
+      "T160",
+      "T161"
+    ],
+    "l2_to_l1": {
+      "T001": "L01",
+      "T002": "L01",
+      "T003": "L01",
+      "T004": "L01",
+      "T005": "L01",
+      "T006": "L01",
+      "T007": "L01",
+      "T008": "L01",
+      "T009": "L01",
+      "T010": "L01",
+      "T011": "L01",
+      "T012": "L01",
+      "T013": "L01",
+      "T014": "L02",
+      "T015": "L02",
+      "T016": "L02",
+      "T017": "L02",
+      "T018": "L02",
+      "T019": "L02",
+      "T020": "L03",
+      "T021": "L03",
+      "T023": "L03",
+      "T024": "L03",
+      "T025": "L03",
+      "T026": "L03",
+      "T027": "L03",
+      "T029": "L04",
+      "T030": "L04",
+      "T031": "L04",
+      "T032": "L04",
+      "T033": "L04",
+      "T034": "L04",
+      "T035": "L04",
+      "T036": "L04",
+      "T037": "L05",
+      "T038": "L05",
+      "T039": "L05",
+      "T040": "L05",
+      "T041": "L05",
+      "T042": "L05",
+      "T043": "L05",
+      "T044": "L05",
+      "T045": "L06",
+      "T046": "L06",
+      "T047": "L06",
+      "T048": "L06",
+      "T049": "L06",
+      "T050": "L06",
+      "T051": "L06",
+      "T052": "L06",
+      "T053": "L06",
+      "T054": "L06",
+      "T055": "L06",
+      "T056": "L06",
+      "T057": "L06",
+      "T058": "L06",
+      "T059": "L06",
+      "T060": "L07",
+      "T061": "L07",
+      "T062": "L07",
+      "T063": "L07",
+      "T064": "L07",
+      "T065": "L07",
+      "T066": "L07",
+      "T067": "L08",
+      "T068": "L08",
+      "T069": "L08",
+      "T070": "L08",
+      "T071": "L08",
+      "T072": "L08",
+      "T073": "L08",
+      "T074": "L08",
+      "T075": "L08",
+      "T076": "L08",
+      "T077": "L09",
+      "T078": "L09",
+      "T079": "L09",
+      "T080": "L09",
+      "T081": "L09",
+      "T082": "L09",
+      "T083": "L09",
+      "T084": "L09",
+      "T085": "L09",
+      "T086": "L09",
+      "T087": "L09",
+      "T088": "L09",
+      "T089": "L09",
+      "T090": "L09",
+      "T091": "L09",
+      "T092": "L10",
+      "T093": "L10",
+      "T094": "L10",
+      "T095": "L10",
+      "T096": "L10",
+      "T097": "L10",
+      "T098": "L10",
+      "T099": "L10",
+      "T100": "L10",
+      "T101": "L10",
+      "T102": "L11",
+      "T103": "L11",
+      "T104": "L11",
+      "T105": "L11",
+      "T106": "L11",
+      "T107": "L11",
+      "T108": "L11",
+      "T109": "L11",
+      "T110": "L12",
+      "T111": "L12",
+      "T112": "L12",
+      "T113": "L12",
+      "T114": "L12",
+      "T115": "L12",
+      "T116": "L12",
+      "T117": "L12",
+      "T118": "L12",
+      "T119": "L13",
+      "T120": "L13",
+      "T121": "L13",
+      "T122": "L13",
+      "T123": "L13",
+      "T124": "L13",
+      "T125": "L13",
+      "T126": "L14",
+      "T127": "L14",
+      "T128": "L14",
+      "T129": "L14",
+      "T130": "L14",
+      "T131": "L14",
+      "T132": "L14",
+      "T133": "L14",
+      "T134": "L15",
+      "T135": "L15",
+      "T136": "L15",
+      "T137": "L15",
+      "T138": "L15",
+      "T139": "L15",
+      "T140": "L15",
+      "T141": "L15",
+      "T142": "L15",
+      "T143": "L16",
+      "T144": "L16",
+      "T145": "L16",
+      "T146": "L16",
+      "T147": "L16",
+      "T148": "L16",
+      "T150": "L17",
+      "T151": "L17",
+      "T152": "L17",
+      "T153": "L17",
+      "T154": "L17",
+      "T155": "L17",
+      "T156": "L17",
+      "T157": "L17",
+      "T158": "L17",
+      "T159": "L17",
+      "T160": "L18",
+      "T161": "L08"
+    },
+    "l2_names": {
+      "T001": "商品房交易与一般交付",
+      "T002": "物业服务与物业费",
+      "T003": "业主自治与共同权益",
+      "T004": "房屋质量",
+      "T005": "产权办理",
+      "T006": "维修基金",
+      "T007": "住房租赁",
+      "T008": "公积金",
+      "T009": "保障性住房",
+      "T010": "危房及老旧住房改造",
+      "T011": "住房补贴与市场调控",
+      "T012": "停工项目复工与保交楼",
+      "T013": "加装电梯",
+      "T014": "城市规划",
+      "T015": "片区开发",
+      "T016": "棚改动迁",
+      "T017": "征收拆迁安置",
+      "T018": "道路桥梁修建",
+      "T019": "工程建设管理",
+      "T020": "市容市貌",
+      "T021": "占道经营与摊贩管理",
+      "T023": "违章建筑",
+      "T024": "垃圾清运与分类",
+      "T025": "乱堆乱放",
+      "T026": "公共场所活动秩序与养犬管理",
+      "T027": "市政设施与道路附属设施维护",
+      "T029": "供暖",
+      "T030": "供水与停水",
+      "T031": "供电",
+      "T032": "燃气",
+      "T033": "排水与下水道",
+      "T034": "通信网络（宽带、话费、信号）",
+      "T035": "通用或综合公用事业计费",
+      "T036": "充电设施安装",
+      "T037": "公交地铁",
+      "T038": "道路通行与拥堵",
+      "T039": "停车供给与收费",
+      "T040": "交通信号",
+      "T041": "驾照车辆管理",
+      "T042": "共享单车",
+      "T043": "客运班线",
+      "T044": "交通事故处理",
+      "T045": "入学办理与学籍管理",
+      "T046": "义务教育教学与课后服务",
+      "T047": "学前教育",
+      "T048": "校外培训",
+      "T049": "校园安全",
+      "T050": "教师师德",
+      "T051": "教育收费",
+      "T052": "毕业生档案",
+      "T053": "考试组织与校历安排",
+      "T054": "教师队伍与教育人事",
+      "T055": "高等教育与高校管理",
+      "T056": "学生资助",
+      "T057": "学校建设与布局调整",
+      "T058": "校园管理与后勤服务",
+      "T059": "学区划片与入学规则",
+      "T060": "就医与挂号",
+      "T061": "医患纠纷",
+      "T062": "药品供应与临床用药",
+      "T063": "医院服务",
+      "T064": "医疗费用",
+      "T065": "公共卫生服务",
+      "T066": "医疗机构与执业监管",
+      "T067": "养老保险",
+      "T068": "医保参保与待遇",
+      "T069": "综合社保缴纳、补缴与转移",
+      "T070": "低保与特困救助",
+      "T071": "残疾人保障与优抚",
+      "T072": "临时救助",
+      "T073": "生育保险待遇",
+      "T074": "退役军人安置",
+      "T075": "医疗救助",
+      "T076": "生育支持与奖励扶助",
+      "T077": "欠薪与讨薪",
+      "T078": "劳动合同",
+      "T079": "加班工时",
+      "T080": "招聘考试",
+      "T081": "失业",
+      "T082": "劳动仲裁与争议处理",
+      "T083": "职业资格",
+      "T084": "个税",
+      "T085": "就业创业扶持",
+      "T086": "职称评审",
+      "T087": "职业技能培训",
+      "T088": "人才引进",
+      "T089": "工伤与职业病",
+      "T090": "平台用工与灵活就业服务",
+      "T091": "机关事业单位待遇与津补贴",
+      "T092": "噪音扰民",
+      "T093": "餐饮油烟",
+      "T094": "废气与大气污染",
+      "T095": "水污染",
+      "T096": "土壤污染",
+      "T097": "异味",
+      "T098": "扬尘",
+      "T099": "生态保护与修复",
+      "T100": "野生动物保护",
+      "T101": "节能减排与低碳转型",
+      "T102": "社会治安",
+      "T103": "消防安全",
+      "T104": "食品药品安全监管",
+      "T105": "诈骗",
+      "T106": "社会秩序",
+      "T107": "应急管理与突发事件处置",
+      "T108": "安全生产",
+      "T109": "防灾减灾与气象服务",
+      "T110": "消费合同履约与售后服务",
+      "T111": "预付式消费与商家跑路",
+      "T112": "虚假宣传",
+      "T113": "产品质量缺陷与召回",
+      "T114": "企业经营与市场监管",
+      "T115": "营业执照",
+      "T116": "招商",
+      "T117": "价格与收费监管",
+      "T118": "消费补贴（以旧换新）",
+      "T119": "网络借贷纠纷",
+      "T120": "非法集资清退与理财欺诈纠纷",
+      "T121": "银行服务与收费",
+      "T122": "征信问题",
+      "T123": "保险纠纷",
+      "T124": "民间借贷",
+      "T125": "证券与资本市场",
+      "T126": "景区与旅游服务",
+      "T127": "文体设施",
+      "T128": "文化活动",
+      "T129": "公园",
+      "T130": "大型演出活动审批",
+      "T131": "广播电视服务",
+      "T132": "文物与文化遗产",
+      "T133": "网络文化与出版监管",
+      "T134": "土地承包与流转",
+      "T135": "宅基地纠纷",
+      "T136": "惠农补贴",
+      "T137": "村级公共设施与集中供水",
+      "T138": "农村人居环境",
+      "T139": "基层治理与村务公开",
+      "T140": "渔业资源与水产管理",
+      "T141": "畜牧兽医与动物防疫",
+      "T142": "农业机械管理",
+      "T143": "婚姻登记",
+      "T144": "殡葬服务",
+      "T145": "社会组织",
+      "T146": "社区养老服务",
+      "T147": "收养与儿童福利",
+      "T148": "宗教事务",
+      "T150": "通用办事流程与材料规则",
+      "T151": "通用证照申领与办理",
+      "T152": "户籍户政",
+      "T153": "政府信息公开",
+      "T154": "政务窗口服务与办理时效",
+      "T155": "行政受理与履责",
+      "T156": "税务（契税与规费）",
+      "T157": "干部作风与违纪举报",
+      "T158": "政务网站服务",
+      "T159": "行政执法程序与处罚争议",
+      "T160": "其他明确事项",
+      "T161": "社会保障卡办理与服务"
+    }
+  },
+  "taxonomy_hard_rules": [
+    "L1 ID 形如 L01..L18（配置文件 label_id 后缀 _l1 需剥离）；L2 活跃 158 类，T149 已合并入 T150 不可再输出 T149，T022/T028 原始 Excel 未使用不可用；T161 社会保障卡办理与服务归属 L08",
+    "primary_l2_id 为 null 仅在仅能确定一级标签时允许；非空时 primary_l2_id 必须在 l2_to_l1 中且 l2_to_l1[primary_l2_id] == primary_l1_id",
+    "不设置正式三级标签；secondary_l2 默认记录多议题候选但不计入主标签占比分母（是否纳入正式统计须先经甲方口径确认）"
+  ],
+  "four_dimensional_attributes": {
+    "nature": {
+      "kind": "llm_categorical_attribute",
+      "current_value_all_null": true,
+      "status_field": "nature_label_status",
+      "allowed_values": [
+        "投诉",
+        "咨询",
+        "建议",
+        "举报",
+        "求助",
+        "表扬",
+        "其他",
+        "未知"
+      ],
+      "note": "平台原始 ctype_raw 仅辅助参考不直接等同 nature；在默认 Phase 10 标注任务中输出"
+    },
+    "sentiment": {
+      "kind": "llm_categorical_attribute",
+      "current_value_all_null": true,
+      "status_field": "sentiment_label_status",
+      "allowed_values": [
+        "负面",
+        "中性",
+        "正面",
+        "混合",
+        "未知"
+      ],
+      "note": "独立判情感，禁止把投诉类别直接等同负面；在默认 Phase 10 标注任务中输出"
+    },
+    "response_efficiency": {
+      "kind": "deterministic_derived_no_llm_needed",
+      "status_field": "response_efficiency_status",
+      "value_fields": [
+        "response_efficiency_days",
+        "response_efficiency_status"
+      ],
+      "formula": "reply_date - post_date（日历天数）；负值置 null 并标 NEGATIVE_INTERVAL/负值状态；缺失回复日期保持 null；称『已记录回复时间差』非行政办结耗时",
+      "note": "已在统一数据集构建中确定性计算，Phase 10 不需要为 response_efficiency 调用 DeepSeek"
+    },
+    "response_mode": {
+      "kind": "multilabel_llm_research_only_default_disabled",
+      "current_value_all_null": true,
+      "status_field": "response_mode_label_status",
+      "allowed_multilabel_values": [
+        "政策解释",
+        "办理说明",
+        "承诺措施",
+        "调查核实",
+        "已采取措施",
+        "转交处理",
+        "不适用",
+        "其他",
+        "未知"
+      ],
+      "caution": "AI-AI 单遍重测集合完全一致率约 47%，仅有样本研究基础；不在默认 Phase 10 写回契约中启用，且禁止把 reply_masked 混入主题标签提示词"
+    }
+  },
+  "batching_and_resumable_consumption": {
+    "logical_batch_size": 100,
+    "row_groups_per_shard": 50,
+    "sort_order": "autocollected_new_canonical (cohort_rank 0) 优先，historical_unlabeled_canonical 次之，内部按 record_id 升序确定性排序",
+    "how_to_read_one_logical_batch_pyarrow": "import pyarrow.parquet as pq; tbl = pq.ParquetFile(str(snapshot_root / entry['shard_rel_path'])).read_row_group(entry['row_group_index']) —— 返回恰好 entry['row_count'] 行，且该文件 row_group 顺序与 batch_index.jsonl 一一对应",
+    "batch_index_jsonl_fields": [
+      "batch_id",
+      "shard_rel_path",
+      "row_group_index",
+      "global_row_offset",
+      "row_count",
+      "record_ids_sha256",
+      "first_record_id",
+      "last_record_id",
+      "cohort_counts"
+    ],
+    "resume_algorithm": "可直接 import phase10_input/phase10_batch_reader.py 调用 iter_pending_batches(snapshot_root, runtime_dir, prompt_version, model_name)：内部只读 wb_*.jsonl 完成文件（忽略 .tmp）收集 (record_id, input_content_hash, prompt_version, model_name) 幂等键，按 batch_index.jsonl 顺序 yield (entry, 未完成行列表)；未来 Phase 10 消费程序拿到行后自行完成预算确认、隐私扫描与外部 API 调用（本准备包不含任何 API 调用代码）"
+  },
+  "failure_retry_contract": {
+    "retry_pending_dir_remote": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z/retry_pending",
+    "retry_resolved_dir_remote": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z/retry_resolved",
+    "quarantine_schema_fail_dir_remote": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z/quarantine_schema_fail",
+    "retry_file_naming": "<batch_id>__attempt<attempt_no>.json（UTF-8 JSON 数组，元素为 retry_item；写完 <name>.tmp 后 os.replace 原子替换）",
+    "retry_item_json_schema": {
+      "type": "object",
+      "required": [
+        "batch_id",
+        "record_id",
+        "input_content_hash",
+        "attempt_no",
+        "error_class",
+        "next_retry_after_epoch"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "record_id": {
+          "type": "string"
+        },
+        "input_content_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "attempt_no": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "error_class": {
+          "type": "string",
+          "enum": [
+            "NETWORK_OR_HTTP_ERROR",
+            "RATE_LIMIT_OR_BUDGET_HOLD",
+            "JSON_PARSE_ERROR",
+            "SCHEMA_OR_TAXONOMY_INVALID",
+            "OTHER"
+          ]
+        },
+        "last_error_code": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "next_retry_after_epoch": {
+          "type": "number"
+        },
+        "updated_at_utc": {
+          "type": "string"
+        }
+      }
+    },
+    "retry_policy_rules": [
+      "网络/HTTP 5xx 或超时错误：指数退避（建议 60s、300s、900s）后写 next_retry_after_epoch，最多重试 3 次（attempt_no <= 3）；429/预算熔断时不自动绕过限流，写 RATE_LIMIT_OR_BUDGET_HOLD 并暂停该批次调度等待负责人预算确认",
+      "JSON 解析失败或 SCHEMA_OR_TAXONOMY_INVALID：进入有限重试（最多 2 次携带错误码修正提示重生成），仍失败写入 quarantine_schema_fail/<batch_id>_failed.jsonl（记录 record_id、错误码与失败响应哈希，不硬猜默认标签填充）",
+      "重试成功后立即将成功记录写入 writeback/ 并把对应 retry 文件移入 retry_resolved/（或更新其状态），保证 retry_pending/ 只含当前待重试项"
+    ]
+  },
+  "result_writeback_contract": {
+    "writeback_dir_remote": "/root/autodl-tmp/p93_persistent/phase10_runtime/phase9_final_snapshot_20261223T181727Z/writeback",
+    "writeback_files_currently_present_count": 0,
+    "no_labels_written_yet": true,
+    "file_naming": "wb_<batch_id>__<prompt_version>__<model_slug>.jsonl（UTF-8，每行一个 JSON 对象；完整写完后 fsync 并用 os.replace 从 .tmp 原子改名为正式文件，随后写同名 .sha256 校验文件）",
+    "record_json_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "input_content_hash",
+        "prompt_version",
+        "model_name",
+        "taxonomy_version",
+        "primary_l1_id",
+        "primary_l2_id",
+        "secondary_l2",
+        "nature",
+        "sentiment",
+        "classification_status",
+        "labeled_at_utc"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_content_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "prompt_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taxonomy_version": {
+          "type": "string",
+          "const": "rads-taxonomy-v0.2-l2-confirmed"
+        },
+        "primary_l1_id": {
+          "type": "string",
+          "pattern": "^L(0[1-9]|1[0-8])$"
+        },
+        "primary_l2_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^T(?!149$)(?!022$)(?!028$)\\d{3}$"
+        },
+        "secondary_l2": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "l2_id",
+              "score"
+            ],
+            "properties": {
+              "l2_id": {
+                "type": "string",
+                "pattern": "^T\\d{3}$"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 1.0
+              }
+            }
+          }
+        },
+        "nature": {
+          "type": "string",
+          "enum": [
+            "投诉",
+            "咨询",
+            "建议",
+            "举报",
+            "求助",
+            "表扬",
+            "其他",
+            "未知"
+          ]
+        },
+        "sentiment": {
+          "type": "string",
+          "enum": [
+            "负面",
+            "中性",
+            "正面",
+            "混合",
+            "未知"
+          ]
+        },
+        "classification_status": {
+          "type": "string",
+          "const": "AI_LABELED_PENDING_QC"
+        },
+        "labeled_at_utc": {
+          "type": "string",
+          "minLength": 10
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimated_cost_yuan": {
+          "type": "number",
+          "minimum": 0
+        },
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "reference_validator_import_snippet": "import sys; sys.path.insert(0, '<immutable_snapshot_root>/phase10_input'); from phase10_writeback_validator import validate_record, load_l2_to_l1_map; ok, errs = validate_record(rec, l2_to_l1, expected_record_id=row['record_id'], expected_input_content_hash=row['input_content_hash'])",
+    "post_validation_rules_enforced_by_reference_validator": [
+      "record_id 必须属于该逻辑批次且 input_content_hash 与该批次行的 input_content_hash 完全一致",
+      "L1 必须为 L01..L18；L2 非空时必须属于活跃 158 集合且父级等于 primary_l1_id（拒绝 T149/T022/T028 与跨一级错配）",
+      "secondary_l2 元素 l2_id 合法不重复、score 在 [0,1]；nature/sentiment 严格枚举内",
+      "classification_status 只能写 AI_LABELED_PENDING_QC（通过分层抽检/人工复核前严禁写 OK，绝不混入正式生产统计）",
+      "默认契约不接受 response_mode（回应方式仅研究样本，未开启正式批量标注）",
+      "幂等键 (record_id, input_content_hash, prompt_version, model_name) 去重，重复回写不产生重复标签"
+    ]
+  },
+  "privacy_pre_send_gate": {
+    "snapshot_offline_precheck_summary": {
+      "mobile_pattern_rows": 0,
+      "idcard_pattern_rows": 0,
+      "email_pattern_rows": 0,
+      "union_privacy_hold_rows_excluded_from_phase10_batches": 0
+    },
+    "privacy_hold_record_ids_file_rel": "phase10_input/PRIVACY_HOLD_RECORD_IDS.json",
+    "privacy_hold_record_ids_file_sha256": "3f16970d5563608a3cb7126620018380e9efbd7d543fe7132f437a31edf627a9",
+    "mandatory_pre_api_rule": "Phase 10 实际调用任何外部 API 前，必须：1) 跳过 PRIVACY_HOLD_RECORD_IDS.json 中的全部 record_id；2) 对剩余 title_masked/content_masked 再次调用项目 phase2 privacy scan_text / 残留正则检查，命中即移入隐私复核队列不外发；3) 外发审计日志只记 record_id/hash 与规则码，不记原文"
+  },
+  "rolling_increment_interface_after_snapshot": {
+    "producer": "AutoDL 上 p93-msg-snapshot-exporter 服务每约 10 分钟自动运行 p94_unified_dataset.run_cycle 持续滚动更新 /root/autodl-tmp/p93_persistent/candidate_asset/",
+    "candidate_asset_root_remote": "/root/autodl-tmp/p93_persistent/candidate_asset",
+    "unconsumed_reader_python": "import sys; sys.path.insert(0, '/ssd/rads_phase91/deep_code'); import p94_unified_dataset as U; files = U.get_unconsumed_batch_files(U.CAND_ROOT)  # 返回尚未经消费确认的全部增量批次文件名（不按 500 上限丢弃未消费批次）",
+    "mark_consumed_cli_command": "/root/autodl-tmp/rads/venv/bin/python -s -X utf8 /ssd/rads_phase91/deep_code/p94_unified_dataset.py --mark-consumed <逗号分隔批次文件名> --consumer-id phase10_label_consumer_v1",
+    "consumption_confirmation_rule": "只有在某 canonical_new 增量批次的所有 record_id 已完成回写（或明确入隔离台账且记录原因）后，才对该批次文件调用 --mark-consumed 确认消费；未消费批次永不因超过 500 批滚动上限被删除，历史基线+完整快照+增量台账共同支撑恢复",
+    "batch_kind_separation": "canonical_new 批次（新规范组）与 reply_update 批次（既有记录回复更新）文件名与台账分账分开，严禁把回复更新计数冒充新增留言计数"
+  },
+  "forbidden_actions_in_phase10_prep_and_red_lines": [
+    "本次准备阶段未调用任何 DeepSeek 或其他外部 LLM API、未启动批量标注、未启动模型训练（writeback/ 为空目录）",
+    "未把待标注语料或 AI 标签混入正式生产统计（快照 statistics_eligible 全 False，生产 V8 与历史身份数 4,582,548 不变）",
+    "所有原始语料 parquet 只保存在 AutoDL 受控持久盘快照目录，不进 GitHub；manifest 不含居民正文、手机号、身份证等敏感串或凭据"
+  ],
+  "snapshot_data_files": {
+    "data/canonical_candidates_latest.parquet": {
+      "sha256": "871d53de0c98095c74962f56e39e2a74fc9601b1ae85707f2b34a9c8d96a7814",
+      "rows": 370601,
+      "bytes": 694281214
+    },
+    "data/all_source_members_latest.parquet": {
+      "sha256": "f5cebd3ab46c4a1fa89b52f51dbd35c49d6001defb1efd386eab6dd9a28f291f",
+      "rows": 370642,
+      "bytes": 593314585
+    },
+    "data/cross_source_dedupe_bridge_latest.parquet": {
+      "sha256": "6b2a2fd0c077e273fdc51d386f710f500cfb059fabd1bbb38bfb407111e11880",
+      "rows": 41,
+      "bytes": 8939
+    },
+    "data/quality_quarantined_latest.parquet": {
+      "sha256": "f685cdc21eefaa98666f4d695e154bfca82a2d07b311db9de561df504bc5909e",
+      "rows": 0,
+      "bytes": 10235
+    },
+    "data/reply_updates_latest.parquet": {
+      "sha256": "04181ac2f713ec7f1606bba4d4ad1833fa4823004ff575347c2998b953d53f8a",
+      "rows": 2,
+      "bytes": 44115
+    },
+    "data/reply_version_state_snapshot.parquet": {
+      "sha256": "30c92de74c1baf9a10e7ff375b79b7360c44f4498af0d507feecbb5c81772bb3",
+      "rows": 3,
+      "bytes": 2777,
+      "records_with_version_updates": 2,
+      "records_with_actual_refresh_checks": 3
+    }
+  },
+  "phase10_batch_summary": {
+    "total_rows": 370601,
+    "cohort_counts": {
+      "autocollected_new_canonical": 331,
+      "historical_unlabeled_canonical": 370270
+    },
+    "increment_lineage_counts": {
+      "online_autocollected_p92": 331,
+      "quality_v2_baseline_historical": 370249,
+      "pass3_date_recovery_increment": 21
+    },
+    "sorted_canonical_record_ids_sha256": "d8fbe7a6ef250e90e4594ec583a7d2d071929e61872d66f14643aaac2321d47e",
+    "autocollected_prefix_batch_range": [
+      "b_000000",
+      "b_000003"
+    ],
+    "historical_tail_batch_range": [
+      "b_000004",
+      "b_003706"
+    ],
+    "shard_file_count": 75,
+    "logical_batch_count": 3707,
+    "batch_index_sha256": "2906a53b6e90ef9c40a8b15edf2d601d1479808d498bf33f367a0fd8edad50a3",
+    "excluded_input_rows_count": 0
+  },
+  "phase10_shard_files": {
+    "phase10_input/shards/shard_00000.parquet": {
+      "sha256": "5f22d1f7a1524720c0fb071f5b3c2689b26c14caa36b0b4dc4029e667a19d160",
+      "bytes": 3464033,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00001.parquet": {
+      "sha256": "4227e7d879367f97b42d88ff44ffc393fa37420c893d053b36b0b01ccaf9fb7a",
+      "bytes": 3465305,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00002.parquet": {
+      "sha256": "b109a1d8d158a5bc262271b7bd3fbbe1891805d5a8fe4c94f3be43f5d0a71fd3",
+      "bytes": 3457584,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00003.parquet": {
+      "sha256": "7ed1ea535417ae628851158492ff81ca73861cac6d73c14c1534169533d00bf3",
+      "bytes": 3599385,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00004.parquet": {
+      "sha256": "668d74308ef81e4243573525d2896db2328445858395fde850f338e86906513d",
+      "bytes": 3486317,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00005.parquet": {
+      "sha256": "46e75c18d9102667ddea7d6268587de029120626098331647cf03eceec109616",
+      "bytes": 3553653,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00006.parquet": {
+      "sha256": "36f0f1529bc503b6f24e8f81cfb06c68271e654ce9b579856bc7ff6afcd90471",
+      "bytes": 3474617,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00007.parquet": {
+      "sha256": "94fe4bb1bb2b6c9147f510fd1d9612758ffa3282dbd8a9b32d5455b888b9b8c7",
+      "bytes": 3552615,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00008.parquet": {
+      "sha256": "a31f7464722cec65f1e0f6ea64b861154ccb4307836b40b3d3a783496b9e1ae3",
+      "bytes": 3511834,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00009.parquet": {
+      "sha256": "a903ea69d67ad4a9f042aceb788906b5de720c59c432df2373459cb7fc803611",
+      "bytes": 3553496,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00010.parquet": {
+      "sha256": "0e24dfa67e2fe770565084819011728ffd945af3406791c26fbf4a170a2fdcc3",
+      "bytes": 3498565,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00011.parquet": {
+      "sha256": "93484c4d5bfe1dca34e9d902dcb8d044ee6283234e37553252da6dd870b4aea7",
+      "bytes": 3449024,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00012.parquet": {
+      "sha256": "9fcf69b091d7c62fb3c0256cbce9d5ade7f2b2580373b4c93f9124e08aef0e3b",
+      "bytes": 3421408,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00013.parquet": {
+      "sha256": "8100d1a236f24f3c2d99d999b1bf1456ab6bec26dfd727631222b8a5b6f21d53",
+      "bytes": 3429941,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00014.parquet": {
+      "sha256": "c4ceb1ab0cd6f2b90b52fd085f4e67dc8c254f2d8d4932eed15d303adc489c13",
+      "bytes": 3473731,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00015.parquet": {
+      "sha256": "93ba5c94324dcec2c81c97522ce01f084bcd0e5ea928e09cce0e90043b661266",
+      "bytes": 3489751,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00016.parquet": {
+      "sha256": "c8e9a6da663df323a465a3171b42f0e597c6d55c21c65056fe87353ade047678",
+      "bytes": 3500350,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00017.parquet": {
+      "sha256": "0cf1dae6b3c9b32ad22553e67828daf3cc5569290d111ea53f0bef7ed071c888",
+      "bytes": 3449794,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00018.parquet": {
+      "sha256": "ac8069d6465efc6d8ec133ac5a89487abe20f677f6d9c21b847575691be80fb5",
+      "bytes": 3453225,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00019.parquet": {
+      "sha256": "22a7c6c13793f1226856a67dd113d1b3a2d0f21117fe59e4af07f288052de7eb",
+      "bytes": 3528296,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00020.parquet": {
+      "sha256": "b0d049420199b348d6bb752fec9adc6208f02bc2f48ebdd9244d029d6c8615f5",
+      "bytes": 3481014,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00021.parquet": {
+      "sha256": "e0d950513178ade2c645f07e8c7e8417538b41607b48f7a70e5d1d22d010adde",
+      "bytes": 3515055,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00022.parquet": {
+      "sha256": "663fa5f0f03a8e4a5f156b414d8ee5a3c03085d575b22193523a759f7829ac53",
+      "bytes": 3507274,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00023.parquet": {
+      "sha256": "f7bff0e3eccb83c002a1b33b9580aad61d42a876f0f46b9e5320b9c26b0847bb",
+      "bytes": 3547818,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00024.parquet": {
+      "sha256": "e05ba8a28e03d939d58a510f5a844e49ce880781f8be8550c09d8ce14b42c57f",
+      "bytes": 3533876,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00025.parquet": {
+      "sha256": "107da93771ad4d42d2637114e694395031f4541ab5f6130103223bdaf403e92f",
+      "bytes": 3514522,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00026.parquet": {
+      "sha256": "e8b7e66b06c582f3f5216669aff9c3f33487d64ec2422b4f18b119d4f3dea2f9",
+      "bytes": 3500560,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00027.parquet": {
+      "sha256": "5892a410123bcccadf4c8ced0cfdfd41ed0045811f7100b3a1a6dddb0c954f16",
+      "bytes": 3460176,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00028.parquet": {
+      "sha256": "f69791f25c275b69006f7e380bc4e007be0612aef60b43ff49a09967b46d00a8",
+      "bytes": 3446087,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00029.parquet": {
+      "sha256": "b331435c4ba432e41d8d15417b6381aa181c48a8f557406426718c61ca176fe6",
+      "bytes": 3464305,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00030.parquet": {
+      "sha256": "1138e96a061e19ecbf3b00f1f2f02b46122c0eaae96fcbcc454bd82a11e4ee76",
+      "bytes": 3592860,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00031.parquet": {
+      "sha256": "fe121971ac5ca584a5efa06b167d91fe566d864ead9210be1eafd71136602a52",
+      "bytes": 3451790,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00032.parquet": {
+      "sha256": "74299fa29ebc46b6ef9ea4e812b05f1b1c5a57a0a0085a6ba84b798d4f326868",
+      "bytes": 3528854,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00033.parquet": {
+      "sha256": "f80c29be7b0c4e1d6e3031a32166d205fb4125fc46f4d398375e02700e69fe70",
+      "bytes": 3532891,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00034.parquet": {
+      "sha256": "d87d81bd805e1c66328c61dc89369679fc08c13cb80ea6de765f85619ec7fdef",
+      "bytes": 3582189,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00035.parquet": {
+      "sha256": "44d5b466756756b92ef5228a41579c9fd2ec5499023d7cb8e0e68bee792ac34f",
+      "bytes": 3515741,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00036.parquet": {
+      "sha256": "02273c95e099737a843bde86324fe40bdf2e5530270be94b51b5aa9ed09b3a47",
+      "bytes": 3536192,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00037.parquet": {
+      "sha256": "338c4f68f6a8b6a04c3ecb30e565bc9993f0f31e1489500a6ca0ef940caf3dee",
+      "bytes": 3497826,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00038.parquet": {
+      "sha256": "cb9faecc275e5c4a74cfc4e1e9e0b0f48ae882e5a3c793cae027bb026e757016",
+      "bytes": 3417155,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00039.parquet": {
+      "sha256": "e369bba6069462e2a1d8d9b9507305ccf3ca089d0429e03be7d548f059b04ff6",
+      "bytes": 3534442,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00040.parquet": {
+      "sha256": "7cc643863f1e911cb6bc7a8168b892bb70f5d15b036474b93ea41fcb7e450e54",
+      "bytes": 3490943,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00041.parquet": {
+      "sha256": "e1672b8bdff362ddb778d684c8d2560a68467a37ad33a54e4b6b2e7212c15ddb",
+      "bytes": 3489614,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00042.parquet": {
+      "sha256": "f082fd390f844222c3ff41e2cac9bbca23fb23242bd5878711f0ef40b88ed4ba",
+      "bytes": 3390136,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00043.parquet": {
+      "sha256": "82cd855f4de203a0028870e3ec41386d04c1a4cbaa88c7d0451efd5965171a97",
+      "bytes": 3513059,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00044.parquet": {
+      "sha256": "ab507235967806966b13f301fdc70580d813b6207763c94ead26c702ae94127c",
+      "bytes": 3537757,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00045.parquet": {
+      "sha256": "779146d86f6f0aa94979892d60e1e23188082283dc75fb9ac2a8c9b9105c4878",
+      "bytes": 3563877,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00046.parquet": {
+      "sha256": "db73ac77288b135a92a0a7bae7e823fb16cee8b1f308529798e44ed9c842a7b8",
+      "bytes": 3537187,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00047.parquet": {
+      "sha256": "b5202fa810ddfae9f931317e6d7c00f3941b40fbce10155aba546a5f94a2ba68",
+      "bytes": 3459824,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00048.parquet": {
+      "sha256": "1d512776e637ace671ae6efa25d753c6d611473eb0e6e2e5a16ec3501ca86b28",
+      "bytes": 3543551,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00049.parquet": {
+      "sha256": "d9010499ab2c5f6dc90467e1e90246518e00e46b9f90d1721012cbc88f25f400",
+      "bytes": 3591621,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00050.parquet": {
+      "sha256": "7c48832b18bfb88b3dd57de8967c13c233d9fcee21bec0a3b6815b36b22488ec",
+      "bytes": 3529786,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00051.parquet": {
+      "sha256": "0f51c82f97de9794285afc1ca5a4c8a75af99b828af1b7e2751b1613c8462506",
+      "bytes": 3570256,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00052.parquet": {
+      "sha256": "2b8c52ee75d3b19eacf71d4149f804e5773ff0497d2a2be911cdbab4dcdcc4a6",
+      "bytes": 3506770,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00053.parquet": {
+      "sha256": "192af943bc3711d2029aca2e0d78262da1dfcede2282ee18ae8a24214ce8e967",
+      "bytes": 3507034,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00054.parquet": {
+      "sha256": "768894fe5db2fbfd615e82f7094587cf4ae4d18c023881a310f888a5c492e5de",
+      "bytes": 3481246,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00055.parquet": {
+      "sha256": "829ee4a7db97805cdd30b8e8fb01023319982e555c1b04229852d49d5017e077",
+      "bytes": 3488298,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00056.parquet": {
+      "sha256": "46db7d536571113bac053265ed4e34793403d12150e564360ee3a6b41d38ed72",
+      "bytes": 3488696,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00057.parquet": {
+      "sha256": "f9fd254ff7fa1509e4630ae3c9ce2fadb874f0d104719092e238f37545c3329c",
+      "bytes": 3461414,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00058.parquet": {
+      "sha256": "b6430c16fe121f15e8873feaa0aadcb1476c20dfa8767e46000fc067d861a432",
+      "bytes": 3542999,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00059.parquet": {
+      "sha256": "15f8c7337e89ab9a674f67c50d119f02ccb700b645264139ab6aece718ab2c44",
+      "bytes": 3522630,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00060.parquet": {
+      "sha256": "3d00e65959b1a0f48fefc416168f8cbe3dd33e9b289d9dc0f4f14ee8c211bbab",
+      "bytes": 3564296,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00061.parquet": {
+      "sha256": "4f5e1eaf09a96fb8f3f5a405e34a415d2661a0f808cd7042b695cf78b8c850c1",
+      "bytes": 3525491,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00062.parquet": {
+      "sha256": "183fda2282a70d5fb5b2929e98ab737e99c4ef1fc3604d7ecdd5e707d08c6dd9",
+      "bytes": 3506325,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00063.parquet": {
+      "sha256": "31eae9e82e33bfddd03667f6ea7fade78635ddd6ad289aea0d63a9812c398a58",
+      "bytes": 3449972,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00064.parquet": {
+      "sha256": "50b09caf47b8f41b638e2321ebe0431067989431770d2d12d3e7f7ef50501890",
+      "bytes": 3458639,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00065.parquet": {
+      "sha256": "351223b4ba63db2f9df24d9f5dfff27153fc7bd5c3fc65828058f7120d1f7d4d",
+      "bytes": 3606328,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00066.parquet": {
+      "sha256": "cd3d6572884070b5b492074d068b4aee2f3866b84bd6c1d0c47c0c08dba8dd7d",
+      "bytes": 3548601,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00067.parquet": {
+      "sha256": "c6d1ca6db7753a30d9cb2ef26ba65822fa0c89494fd1aea46bd936a6d04cd339",
+      "bytes": 3552782,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00068.parquet": {
+      "sha256": "5017261d30f07b71f4587f4469543c741d836779d0b61a19134c367c3daac3ca",
+      "bytes": 3615791,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00069.parquet": {
+      "sha256": "21f2752fb73b5a1708b2467c8a888e424f862fc76586a34f835782bdb6b4ddeb",
+      "bytes": 3527794,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00070.parquet": {
+      "sha256": "0ad008095f6f3ae0c368acdd6c1cbbe337a95bd09004bb2776bc372dd5407943",
+      "bytes": 3558332,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00071.parquet": {
+      "sha256": "a48c79dee7880b56d04c072d9b7f8ba7de92a74e1bf917463ae3606c85e0114b",
+      "bytes": 3601052,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00072.parquet": {
+      "sha256": "981571af01f256a955b3335e13ae7155026840dd42c3f0c51b4db9b925a9a92e",
+      "bytes": 3510229,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00073.parquet": {
+      "sha256": "7eb90521942b5acd7a1335b99eed6faf318ae1cf4dae3779451289d861ba1970",
+      "bytes": 3508252,
+      "row_groups": 50
+    },
+    "phase10_input/shards/shard_00074.parquet": {
+      "sha256": "2ba6438b80520d50ecbf2012f1f14110c5699e06aabcaab34b4bd410ad3f36dc",
+      "bytes": 452366,
+      "row_groups": 7
+    }
+  }
+}

@@ -1,0 +1,923 @@
+[
+  {
+    "name": "保山市政府信箱(市级公开)",
+    "source_key": "p95_bs_szxx",
+    "origin_kind": "user_specified_baoshan",
+    "family": "html_static_list",
+    "use_html_mapped": true,
+    "method": "GET",
+    "list_url": "https://www.baoshan.gov.cn/xin2022/sj_zxzxlist.jsp",
+    "first_page_url": "https://www.baoshan.gov.cn/xin2022/sj_zxzxlist.jsp?urltype=tree.TreeTempUrl&wbtreeid=1242",
+    "page_url_template": "https://www.baoshan.gov.cn/xin2022/sj_zxzxlist.jsp?PAGENUM={PAGE}&urltype=tree.TreeTempUrl&wbtreeid=1242",
+    "body_template": {},
+    "link_xpath": "//a[@href]",
+    "link_regex": "zxzxxjxx\\.jsp.*leadermailid=",
+    "total_pages_regex": "totalpage=(\\d+)",
+    "detail_label_map": {
+      "写信时间": "post_date",
+      "处理时间": "reply_date",
+      "标题": "title",
+      "信件内容": "body",
+      "处理对象": "dept",
+      "回复内容": "reply"
+    },
+    "city_name": "保山市",
+    "province": "云南省",
+    "city_id": "530500",
+    "referer": "https://www.baoshan.gov.cn/"
+  },
+  {
+    "name": "保山市政府信箱(县市区选登)",
+    "source_key": "p95_bs_xq",
+    "origin_kind": "user_specified_baoshan_xq",
+    "family": "html_static_list",
+    "use_html_mapped": true,
+    "method": "GET",
+    "list_url": "https://www.baoshan.gov.cn/xin2022/xq_zxzxlist.jsp",
+    "first_page_url": "https://www.baoshan.gov.cn/xin2022/xq_zxzxlist.jsp?urltype=tree.TreeTempUrl&wbtreeid=1261",
+    "page_url_template": "https://www.baoshan.gov.cn/xin2022/xq_zxzxlist.jsp?PAGENUM={PAGE}&urltype=tree.TreeTempUrl&wbtreeid=1261",
+    "body_template": {},
+    "link_xpath": "//a[@href]",
+    "link_regex": "zxzxxjxx\\.jsp.*leadermailid=",
+    "total_pages_regex": "totalpage=(\\d+)",
+    "detail_label_map": {
+      "写信时间": "post_date",
+      "处理时间": "reply_date",
+      "标题": "title",
+      "信件内容": "body",
+      "处理对象": "dept",
+      "回复内容": "reply"
+    },
+    "city_name": "保山市",
+    "province": "云南省",
+    "city_id": "530500",
+    "referer": "https://www.baoshan.gov.cn/"
+  },
+  {
+    "name": "陇南市市长信箱",
+    "source_key": "p95_longnan_szxx",
+    "origin_kind": "user_specified_longnan",
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.longnan.gov.cn/site/label/8888?labelName=messageBoardPageList",
+    "body_template": {
+      "pageIndex": "{PAGE}",
+      "pageSize": 14,
+      "siteId": 4448177,
+      "columnId": 4450039,
+      "action": "singleList",
+      "isJson": "true"
+    },
+    "body_is_json": false,
+    "page_size": 14,
+    "rows_paths": [
+      "page.data"
+    ],
+    "total_pages_path": "page.pageCount",
+    "field_map": {
+      "title": "title",
+      "body": "messageBoardContent",
+      "post_date": "addDate",
+      "reply_date": "replyDate",
+      "category": "className",
+      "dept": "receiveUnitName"
+    },
+    "id_key": "docNum",
+    "city_name": "陇南市",
+    "province": "甘肃省",
+    "city_id": "621200",
+    "referer": "https://www.longnan.gov.cn/zmhd/szxx/index.html",
+    "extra_headers": {
+      "X-Requested-With": "XMLHttpRequest"
+    }
+  },
+  {
+    "name": "安阳市政府公开信件(systemType=2)",
+    "source_key": "p95_anyang_mail2",
+    "origin_kind": "user_specified_anyang",
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://page.anyang.gov.cn/zwfw/leader-mail/list",
+    "body_template": {
+      "page": "{PAGE}",
+      "size": 10,
+      "systemType": 2
+    },
+    "body_is_json": false,
+    "page_size": 10,
+    "rows_paths": [
+      "obj.datas"
+    ],
+    "total_pages_path": "obj.totalPage",
+    "field_map": {
+      "title": "title",
+      "body": "askContent",
+      "reply": "replyContent",
+      "dept": "replySite",
+      "post_date": "createDate",
+      "reply_date": "replyDate"
+    },
+    "id_key": "mailNum",
+    "detail_api": "https://page.anyang.gov.cn/zwfw/leader-mail/detail",
+    "detail_method": "POST",
+    "detail_body_template": {
+      "mailNum": "{EXT_ID}",
+      "systemType": 2
+    },
+    "detail_body_is_json": false,
+    "detail_root_paths": [
+      "obj"
+    ],
+    "city_name": "安阳市",
+    "province": "河南省",
+    "city_id": "410500",
+    "referer": "https://www.anyang.gov.cn/zmhd/szxx/"
+  },
+  {
+    "name": "安阳市公开热线工单探测(systemType=1)",
+    "source_key": "p95_anyang_sys1",
+    "origin_kind": "user_specified_anyang_hotline_probe",
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://page.anyang.gov.cn/zwfw/leader-mail/list",
+    "body_template": {
+      "page": "{PAGE}",
+      "size": 10,
+      "systemType": 1
+    },
+    "body_is_json": false,
+    "page_size": 10,
+    "rows_paths": [
+      "obj.datas"
+    ],
+    "total_pages_path": "obj.totalPage",
+    "field_map": {
+      "title": "title",
+      "body": "askContent",
+      "reply": "replyContent",
+      "dept": "replySite",
+      "post_date": "createDate",
+      "reply_date": "replyDate"
+    },
+    "id_key": "mailNum",
+    "detail_api": "https://page.anyang.gov.cn/zwfw/leader-mail/detail",
+    "detail_method": "POST",
+    "detail_body_template": {
+      "mailNum": "{EXT_ID}",
+      "systemType": 1
+    },
+    "detail_body_is_json": false,
+    "detail_root_paths": [
+      "obj"
+    ],
+    "city_name": "安阳市",
+    "province": "河南省",
+    "city_id": "410500",
+    "referer": "https://www.anyang.gov.cn/"
+  },
+  {
+    "name": "广西玉林市信箱(IGI原生)",
+    "source_key": "p95_gx_yulin",
+    "origin_kind": "guangxi_igi_script",
+    "family": "igi",
+    "method": "GET",
+    "list_url": "http://www.yulin.gov.cn/IGI/nbhd/openGovmsgbox.do",
+    "body_template": {
+      "method": "listGovmsgboxs",
+      "order": 1,
+      "orderBy": "submitTime_desc",
+      "siteId": 10,
+      "appId": 139,
+      "pageSize": 15,
+      "pageIndex": "{PAGE}",
+      "resultType": "json"
+    },
+    "body_is_json": false,
+    "city_name": "玉林市",
+    "province": "广西壮族自治区",
+    "city_id": "450900",
+    "referer": "http://www.yulin.gov.cn/dhjl/zwzx/"
+  },
+  {
+    "name": "广西百色市信箱(IGI原生)",
+    "source_key": "p95_gx_baise",
+    "origin_kind": "guangxi_igi_script",
+    "family": "igi",
+    "method": "GET",
+    "list_url": "http://www.baise.gov.cn/IGI/nbhd/openGovmsgbox.do",
+    "body_template": {
+      "method": "listGovmsgboxs",
+      "order": 1,
+      "orderBy": "submitTime_desc",
+      "siteId": 11,
+      "appId": 384,
+      "pageSize": 15,
+      "pageIndex": "{PAGE}",
+      "resultType": "json"
+    },
+    "body_is_json": false,
+    "city_name": "百色市",
+    "province": "广西壮族自治区",
+    "city_id": "451000",
+    "referer": "http://www.baise.gov.cn/dhjl/zwzx/"
+  },
+  {
+    "name": "广西贵港市信箱(IGI原生)",
+    "source_key": "p95_gx_guigang",
+    "origin_kind": "guangxi_igi_script",
+    "family": "igi",
+    "method": "GET",
+    "list_url": "http://www.gxgg.gov.cn/IGI/nbhd/openGovmsgbox.do",
+    "body_template": {
+      "method": "listGovmsgboxs",
+      "order": 1,
+      "orderBy": "submitTime_desc",
+      "siteId": 12,
+      "appId": 3,
+      "pageSize": 15,
+      "pageIndex": "{PAGE}",
+      "resultType": "json"
+    },
+    "body_is_json": false,
+    "city_name": "贵港市",
+    "province": "广西壮族自治区",
+    "city_id": "450800",
+    "referer": "http://www.gxgg.gov.cn/dhjl/zwzx/"
+  },
+  {
+    "name": "广西钦州市信箱(IGI原生)",
+    "source_key": "p95_gx_qinzhou",
+    "origin_kind": "guangxi_igi_script",
+    "family": "igi",
+    "method": "GET",
+    "list_url": "http://www.qinzhou.gov.cn/IGI/nbhd/openGovmsgbox.do",
+    "body_template": {
+      "method": "listGovmsgboxs",
+      "order": 1,
+      "orderBy": "submitTime_desc",
+      "siteId": 771,
+      "appId": 529,
+      "pageSize": 15,
+      "pageIndex": "{PAGE}",
+      "resultType": "json"
+    },
+    "body_is_json": false,
+    "city_name": "钦州市",
+    "province": "广西壮族自治区",
+    "city_id": "450700",
+    "referer": "http://www.qinzhou.gov.cn/dhjl/zwzx/"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.yc.gov.cn/12345/home/getOrderRegularPublicList.do",
+    "body_template": {
+      "pageNum": "{PAGE}",
+      "pageSize": 10,
+      "title": ""
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "伊春市",
+    "province": "黑龙江省",
+    "city_id": "230700",
+    "referer": "https://www.yc.gov.cn/12345/home/getOrderRegularPublicList.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/黑龙江/黑龙江_伊春/伊春.py",
+    "origin_idx_85": 21,
+    "total_pages_path": "pages",
+    "source_key": "p95_ast_21",
+    "name": "伊春市公开留言候选#21"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.wulanchabu.gov.cn/rmt/a/cms/mailbox/anonymous/list",
+    "body_template": {
+      "channelId": "7394ab58fd7b47cfb8a98b9305689409",
+      "mailboxType": "",
+      "phone": "",
+      "pageNo": "{PAGE}",
+      "pageSize": 15
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "乌兰察布市",
+    "province": "内蒙古自治区",
+    "city_id": "150900",
+    "referer": "https://www.wulanchabu.gov.cn/rmt/a/cms/mailbox/anonymous/list",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/内蒙古/内蒙古_乌兰察布/乌兰察布.py",
+    "origin_idx_85": 46,
+    "source_key": "p95_ast_46",
+    "name": "乌兰察布市公开留言候选#46"
+  },
+  {
+    "family": "html_mapped",
+    "method": "GET",
+    "list_url": "https://www.ahsz.gov.cn/site/label/8888?labelName=mayorPage&rqstsource=SX&pageSize=15&keywords=&file=/c1/suzhou/mayorMessageBoard/mayorPage_new",
+    "body_template": {},
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "宿州市",
+    "province": "安徽省",
+    "city_id": "341300",
+    "referer": "https://www.ahsz.gov.cn/site/label/8888",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/安徽/安徽_宿州/宿州.py",
+    "origin_idx_85": 50,
+    "source_key": "p95_ast_50",
+    "name": "宿州市公开留言候选#50",
+    "first_page_url": "https://www.ahsz.gov.cn/site/label/8888?labelName=mayorPage&rqstsource=SX&pageSize=15&keywords=&file=/c1/suzhou/mayorMessageBoard/mayorPage_new",
+    "page_url_template": "https://www.ahsz.gov.cn/site/label/8888?labelName=mayorPage&rqstsource=SX&pageSize=15&keywords=&file=/c1/suzhou/mayorMessageBoard/mayorPage_new&pageIndex={PAGE}",
+    "row_xpath": "//div[contains(@class,'guestbook-table')]/ul[contains(@class,'odd') or contains(@class,'even')]",
+    "link_xpath_in_row": ".//li[contains(@class,'t1')]//a[@href]",
+    "link_regex": "rowguid=",
+    "total_pages_regex": "pageCount\\s*:\\s*(\\d+)"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.wuhu.gov.cn/OneToFiveMessageBoard/getSzxxMessageBoardPageLst",
+    "body_template": {
+      "pageIndex": "{PAGE}"
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "芜湖市",
+    "province": "安徽省",
+    "city_id": "340200",
+    "referer": "https://www.wuhu.gov.cn/OneToFiveMessageBoard/getSzxxMessageBoardPageLst",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/安徽/安徽_芜湖/芜湖.py",
+    "origin_idx_85": 51,
+    "total_pages_path": "pageCount",
+    "source_key": "p95_ast_51",
+    "name": "芜湖市公开留言候选#51"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.yuncheng.gov.cn/intertidwebapp/mailbox/letterListJson",
+    "body_template": {
+      "mailType": "0",
+      "pageNum": "{PAGE}",
+      "pageSize": "15",
+      "lettercategoryId": "",
+      "lettertypeId": "",
+      "title": "",
+      "channelId": "595",
+      "siteId": "1"
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "运城市",
+    "province": "山西省",
+    "city_id": "140800",
+    "referer": "https://www.yuncheng.gov.cn/intertidwebapp/mailbox/letterListJson",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/山西 ✅/山西_运城/运城.py",
+    "origin_idx_85": 57,
+    "total_pages_path": "pageCount",
+    "source_key": "p95_ast_57",
+    "name": "运城市公开留言候选#57"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.zgsr.gov.cn/u/api/12345/list",
+    "body_template": {},
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "上饶市",
+    "province": "江西省",
+    "city_id": "361100",
+    "referer": "https://www.zgsr.gov.cn/u/api/12345/list",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/江西/江西_上饶/上饶_信件选登.py",
+    "origin_idx_85": 58,
+    "source_key": "p95_ast_58",
+    "name": "上饶市公开留言候选#58"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://zmhd.jiujiang.gov.cn/IGI/12345/api/v1/channel/wzdata",
+    "body_template": {
+      "acceptDeptName": "",
+      "countyLevelName": "",
+      "pageNum": "{PAGE}",
+      "pageSize": 15
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "九江市",
+    "province": "江西省",
+    "city_id": "360400",
+    "referer": "https://zmhd.jiujiang.gov.cn/IGI/12345/api/v1/channel/wzdata",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/江西/江西_九江/九江.py",
+    "origin_idx_85": 59,
+    "source_key": "p95_ast_59",
+    "name": "九江市公开留言候选#59"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.sansha.gov.cn/u/consult/list/sansha/ldxx?titlenumber=30",
+    "body_template": {
+      "currentPage": "{PAGE}"
+    },
+    "body_is_json": false,
+    "field_map": {
+      "title": "主题",
+      "dept": "回复部门",
+      "post_date": "来信时间",
+      "body": "内容",
+      "reply_date": "回复时间",
+      "reply": "回复内容"
+    },
+    "city_name": "三沙市",
+    "province": "海南省",
+    "city_id": "460300",
+    "referer": "https://www.sansha.gov.cn/u/consult/list/sansha/ldxx?titlenumber=30",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第五批/海南/海南_三沙/三沙市.py",
+    "origin_idx_85": 62,
+    "source_key": "p95_ast_62",
+    "name": "三沙市公开留言候选#62"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "http://qgj.cngy.gov.cn:9050/ldxx/szxx/publish/data",
+    "body_template": {
+      "page": "{PAGE}",
+      "limit": 10
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "广元市",
+    "province": "四川省",
+    "city_id": "510800",
+    "referer": "http://qgj.cngy.gov.cn:9050/ldxx/szxx/publish/data",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_广元/广元市_市长信箱.py",
+    "origin_idx_85": 65,
+    "source_key": "p95_ast_65",
+    "name": "广元市公开留言候选#65"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "http://www.panzhihua.gov.cn/webapp/mailbox/letterListJson",
+    "body_template": {
+      "channelId": 7069,
+      "mailType": 0,
+      "pageSize": 20,
+      "pageNum": "{PAGE}",
+      "orderStr": "replytime",
+      "title": "",
+      "searchNo": "",
+      "replyTime": "",
+      "replyTime1": "",
+      "lettertypeId": "",
+      "organId": ""
+    },
+    "body_is_json": false,
+    "field_map": {
+      "post_date": "deliverTimeString",
+      "reply_date": "replyTimeString",
+      "title": "title",
+      "body": "content",
+      "reply": "replyContent"
+    },
+    "city_name": "攀枝花市",
+    "province": "四川省",
+    "city_id": "510400",
+    "referer": "http://www.panzhihua.gov.cn/webapp/mailbox/letterListJson",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_攀枝花/攀枝花市_市长信箱信件查询.py",
+    "origin_idx_85": 66,
+    "rows_paths": [
+      "topics"
+    ],
+    "total_pages_path": "pageCount",
+    "source_key": "p95_ast_66",
+    "name": "攀枝花市公开留言候选#66"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "http://www.tr12345.gov.cn/tr12345/out/syAppealListMore",
+    "body_template": {
+      "curPage": "{PAGE}",
+      "len": 10,
+      "title": ""
+    },
+    "body_is_json": true,
+    "field_map": {},
+    "city_name": "铜仁市",
+    "province": "贵州省",
+    "city_id": "520600",
+    "referer": "http://www.tr12345.gov.cn/tr12345/out/syAppealListMore",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_铜仁/铜仁市_12345rx.py",
+    "origin_idx_85": 84,
+    "source_key": "p95_ast_84",
+    "name": "铜仁市公开留言候选#84"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "http://www.enshi.gov.cn/SSOAPP/open/letter/list.do",
+    "body_template": {
+      "pageIndex": "{PAGE}",
+      "pageSize": 10
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "恩施土家族苗族自治州",
+    "province": "湖北省",
+    "city_id": null,
+    "referer": "http://www.enshi.gov.cn/SSOAPP/open/letter/list.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/湖北 ✅/湖北_恩施/恩施.py",
+    "origin_idx_85": 73,
+    "source_key": "p95_ast_73",
+    "name": "恩施土家族苗族自治州公开留言候选#73"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "http://12345.tonghua.gov.cn/zw/selectAlgk12345",
+    "body_template": {
+      "page": "{PAGE}",
+      "pagesize": 100
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "通化市",
+    "province": "吉林省",
+    "city_id": null,
+    "referer": "http://12345.tonghua.gov.cn/zw/selectAlgk12345",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/吉林/吉林_通化/通化.py",
+    "origin_idx_85": 7,
+    "source_key": "p95_ast_07",
+    "name": "通化市公开留言候选#7"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.nantong.gov.cn/truecms/messageController/getMessageByCondition.do",
+    "body_template": {
+      "lmxx": "sgkxj",
+      "lmid": "b88fd122-d5a3-406e-8388-80b4b55b196b",
+      "isGetChild": "1",
+      "pagenum": "{PAGE}",
+      "pagesize": "13",
+      "name": "",
+      "type": ""
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "南通市",
+    "province": "江苏省",
+    "city_id": "320600",
+    "referer": "https://www.nantong.gov.cn/truecms/messageController/getMessageByCondition.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/江苏/江苏_南通/南通.py",
+    "origin_idx_85": 8,
+    "source_key": "p95_ast_08",
+    "name": "南通市公开留言候选#8"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.suqian.gov.cn/u/consult/ajaxlist",
+    "body_template": {
+      "currentPage": "{PAGE}",
+      "consult_number": "",
+      "consult_phone": "",
+      "number": 10
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "宿迁市",
+    "province": "江苏省",
+    "city_id": "321300",
+    "referer": "https://www.suqian.gov.cn/u/consult/ajaxlist",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/江苏/江苏_宿迁/宿迁.py",
+    "origin_idx_85": 9,
+    "source_key": "p95_ast_09",
+    "name": "宿迁市公开留言候选#9"
+  },
+  {
+    "family": "json_mapped",
+    "method": "GET",
+    "list_url": "https://www.changzhou.gov.cn/gova/letter/ajax.php",
+    "body_template": {
+      "action": "list",
+      "page": "{PAGE}",
+      "order": "inputtime desc",
+      "site": "0",
+      "letter_type": ""
+    },
+    "body_is_json": false,
+    "field_map": {
+      "post_date": "留言时间",
+      "body": "信件内容",
+      "reply": "回复内容",
+      "reply_date": "回复时间",
+      "title": "信件标题",
+      "dept": "受理单位"
+    },
+    "city_name": "常州市",
+    "province": "江苏省",
+    "city_id": "320400",
+    "referer": "https://www.changzhou.gov.cn/gova/letter/ajax.php",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/江苏/江苏_常州/常州_留言选登.py",
+    "origin_idx_85": 11,
+    "source_key": "p95_ast_11",
+    "name": "常州市公开留言候选#11"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.lyg.gov.cn/TrueCMS/mailBoxLetterController/getLetterList.do",
+    "body_template": {
+      "numPerPage": 20,
+      "pageNum": "{PAGE}",
+      "replyDepart": "",
+      "letterNumber": "",
+      "keyWord": ""
+    },
+    "body_is_json": false,
+    "field_map": {
+      "reply_date": "replytime",
+      "body": "内容"
+    },
+    "city_name": "连云港市",
+    "province": "江苏省",
+    "city_id": "320700",
+    "referer": "https://www.lyg.gov.cn/TrueCMS/mailBoxLetterController/getLetterList.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第一批/江苏/江苏_连云港/连云港_部门信箱.py",
+    "origin_idx_85": 15,
+    "source_key": "p95_ast_15",
+    "name": "连云港市公开留言候选#15"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.dg.gov.cn/12345/order/moreAppealListAsyc.do",
+    "body_template": {
+      "page": "{PAGE}"
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "东莞市",
+    "province": "广东省",
+    "city_id": "441900",
+    "referer": "https://www.dg.gov.cn/12345/order/moreAppealListAsyc.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_东莞/东莞.py",
+    "origin_idx_85": 23,
+    "source_key": "p95_ast_23",
+    "name": "东莞市公开留言候选#23"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://12345.jieyang.gov.cn/order/moreAppealListAsyc.do",
+    "body_template": {
+      "page": "{PAGE}",
+      "orgId": "",
+      "type": "",
+      "proTitle": "",
+      "queryStartTime": "",
+      "queryEndTime": ""
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "揭阳市",
+    "province": "广东省",
+    "city_id": "445200",
+    "referer": "https://12345.jieyang.gov.cn/order/moreAppealListAsyc.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_揭阳/揭阳_诉求公开.py",
+    "origin_idx_85": 27,
+    "total_pages_path": "pageCount",
+    "source_key": "p95_ast_27",
+    "name": "揭阳市公开留言候选#27"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://12345.gdqy.gov.cn/order/moreAppealListAsyc.do",
+    "body_template": {
+      "page": "{PAGE}"
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "清远市",
+    "province": "广东省",
+    "city_id": "441800",
+    "referer": "https://12345.gdqy.gov.cn/order/moreAppealListAsyc.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_清远/清远.py",
+    "origin_idx_85": 35,
+    "total_pages_path": "pages",
+    "source_key": "p95_ast_35",
+    "name": "清远市公开留言候选#35"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.foshan.gov.cn/hdjlpt/letter/pubList",
+    "body_template": {
+      "offset": "{OFFSET}",
+      "limit": 20,
+      "site_id": 757001
+    },
+    "body_is_json": false,
+    "field_map": {
+      "title": "title",
+      "body": "content",
+      "dept": "org_name",
+      "reply": "reply"
+    },
+    "city_name": "佛山市",
+    "province": "广东省",
+    "city_id": "440600",
+    "referer": "https://www.foshan.gov.cn/hdjlpt/published",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_佛山/佛山.py",
+    "origin_idx_85": 26,
+    "source_key": "p95_ast_26",
+    "name": "佛山市公开留言候选#26",
+    "page_size": 20
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://12345.shantou.gov.cn/webApi/public/order/list",
+    "body_template": {
+      "pageNum": "{PAGE}",
+      "pageSize": 10,
+      "title": "",
+      "type": "",
+      "handleOrgId": "",
+      "createTimeStart": "",
+      "createTimeEnd": ""
+    },
+    "body_is_json": true,
+    "field_map": {
+      "reply_date": "replyTime",
+      "body": "content",
+      "reply": "replyContent"
+    },
+    "city_name": "汕头市",
+    "province": "广东省",
+    "city_id": "440500",
+    "referer": "https://12345.shantou.gov.cn/webApi/public/order/list",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_汕头/汕头市_政务咨询.py",
+    "origin_idx_85": 29,
+    "rows_paths": [
+      "list"
+    ],
+    "total_pages_path": "pages",
+    "source_key": "p95_ast_29",
+    "name": "汕头市公开留言候选#29"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.zhaoqing.gov.cn/zqzsj/12345_wangzhanweb/sjy/toSMSQOrderJson.do",
+    "body_template": {
+      "page": "{PAGE}",
+      "code": "",
+      "title": "",
+      "classify": "",
+      "startTime": "",
+      "endTime": "",
+      "state": "4",
+      "hotOrGreat": "",
+      "source": "01",
+      "orgId": ""
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "肇庆市",
+    "province": "广东省",
+    "city_id": "441200",
+    "referer": "https://www.zhaoqing.gov.cn/zqzsj/12345_wangzhanweb/sjy/toSMSQOrderJson.do",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第三批/广东 ✅/广东_肇庆/肇庆.py",
+    "origin_idx_85": 40,
+    "source_key": "p95_ast_40",
+    "name": "肇庆市公开留言候选#40"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.dezhou.gov.cn/hd/api/index/letter/main/lists",
+    "body_template": {
+      "page": "{PAGE}",
+      "limit": 20,
+      "status": 10,
+      "search": {
+        "l_code": "",
+        "l_title": "",
+        "l_funit": "",
+        "l_status": "",
+        "l_start": "",
+        "l_end": "",
+        "name": ""
+      },
+      "id": "0"
+    },
+    "body_is_json": true,
+    "field_map": {},
+    "city_name": "德州市",
+    "province": "山东省",
+    "city_id": "371400",
+    "referer": "https://www.dezhou.gov.cn/hd/api/index/letter/main/lists",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第二批/山东/山东_德州/德州 我向市长说句话.py",
+    "origin_idx_85": 55,
+    "source_key": "p95_ast_55",
+    "name": "德州市公开留言候选#55"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.ezhou.gov.cn/webwork/complexQueryWp",
+    "body_template": {
+      "page": "{PAGE}",
+      "rows": 20
+    },
+    "body_is_json": false,
+    "field_map": {},
+    "city_name": "鄂州市",
+    "province": "湖北省",
+    "city_id": "420700",
+    "referer": "https://www.ezhou.gov.cn/webwork/complexQueryWp",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/湖北 ✅/湖北_鄂州/鄂州 咨询、投诉、求助、建议.py",
+    "origin_idx_85": 76,
+    "source_key": "p95_ast_76",
+    "name": "鄂州市公开留言候选#76"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://www.hg.gov.cn/frontMayorMessageBoard/sendData?pathValue=getPublicLetterList",
+    "body_template": {
+      "pageNo": "{PAGE}",
+      "isNetWorkPublic": 0,
+      "pageSize": 10,
+      "memberUserId": -1
+    },
+    "body_is_json": true,
+    "field_map": {
+      "post_date": "createTime",
+      "title": "title",
+      "body": "contentText",
+      "reply": "adviceAdvContent"
+    },
+    "city_name": "黄冈市",
+    "province": "湖北省",
+    "city_id": "421100",
+    "referer": "https://www.hg.gov.cn/frontMayorMessageBoard/sendData?pathValue=getPublicLetterList",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/第四批/湖北 ✅/湖北_黄冈/黄冈.py",
+    "origin_idx_85": 78,
+    "total_pages_path": "totalPage",
+    "source_key": "p95_ast_78",
+    "name": "黄冈市公开留言候选#78"
+  },
+  {
+    "family": "json_mapped",
+    "method": "POST",
+    "list_url": "https://rx.12345.taiyuan.gov.cn/gatewayPortal/workOrder/networkWorkOrder/cityMail/workOrder/list/public",
+    "body_template": {
+      "page": "{PAGE}"
+    },
+    "body_is_json": true,
+    "field_map": {},
+    "city_name": "太原市",
+    "province": "山西省",
+    "city_id": "140100",
+    "referer": "https://rx.12345.taiyuan.gov.cn/gatewayPortal/workOrder/networkWorkOrder/cityMail/workOrder/list/public",
+    "origin_kind": "offline_ast_85_script",
+    "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/太原/crawl_taiyuan.py",
+    "origin_idx_85": 0,
+    "source_key": "p95_ast_00",
+    "name": "太原市公开留言候选#0"
+  }
+]
