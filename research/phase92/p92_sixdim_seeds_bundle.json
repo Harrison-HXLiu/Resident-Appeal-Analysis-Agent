@@ -1,0 +1,3523 @@
+[
+ {
+  "url": "http://www.xjkz.gov.cn/xjkz/c101979/202606/d76bebc5d6524f16ad96a53ea24f4c57.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 699.0,
+  "city_ids": [
+   "653000"
+  ],
+  "tag": "zero_653000_2025gb"
+ },
+ {
+  "url": "https://www.xjkz.gov.cn/xjkz/c101979/xxgk_gksx_gb.shtml",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 699.0,
+  "city_ids": [
+   "653000"
+  ],
+  "tag": "zero_653000_gb_index"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260609_3645947.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260609_3645946.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260608_3645577.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260608_3645576.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260608_3645574.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/t20260608_3645571.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202606/P020260608622204239754.pdf",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "611000"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532081.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532044.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532065.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532063.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532057.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/202506/t20250616_3532052.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "610800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202604/P020260424730627909202.docx",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508378014873011.pdf",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508379027628693.pdf",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508379657012826.docx",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202606/P020260629418775557072.docx",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508381406029348.docx",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508382115886698.doc",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260526325960533223.pdf",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "420900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260509356980074230.doc",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "421100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/202605/P020260508384806457578.doc",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "421200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tj.bozhou.gov.cn/News/show/719126.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://www.tl.gov.cn/openness/OpennessContent/show/1158086.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.wuhu.gov.cn/tjxx/tjgb/8939438.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.anqing.gov.cn/tjsj/tjgb/2004210806.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://cztjj.chizhou.gov.cn/Content/show/781353.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.hefei.gov.cn/tjyw/tjgb/15495141.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.bengbu.gov.cn/tslm/tjgb/141043692.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.huainan.gov.cn/tjsj/tjgb/551865246.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.mas.gov.cn/tjgb/bsgmjjjshfzndgbgxplnd/2006515881.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tj.huaibei.gov.cn/zwgk/public/76/65004912.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "340600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.chuzhou.gov.cn/sjfb/tjgb/czs/1104471466.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.fy.gov.cn/Content/show/1299748.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.ahsz.gov.cn/sjsz/tjgb/196408981.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.luan.gov.cn/sjla/tjgg/5480630.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "341500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260909_3669193.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260908_3668990.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260908_3668981.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260907_3668534.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260907_3668517.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260907_3668512.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202609/t20260907_3668501.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250806_3488044.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250806_3488040.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250806_3488035.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250806_3488030.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250806_3487828.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250805_3487769.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202508/t20250805_3487767.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202603/t20260326_4566469.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "110000"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://stats.tj.gov.cn/tjsj_52032/tjgb/202603/t20260323_7267486.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "120000"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.fuzhou.gov.cn/zwgk/tjzl/ndbg/202604/t20260414_5308173.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202603/t20260325_2991064.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202503/t20250326_2924164.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/tjzl/tjgb/202603/t20260331_3279584.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/tjzl/tjgb/202503/t20250331_3153820.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202606/t20260615_2215905.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202504/t20250418_2116140.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202604/t20260415_2286519.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202503/t20250327_2208314.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202604/t20260424_2454702.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202503/t20250331_2026918.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20260508/30297226.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20250415/30210935.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.yq.gov.cn/tjgb/202604/t20260430_2197109.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.yq.gov.cn/tjgb/202504/t20250424_2054335.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202606/t20260615_3176372.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202505/t20250514_3046146.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202505/t20250514_3046145.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jcgov.gov.cn/sjfx/tjgb/202605/t20260506_2347328.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jcgov.gov.cn/sjfx/tjgb/202505/t20250506_2138727.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/tjsj/tjgb/202606/t20260601_774486.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/tjsj/tjgb/202504/t20250428_726951.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/202605/t20260509_4181054.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/202504/t20250430_4085459.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 697.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.my.gov.cn/mystjj/c101742/tjnj.shtml",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 697.0,
+  "city_ids": [
+   "510700"
+  ],
+  "tag": "zero_510700_tjnj"
+ },
+ {
+  "url": "https://tjj.henan.gov.cn/tjfw/tjcbw/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "410100",
+   "410200",
+   "410300",
+   "410400",
+   "410600",
+   "410800",
+   "411000",
+   "411100",
+   "411200",
+   "411300",
+   "411400",
+   "411500",
+   "411600",
+   "411700"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.hebei.gov.cn/hbstjj/sj/sjcx/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "130100",
+   "130200",
+   "130300",
+   "130400",
+   "130500",
+   "130600",
+   "130700",
+   "131000",
+   "131100"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.hebei.gov.cn/hetj/tjnj/2020/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "130100",
+   "130200",
+   "130300",
+   "130400",
+   "130500",
+   "130600",
+   "130700",
+   "131000",
+   "131100"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.hubei.gov.cn/tjsj/sjkscx/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "420200",
+   "420300",
+   "420700",
+   "420800",
+   "420900",
+   "421100",
+   "421200",
+   "422800"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "610200",
+   "610300",
+   "610400",
+   "610500",
+   "610600",
+   "610700",
+   "610800",
+   "611000"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.shanxi.gov.cn/sxsj-show/yearData",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "140100",
+   "140300",
+   "140400",
+   "140500",
+   "140600",
+   "140700",
+   "140800",
+   "140900",
+   "141000",
+   "141100"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.shanxi.gov.cn/sxsj-show/niandu/niandu",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "140100",
+   "140300",
+   "140400",
+   "140500",
+   "140600",
+   "140700",
+   "140800",
+   "140900",
+   "141000",
+   "141100"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.cq.gov.cn/zwgk_233/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "500000"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.ln.gov.cn/tjj/tjsj/tjnj/index.shtml",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "210500",
+   "210900",
+   "211100",
+   "211400"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.fujian.gov.cn/tongjinianjian/dz2026/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "350100",
+   "350500",
+   "350900"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2024/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://tjj.hlj.gov.cn/tjjnianjian/2023/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/indexch.htm",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjnj_31441/bjtjnj_31442/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "110000"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "https://stats.tj.gov.cn/tjsj_52032/tjnj/",
+  "kind": "yearbook_link",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "120000"
+  ],
+  "tag": "prov_yearbook_index"
+ },
+ {
+  "url": "http://www.qhd.gov.cn/",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "130300"
+  ],
+  "tag": "zero_130300_home"
+ },
+ {
+  "url": "https://www.baoding.gov.cn/",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "130600"
+  ],
+  "tag": "zero_130600_origin"
+ },
+ {
+  "url": "https://www.sansha.gov.cn",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "460300"
+  ],
+  "tag": "zero_460300_home"
+ },
+ {
+  "url": "http://www.yushuzhou.gov.cn/",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "632700"
+  ],
+  "tag": "zero_632700_home"
+ },
+ {
+  "url": "http://www.guoluo.gov.cn/",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 696.0,
+  "city_ids": [
+   "632600"
+  ],
+  "tag": "zero_632600_home"
+ },
+ {
+  "url": "http://www.tianshui.gov.cn/info/2541/1262602.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "620500"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.tianshui.gov.cn/info/2541/1140592.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "620500"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.tianshui.gov.cn/info/2541/1046772.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "620500"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.dingxi.gov.cn/art/2026/6/1/art_19960_1897006.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "621100"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.xjbz.gov.cn/xjbz/c101602/202604/c6a6a4e406f34565a90fdfc4486bb8b7.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "652800"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.xjbz.gov.cn/xjbz/c101602/202505/c36059e9522b46ea9ff5280786553039.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "652800"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "http://www.xjbz.gov.cn/xjbz/c101602/202408/0a96c7e56aac4fd28e2b4b03fd386ac4.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 696.0,
+  "city_ids": [
+   "652800"
+  ],
+  "tag": "crawl_log_gongbao"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/gs/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "610500",
+   "610400",
+   "610900",
+   "610200",
+   "610300",
+   "610600",
+   "611000",
+   "610700",
+   "610800"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.ah.gov.cn/ssah/qwfbjd/tjgb/sjtjgbao/index.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "341600",
+   "340700",
+   "340200",
+   "340800",
+   "341700",
+   "340100",
+   "340300",
+   "340400",
+   "340500",
+   "340600",
+   "341100",
+   "341200",
+   "341300",
+   "341500",
+   "341800"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.shaanxi.gov.cn/tjsj/ndsj/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "610200",
+   "610300",
+   "610400",
+   "610500",
+   "610600",
+   "610700",
+   "610800",
+   "611000"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "http://tjj.hunan.gov.cn/hntj/tjfx/tjgb/szgb/index.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "430200",
+   "430800",
+   "430900",
+   "431000",
+   "431100",
+   "431200"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "http://tjj.hunan.gov.cn/hntj/tjfx/tjgb/index.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "430200",
+   "430800",
+   "430900",
+   "431000",
+   "431100",
+   "431200"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.henan.gov.cn/tjfw/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "410100",
+   "410200",
+   "410300",
+   "410400",
+   "410600",
+   "410800",
+   "411000",
+   "411100",
+   "411200",
+   "411300",
+   "411400",
+   "411500",
+   "411600",
+   "411700"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.shanxi.gov.cn/tjsj/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "140100",
+   "140300",
+   "140400",
+   "140500",
+   "140600",
+   "140700",
+   "140800",
+   "140900",
+   "141000",
+   "141100"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.ah.gov.cn/ssah/qwfbjd/tjgb/index.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "340100",
+   "340200",
+   "340300",
+   "340400",
+   "340500",
+   "340600",
+   "340700",
+   "340800",
+   "341100",
+   "341200",
+   "341300",
+   "341500",
+   "341600",
+   "341700",
+   "341800"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.hubei.gov.cn/tjsj/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "420200",
+   "420300",
+   "420700",
+   "420800",
+   "420900",
+   "421100",
+   "421200",
+   "422800"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.sc.gov.cn/scstjj/c112126/list.shtml",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "510100",
+   "510600",
+   "510700",
+   "510800",
+   "511000",
+   "511100",
+   "511500",
+   "511700",
+   "511800",
+   "513200",
+   "513300",
+   "513400"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://stats.hainan.gov.cn/tjgb/fzgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "460100",
+   "460200",
+   "460300"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://stats.hainan.gov.cn/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "460100",
+   "460200",
+   "460300"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tj.nmg.gov.cn/tjyw/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "150100",
+   "150200",
+   "150300",
+   "150400",
+   "150500",
+   "150600",
+   "150700",
+   "150800",
+   "150900",
+   "152500",
+   "152900"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/index_4.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 695.0,
+  "city_ids": [
+   "220100",
+   "220300",
+   "220400",
+   "220600",
+   "220700",
+   "220800",
+   "222400"
+  ],
+  "tag": "prov_bulletin_index"
+ },
+ {
+  "url": "https://tjj.hubei.gov.cn/tjsj/tjgb/ndtjgb/sztjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "420100",
+   "420200",
+   "420300",
+   "420500",
+   "420600",
+   "420700",
+   "420800",
+   "420900",
+   "421100",
+   "421200"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "220100",
+   "220300",
+   "222400",
+   "220700",
+   "220400",
+   "220600",
+   "220800"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/index_1.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "220800",
+   "220700",
+   "222400",
+   "220100",
+   "220400",
+   "220600",
+   "220300"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/index_2.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "220100",
+   "220400",
+   "220700",
+   "220800",
+   "220600",
+   "222400",
+   "220300"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/index_3.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "220300",
+   "220400",
+   "220600",
+   "220800",
+   "220100",
+   "220700",
+   "222400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/index_4.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "220100",
+   "220300",
+   "220400",
+   "220600",
+   "220700",
+   "220800",
+   "222400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202603/t20260326_4566469.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "110000"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://stats.tj.gov.cn/tjsj_52032/tjgb/202603/t20260323_7267486.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "120000"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.fuzhou.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350100"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/tjzl/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201903/t20190307_1271268.htm",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201703/t20170307_649096.htm",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.yq.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140300"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.yq.gov.cn/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140300"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202208/t20220817_2623933.html",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.jcgov.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140500"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.jcgov.gov.cn/sjfx/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140500"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/tjsj/tjgb/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/",
+  "kind": "bulletin_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2_index"
+ },
+ {
+  "url": "http://stjj.guizhou.gov.cn/tjsj/",
+  "kind": "data_nav_index",
+  "depth": 0,
+  "priority": 694.0,
+  "city_ids": [
+   "520100",
+   "520300",
+   "520400",
+   "520500",
+   "522300",
+   "522600",
+   "522700"
+  ],
+  "tag": "guizhou_tjsj_nav"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202408/t20240802_3273626.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202408/t20240802_3273603.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202408/t20240802_3273567.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202407/t20240725_3266860.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202407/t20240725_3266841.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202407/t20240724_3266192.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202407/t20240716_3261840.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230719_2432438.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230718_2430621.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230718_2430203.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230718_2429905.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230717_2414859.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202307/t20230704_2402991.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202306/t20230613_2381097.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220802_8529507.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220802_8529460.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220802_8529459.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220801_8528533.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220801_8528532.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202208/t20220801_8528531.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202207/t20220704_8498915.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202108/t20210820_8190516.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202108/t20210806_8171557.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202106/t20210617_8107393.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202106/t20210617_8107383.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202106/t20210609_8099685.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202106/t20210609_8099655.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202106/t20210609_8098834.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7821353.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7821305.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220300"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7821236.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7821101.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7821065.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220700"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7820944.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "220800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.jl.gov.cn/tjsj/tjgb/ndgb/202012/t20201211_7820933.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "222400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202403/t20240320_2829912.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202303/t20230321_2726562.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202203/t20220322_2636525.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202103/t20210319_2525636.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.xm.gov.cn/tjzl/ndgb/202003/t20200320_2433283.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350200"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/tjzl/tjgb/202403/t20240329_3020658.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.quanzhou.gov.cn/tjzl/tjgb/202304/t20230411_2867924.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350500"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202404/t20240408_2015979.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202303/t20230317_1888106.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202203/t20220314_1765254.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202103/t20210308_1640803.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/202003/t20200302_1478899.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201903/t20190307_1271268.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201803/t20180306_1085509.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201703/t20170307_649096.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201903/P020190307591791176316.doc",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201703/P020170307358705672536.doc",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201603/t20160307_52557.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201503/t20150309_52556.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201403/t20140303_52555.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201303/t20130304_52554.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201203/t20120330_52553.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201104/t20110419_52552.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/201005/t20100527_52551.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52550.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52549.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52548.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52547.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52546.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52545.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52544.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52543.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52542.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52541.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sm.gov.cn/xxgk/tjgb/ndgb/200906/t20090610_52540.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202403/t20240318_2109791.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202303/t20230315_1987692.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202203/t20220315_1880311.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202103/t20210315_1770309.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://lytjj.longyan.gov.cn/xxgk/tjgb/202003/t20200310_1663866.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350800"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202404/t20240401_1926328.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202303/t20230331_1747045.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202203/t20220324_1606931.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202103/t20210319_1448406.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202004/t20200403_1296295.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584391.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584388.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584387.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584390.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584386.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584385.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584384.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584383.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584382.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584381.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584380.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584379.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584378.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584376.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584375.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584374.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584373.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584372.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.ningde.gov.cn/xxgk/tjxx/tjgb/202201/t20220120_1584392.htm",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "350900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20240723/30146534.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20230331/30032284.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20220324/1198354.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20210325/1034924.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://stats.taiyuan.gov.cn/tjgb/20200413/942104.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140100"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202404/t20240422_2890399.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202305/t20230504_2742626.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202210/t20221027_2661621.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://tjj.changzhi.gov.cn/tjsj/tjgb/202208/t20220817_2623933.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "https://www.changzhi.gov.cn/zmhd/czfb/202205/t20220507_2513519.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140400"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/tjsj/tjgb/202405/t20240508_672861.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://sztj.shuozhou.gov.cn/tjsj/tjgb/202305/t20230509_438865.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://szxxgk.shuozhou.gov.cn/szfgzbm/szstjj/zfxxgkml_11346/ywxx/tjnb/202204/t20220425_390221.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://szxxgk.shuozhou.gov.cn/szfgzbm/szstjj/zfxxgkml_11346/ywxx/tjnb/202105/t20210507_334688.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://szxxgk.shuozhou.gov.cn/szfgzbm/szstjj/zfxxgkml_11346/ywxx/tjnb/202003/t20200324_277184.shtml",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140600"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/202404/t20240409_3967276.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/202304/t20230411_3859430.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjgb1/202204/t20220413_3750362.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjfx/202104/t20210429_3628554.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjfx/202004/t20200417_3513817.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjfx/201904/t20190416_2800247.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.sxxz.gov.cn/tjsj/tjfx/201803/t20180329_369274.html",
+  "kind": "bulletin_article",
+  "depth": 1,
+  "priority": 693.0,
+  "city_ids": [
+   "140900"
+  ],
+  "tag": "communique_index_v2"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-01.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-03.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-04.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-05.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-06.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-07.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/02-08.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/03-04.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/04-02.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-03.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-05.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-07.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-10.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-11.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/10-12.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/f1-02.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/f1-03.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "http://tjj.shandong.gov.cn/tjnj/nj2025/zk/html/f2-08.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 691.0,
+  "city_ids": [
+   "370200",
+   "370300",
+   "370400",
+   "370600",
+   "370700",
+   "370800",
+   "370900",
+   "371300",
+   "371400",
+   "371500",
+   "371600",
+   "371700"
+  ],
+  "tag": "sd_yearbook_table_img"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/html/02-06.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 690.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "hlj_known_jpg"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/html/03-07.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 690.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "hlj_known_jpg"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/html/03-08.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 690.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "hlj_known_jpg"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/html/03-09.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 690.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "hlj_known_jpg"
+ },
+ {
+  "url": "https://tjj.hlj.gov.cn/tjjnianjian/2025/zk/html/05-08.jpg",
+  "kind": "yearbook_image",
+  "depth": 1,
+  "priority": 690.0,
+  "city_ids": [
+   "230200",
+   "230300",
+   "230400",
+   "230500",
+   "230600",
+   "230700",
+   "230800",
+   "230900",
+   "231000",
+   "231100",
+   "231200",
+   "232700"
+  ],
+  "tag": "hlj_known_jpg"
+ }
+]

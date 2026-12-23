@@ -1,0 +1,1374 @@
+[
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.jinan.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "HTMi0SM6aXpdnEJDZH931",
+   "govOpen": "1",
+   "submitTargetIds": "0114,0171,0115,0116,0117,0118,0119,0120,0121,0123,0124,0126,0127,0128,0130,0132,0134,0135,0140,0141,0144,0146,0148,0151,0156,0133,0159,0160,0163,0161,0137,0166,0138,0149,0513,2203,2414,2422,0515,2479,2583,0145,622fntKBvD,sk7AtT5lCN,0147,1BF7PVWSQb,0152,0324,1921"
+  },
+  "body_is_json": false,
+  "city_name": "济南市",
+  "province": "山东省",
+  "city_id": "370100",
+  "referer": "https://www.jinan.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/副省级城市/副省级省会/济南/crawl_jinan.py",
+  "source_key": "jpaas_007d2d475e"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.wlmq.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 20,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "phone": "",
+    "searchCode": "",
+    "deptId": "3dd87bb4ff814c04baa6d13ce7270924",
+    "sourceId": ""
+   }
+  },
+  "body_is_json": true,
+  "city_name": "乌鲁木齐市",
+  "province": "新疆维吾尔自治区",
+  "city_id": null,
+  "referer": "https://www.wlmq.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/乌鲁木齐/crawl_wlmq_mailbox.py",
+  "source_key": "frontmail_a6cd035dd9"
+ },
+ {
+  "family": "lanzhou_proxy",
+  "method": "POST",
+  "list_url": "https://www.lanzhou.gov.cn/lm/front/mailpublist_dataproxy.jsp",
+  "body_template": {
+   "sysid": "001",
+   "month": "0",
+   "sess": "0",
+   "vc_mailnumber": "",
+   "vc_parentid": "",
+   "vc_starttime": "",
+   "vc_endtime": "",
+   "vc_keyword": "",
+   "vc_ftlname": "mailpublist.ftl",
+   "vc_mailproperty": "",
+   "orderfield": "1"
+  },
+  "body_is_json": false,
+  "city_name": "兰州市",
+  "province": "甘肃省",
+  "city_id": "620100",
+  "referer": "https://www.lanzhou.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/兰州/crawl_lanzhou.py",
+  "source_key": "lanzhou_proxy_dec3c94189"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.nanning.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 8,
+   "appId": 1,
+   "resultType": "json",
+   "groupId": "",
+   "beginTime": "",
+   "endTime": "",
+   "pageSize": 20,
+   "pageIndex": "{PAGE}"
+  },
+  "body_is_json": false,
+  "city_name": "南宁市",
+  "province": "广西壮族自治区",
+  "city_id": "450100",
+  "referer": "https://www.nanning.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/南宁/fixed_nanning_spider.py",
+  "source_key": "igi_10def717ad"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.lasa.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 20,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "phone": "",
+    "searchCode": "",
+    "selfDeptId": "d548f0a35d60483c8c67bbb86f7a5723"
+   }
+  },
+  "body_is_json": true,
+  "city_name": "拉萨市",
+  "province": "西藏自治区",
+  "city_id": "540100",
+  "referer": "https://www.lasa.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/拉萨/拉萨市_信件查询.py",
+  "source_key": "frontmail_028340d981"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.xining.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 4,
+   "appId": 3,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "西宁市",
+  "province": "青海省",
+  "city_id": "630100",
+  "referer": "https://www.xining.gov.cn/hdjl/ldxx/xjxd/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/西宁/西宁市_市长信箱信件选登.py",
+  "source_key": "igi_ebfd8b783a"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.guiyang.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "appId": 302,
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "siteId": 500620,
+   "orderBy": "finishTime_desc",
+   "beginDateTime": "2019-01-01 00:00:00",
+   "endDateTime": "2030-01-01 00:00:00",
+   "contentReturn": 0,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "贵阳市",
+  "province": "贵州省",
+  "city_id": "520100",
+  "referer": "https://www.guiyang.gov.cn/hdjl/hdjlzxts/szxx_15140/xjlb_5593687/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/贵阳/scrape_guiyang 市长信箱.py",
+  "source_key": "igi_068e9391ce"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.guiyang.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "appId": "303",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "siteId": "500620",
+   "orderBy": "finishTime_desc",
+   "beginDateTime": "2019-01-01 00:00:00",
+   "endDateTime": "2030-01-01 00:00:00",
+   "contentReturn": "1",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "贵阳市",
+  "province": "贵州省",
+  "city_id": "520100",
+  "referer": "https://www.guiyang.gov.cn/hdjl/hdjlzxts/hdjlzxtszxts/xjlb/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/普通省会/贵阳/贵阳市_在线咨询.py",
+  "source_key": "igi_68d45625b8"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.taizhou.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "platformUid": "YOSZfeTw2AKcbQaPTkHkJ",
+   "orderType": 2,
+   "pageNum": "{PAGE}",
+   "pageSize": 10
+  },
+  "body_is_json": false,
+  "city_name": "泰州市",
+  "province": "江苏省",
+  "city_id": "321200",
+  "referer": "https://www.taizhou.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第一批/江苏/江苏_泰州/泰州.py",
+  "source_key": "jpaas_9c9c820837"
+ },
+ {
+  "family": "html_static_list",
+  "method": "GET",
+  "list_url": "https://www.xinyang.gov.cn/hdjl/szxx/",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "信阳市",
+  "province": "河南省",
+  "city_id": "411500",
+  "referer": "https://www.xinyang.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第三批/河南 ✅/河南_信阳/信阳.py",
+  "source_key": "html_static_list_db2d0299e2"
+ },
+ {
+  "family": "html_static_list",
+  "method": "GET",
+  "list_url": "https://www.ly.gov.cn/zmhd/qzlx/",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "洛阳市",
+  "province": "河南省",
+  "city_id": "410300",
+  "referer": "https://www.ly.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第三批/河南 ✅/河南_洛阳/洛阳.py",
+  "source_key": "html_static_list_d071aefa84"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.hebi.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "84b9e9206520405d8054377310632c94",
+   "orderType": 2
+  },
+  "body_is_json": false,
+  "city_name": "鹤壁市",
+  "province": "河南省",
+  "city_id": "410600",
+  "referer": "https://www.hebi.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第三批/河南 ✅/河南_鹤壁/鹤壁.py",
+  "source_key": "jpaas_051844623f"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.baotou.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 53,
+   "appId": 1940,
+   "pageIndex": "{PAGE}",
+   "pageSize": 5,
+   "orderBy": "replyTime_desc",
+   "resultType": "json",
+   "method": "listGovmsgboxs"
+  },
+  "body_is_json": false,
+  "city_name": "包头市",
+  "province": "内蒙古自治区",
+  "city_id": "150200",
+  "referer": "https://www.baotou.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/内蒙古/内蒙古_包头/baotou_spider.py",
+  "source_key": "igi_780e144a6d"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.bynr.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 10,
+   "appId": 1,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "orderBy": "submitTime_desc",
+   "resultType": "json",
+   "method": "listGovmsgboxs"
+  },
+  "body_is_json": false,
+  "city_name": "巴彦淖尔市",
+  "province": "内蒙古自治区",
+  "city_id": "150800",
+  "referer": "https://www.bynr.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/内蒙古/内蒙古_巴彦淖尔/巴彦淖尔.py",
+  "source_key": "igi_80433192b7"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.tongliao.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": "8",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "appId": "1",
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "通辽市",
+  "province": "内蒙古自治区",
+  "city_id": "150500",
+  "referer": "https://www.tongliao.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/内蒙古/内蒙古_通辽/通辽.py",
+  "source_key": "igi_75365f3f5c"
+ },
+ {
+  "family": "html_static_list",
+  "method": "GET",
+  "list_url": "https://www.luan.gov.cn/hdjl/szxx/index.html",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "六安市",
+  "province": "安徽省",
+  "city_id": "341500",
+  "referer": "https://www.luan.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/安徽/安徽_六安/六安 市长信箱回复选登.py",
+  "source_key": "html_static_list_eea055c177"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.jdz.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 38,
+   "appId": 2,
+   "pageSize": 10,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "景德镇市",
+  "province": "江西省",
+  "city_id": "360200",
+  "referer": "https://www.jdz.gov.cn/zmhd/zxts/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/江西/江西_景德镇/景德镇市_来信选登.py",
+  "source_key": "igi_2378cd4b77"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "http://www.linzhi.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 20,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "selectDepts": "f2ca2c6a50d24a16b1111973dbd1e712"
+   }
+  },
+  "body_is_json": true,
+  "city_name": "林芝市",
+  "province": "西藏自治区",
+  "city_id": "540400",
+  "referer": "http://www.linzhi.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/西藏/西藏_林芝/林芝市.py",
+  "source_key": "frontmail_ac744039b9"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.hanzhong.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 8,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "phone": "",
+    "searchCode": "",
+    "status": "1002",
+    "deptId": "",
+    "siteNo": "hzszf",
+    "siteUrl": "",
+    "objectiveType": "745b35df2fc345c686496a934f572e48"
+   }
+  },
+  "body_is_json": true,
+  "city_name": "汉中市",
+  "province": "陕西省",
+  "city_id": "610700",
+  "referer": "https://www.hanzhong.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/陕西/陕西_汉中/汉中市.py",
+  "source_key": "frontmail_eb0b88acec"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.guoluo.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 22,
+   "appId": 29744,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "果洛藏族自治州",
+  "province": "青海省",
+  "city_id": "632600",
+  "referer": "https://www.guoluo.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/青海/青海_果洛/果洛藏族自治州.py",
+  "source_key": "igi_ede8d54acf"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.nanchong.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 4,
+   "appId": 1,
+   "pageIndex": "{PAGE}",
+   "pageSize": 7,
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "南充市",
+  "province": "四川省",
+  "city_id": "511300",
+  "referer": "https://www.nanchong.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_南充/南充市_咨询建言.py",
+  "source_key": "igi_c1c0e16ba5"
+ },
+ {
+  "family": "html_static_list",
+  "method": "GET",
+  "list_url": "https://www.suining.gov.cn/szxx.html",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "遂宁市",
+  "province": "四川省",
+  "city_id": "510900",
+  "referer": "https://www.suining.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_遂宁/遂宁市_市长信箱.py",
+  "source_key": "html_static_list_cce77ccbfc"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.abazhou.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 20,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "phone": "",
+    "searchCode": "",
+    "deptId": "2d7b74f66a0c4d50b6305c4e02c29510"
+   }
+  },
+  "body_is_json": true,
+  "city_name": "阿坝藏族羌族自治州",
+  "province": "四川省",
+  "city_id": "513200",
+  "referer": "https://www.abazhou.gov.cn/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_阿坝藏族羌族自治州/阿坝藏族羌族自治州_来信.py",
+  "source_key": "frontmail_ee47b07ab4"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.zhangye.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 23,
+   "order": 1,
+   "appID": "4",
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "张掖市",
+  "province": "甘肃省",
+  "city_id": "620700",
+  "referer": "http://www.zhangye.gov.cn/hdjl/ldxx/list.html",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_张掖/张掖市_领导信箱.py",
+  "source_key": "igi_4483fd98e7"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.trs.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "siteId": 502586,
+   "appId": 1244,
+   "order": 1,
+   "orderby": "submitTime_desc",
+   "contentReturn": 0,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "铜仁市",
+  "province": "贵州省",
+  "city_id": "520600",
+  "referer": "https://www.trs.gov.cn/hdjl/szxx/xjgs/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_铜仁/铜仁市_市长信箱.py",
+  "source_key": "igi_9e575e37dd"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.qdn.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "siteId": 500295,
+   "appId": 1182,
+   "status": 3,
+   "order": 1,
+   "orderby": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "黔东南苗族侗族自治州",
+  "province": "贵州省",
+  "city_id": "522600",
+  "referer": "https://www.qdn.gov.cn/zmhd/zzxx_5872362/lxxd_5872364/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_黔东南/黔东南苗族侗族自治州.py",
+  "source_key": "igi_1e90b8907e"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.qiannan.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "siteId": 70,
+   "appId": 1178,
+   "order": 1,
+   "orderby": "replyTime_desc",
+   "contentReturn": 0,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "黔南布依族苗族自治州",
+  "province": "贵州省",
+  "city_id": "522700",
+  "referer": "https://www.qiannan.gov.cn/hdjl/zwxx/sqlb/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_黔南/黔南布依族苗族自治州.py",
+  "source_key": "igi_3c2149fbc3"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.qxn.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 20,
+   "siteId": 500449,
+   "appId": 625,
+   "order": 2,
+   "orderby": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "黔西南布依族苗族自治州",
+  "province": "贵州省",
+  "city_id": null,
+  "referer": "https://www.qxn.gov.cn/hdjl/zzxx/zzxxlxxd/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_黔西南/黔西南布依族苗族自治州 .py",
+  "source_key": "igi_dd08e62823"
+ },
+ {
+  "family": "wuhan_lxgs",
+  "method": "GET",
+  "list_url": "https://www.wuhan.gov.cn/hdjl/lxgs/index.shtml",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "武汉市",
+  "province": "湖北省",
+  "city_id": "420100",
+  "referer": "https://www.wuhan.gov.cn/",
+  "origin_rel_path": "explicit_script_read",
+  "source_key": "wuhan_lxgs_42583a97a0"
+ },
+ {
+  "family": "shenyang_xjhf",
+  "method": "GET",
+  "list_url": "https://www.shenyang.gov.cn/zmhd/szxx/xjhff/index.html",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "沈阳市",
+  "province": "辽宁省",
+  "city_id": "210100",
+  "referer": "https://www.shenyang.gov.cn/",
+  "origin_rel_path": "explicit_script_read",
+  "source_key": "shenyang_xjhf_bc492a0252"
+ },
+ {
+  "family": "changchun_zxhf",
+  "method": "GET",
+  "list_url": "http://www.changchun.gov.cn/hd/szxx/zxhf/index.html",
+  "body_template": {},
+  "body_is_json": false,
+  "city_name": "长春市",
+  "province": "吉林省",
+  "city_id": "220100",
+  "referer": "http://www.changchun.gov.cn/",
+  "origin_rel_path": "explicit_script_read",
+  "source_key": "changchun_zxhf_63badc83ed"
+ },
+ {
+  "family": "km_leadmailbox_explicit",
+  "method": "GET",
+  "list_url": "https://www.km.gov.cn/leadmailbox/front/api/config",
+  "body_template": {
+   "appkey": "e58a4b5c-378b-4110-ad1c-06826fd4fdf1"
+  },
+  "body_is_json": false,
+  "city_name": "昆明市",
+  "province": "云南省",
+  "city_id": "530100",
+  "referer": "https://www.km.gov.cn/",
+  "origin_rel_path": "普通省会/昆明/crawl_kunming 来信选登.py",
+  "source_key": "km_leadmailbox_explicit_8cbd65d30a"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2026,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_a7b7165369"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2025,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_07843b7772"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2024,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_18f3b499dd"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2023,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_c7d35730d7"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2022,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_0f43742ef2"
+ },
+ {
+  "family": "nanjing_443",
+  "method": "GET",
+  "list_url": "https://szxx.nanjing.gov.cn/prod-api/wsxf/algk/listPage",
+  "body_template": {
+   "year": 2021,
+   "pageNum": "{PAGE}",
+   "pageSize": 100
+  },
+  "body_is_json": false,
+  "city_name": "南京市",
+  "province": "江苏省",
+  "city_id": "320100",
+  "referer": "https://szxx.nanjing.gov.cn/",
+  "origin_rel_path": "explicit_nanjing_443_from_南京市.py",
+  "source_key": "nanjing_443_5dc7d0605c"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.cangzhou.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {}
+  },
+  "body_is_json": true,
+  "city_name": null,
+  "province": "河北省",
+  "city_id": null,
+  "referer": "https://www.cangzhou.gov.cn/cangzhou/letterlist/zmhd_letterlist.shtml",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第一批/河北/河北_沧州/crawl_cangzhou_letters.py",
+  "source_key": "frontmail_876c10f9c0"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.zaozhuang.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 124,
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 12,
+   "appId": 84,
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "枣庄市",
+  "province": "山东省",
+  "city_id": "370400",
+  "referer": "http://www.zaozhuang.gov.cn/zmhd/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/山东/山东_枣庄/枣庄.py",
+  "source_key": "igi_53b54b9048"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.changzhi.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 4,
+   "appId": 46,
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 20,
+   "orderBy": "replyTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "长治市",
+  "province": "山西省",
+  "city_id": "140400",
+  "referer": "https://www.changzhi.gov.cn/zmhd/szxx/wyxx/szxxlx/index.shtml",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/山西 ✅/山西_长治/长治.py",
+  "source_key": "igi_338117c06e"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.yq.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 8,
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 20,
+   "appId": 15,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "阳泉市",
+  "province": "山西省",
+  "city_id": "140300",
+  "referer": "https://www.yq.gov.cn/zmhd/szxx/wyxx/xxlb2022/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第二批/山西 ✅/山西_阳泉/阳泉市.py",
+  "source_key": "igi_4abe1364ee"
+ },
+ {
+  "family": "frontmail",
+  "method": "POST",
+  "list_url": "https://www.xjbz.gov.cn/communication/api-mailbox/frontMail/mailList",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 20,
+   "sortMap": {
+    "createTime": "desc"
+   },
+   "params": {
+    "phone": "",
+    "searchCode": "",
+    "deptId": "3310b6cef1f6436782315a1deae1baa1"
+   }
+  },
+  "body_is_json": true,
+  "city_name": "巴音郭楞蒙古自治州",
+  "province": "新疆维吾尔自治区",
+  "city_id": "652800",
+  "referer": "https://www.xjbz.gov.cn/xjbz/llxj/hd_mailbox.shtml",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/新疆/新疆_巴音郭楞/巴音郭楞蒙古自治州.py",
+  "source_key": "frontmail_c8b56028a2"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.shannan.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 4,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "山南市",
+  "province": "西藏自治区",
+  "city_id": "540500",
+  "referer": "https://www.shannan.gov.cn",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/西藏/西藏_山南/山南市.py",
+  "source_key": "igi_2397eb6131"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.xianyang.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "resultType": "json",
+   "siteId": 4,
+   "appId": 1,
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "orderBy": "submitTime_desc"
+  },
+  "body_is_json": false,
+  "city_name": "咸阳市",
+  "province": "陕西省",
+  "city_id": "610400",
+  "referer": "https://www.xianyang.gov.cn",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/陕西/陕西_咸阳/咸阳市.py",
+  "source_key": "igi_34b9601311"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.yl.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "siteId": 6,
+   "appId": 377,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "orderBy": "submitTime_desc",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "榆林市",
+  "province": "陕西省",
+  "city_id": "610800",
+  "referer": "https://www.yl.gov.cn/zmhd/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第五批/陕西/陕西_榆林/榆林市_市长信箱.py",
+  "source_key": "igi_4de868db00"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.yibin.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "resultType": "json",
+   "siteId": 14,
+   "appId": 131,
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "orderBy": ""
+  },
+  "body_is_json": false,
+  "city_name": "宜宾市",
+  "province": "四川省",
+  "city_id": "511500",
+  "referer": "https://www.yibin.gov.cn/hdjl/szywm/xjcx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/四川 ✅/四川_宜宾/宜宾市_信件查询.py",
+  "source_key": "igi_f9d58664b9"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.beihai.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "orderBy": "replyTime_desc",
+   "siteId": 785,
+   "appId": 549,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "北海市",
+  "province": "广西壮族自治区",
+  "city_id": "450500",
+  "referer": "http://www.beihai.gov.cn/hdjl/zwzs/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_北海/北海市.py",
+  "source_key": "igi_9711209fd0"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.chongzuo.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 7,
+   "appId": 69,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "崇左市",
+  "province": "广西壮族自治区",
+  "city_id": "451400",
+  "referer": "http://www.chongzuo.gov.cn/hdjl/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_崇左/崇左市.py",
+  "source_key": "igi_8848ae858c"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.laibin.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 8,
+   "appId": 120,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "来宾市",
+  "province": "广西壮族自治区",
+  "city_id": "451300",
+  "referer": "http://www.laibin.gov.cn/hdjl/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_来宾/来宾市.py",
+  "source_key": "igi_f5e316f6d1"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.wuzhou.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 6,
+   "appId": 115,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "梧州市",
+  "province": "广西壮族自治区",
+  "city_id": "450400",
+  "referer": "http://www.wuzhou.gov.cn/zmhd/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_梧州/梧州市.py",
+  "source_key": "igi_194a3baa4a"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.hechi.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 5,
+   "appId": 134,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "河池市",
+  "province": "广西壮族自治区",
+  "city_id": "451200",
+  "referer": "http://www.hechi.gov.cn/hdjl/szxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_河池/河池市.py",
+  "source_key": "igi_16680da4c7"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.gxhz.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 9,
+   "appId": 140,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "贺州市",
+  "province": "广西壮族自治区",
+  "city_id": "451100",
+  "referer": "http://www.gxhz.gov.cn/zmhd/zwzx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_贺州/贺州市.py",
+  "source_key": "igi_0f8131736f"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.fcgs.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "method": "listGovmsgboxs",
+   "order": 1,
+   "siteId": 744,
+   "pageSize": 15,
+   "pageIndex": "{PAGE}",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "防城港市",
+  "province": "广西壮族自治区",
+  "city_id": "450600",
+  "referer": "https://www.fcgs.gov.cn/hdjl/ldxx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/广西 ✅/广西_防城港/防城港市.py",
+  "source_key": "igi_51d49dc7bd"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.xiaogan.gov.cn/IGI/nbhd/openGovmsgbox.do",
+  "body_template": {
+   "siteId": 4,
+   "appId": 1,
+   "method": "listGovmsgboxs",
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "孝感市",
+  "province": "湖北省",
+  "city_id": "420900",
+  "referer": "https://www.xiaogan.gov.cn/hd/zxts/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/湖北 ✅/湖北_孝感/孝感_来信公示.py",
+  "source_key": "igi_ba5d6a4a03"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.suizhou.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 10,
+   "status": 7,
+   "publicStatus": 1,
+   "siteId": 7,
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": null,
+  "province": "湖北省",
+  "city_id": null,
+  "referer": "http://www.suizhou.gov.cn/gzhd/xx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/湖北 ✅/湖北_随州/随州.py",
+  "source_key": "igi_65f41b341d"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.linxia.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "platformUid": "61cd90cc51d7455b930baf42d28012c5",
+   "type": 2,
+   "pageSize": 15,
+   "pageNum": "{PAGE}",
+   "orderType": 2
+  },
+  "body_is_json": false,
+  "city_name": "临夏回族自治州",
+  "province": "甘肃省",
+  "city_id": null,
+  "referer": "https://www.linxia.gov.cn/lxz/zmhd/xjxd/index.html",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_临夏/临夏回族自治州_书记信件选登.py",
+  "source_key": "jpaas_1d908b1b48"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.linxia.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "platformUid": "ef3fd664fe5b47bb9626f5f21caebd0e",
+   "type": 2,
+   "pageSize": 15,
+   "pageNum": "{PAGE}"
+  },
+  "body_is_json": false,
+  "city_name": "临夏回族自治州",
+  "province": "甘肃省",
+  "city_id": null,
+  "referer": "https://www.linxia.gov.cn/lxz/zmhd/zzxjxd/index.html",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_临夏/临夏回族自治州_州长信件选登.py",
+  "source_key": "jpaas_55bf40ffe3"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.jyg.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "e50d0b6e02b24d9dbfcfaa75afe8b8c7",
+   "orderType": 2
+  },
+  "body_is_json": false,
+  "city_name": "嘉峪关市",
+  "province": "甘肃省",
+  "city_id": "620200",
+  "referer": "https://www.jyg.gov.cn/api-gateway/jpaas-jact-web-server/front/mail-pub-list.do?platformIid=e50d0b6e02b24d9dbfcfaa75afe8b8c7",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_嘉峪关/嘉峪关市.py",
+  "source_key": "jpaas_4b30468388"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.baiyin.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "dc0a47c54dce496a9cc6321fac5a973a",
+   "orderType": 2
+  },
+  "body_is_json": false,
+  "city_name": null,
+  "province": "甘肃省",
+  "city_id": null,
+  "referer": "https://www.baiyin.gov.cn",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_白银/白银市_书记信箱.py",
+  "source_key": "jpaas_7fba82d01a"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.baiyin.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "259a9694aae644adb37b7993696c39de",
+   "orderType": 2
+  },
+  "body_is_json": false,
+  "city_name": null,
+  "province": "甘肃省",
+  "city_id": null,
+  "referer": "https://www.baiyin.gov.cn",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_白银/白银市_市长信箱.py",
+  "source_key": "jpaas_eaad9a9251"
+ },
+ {
+  "family": "jpaas",
+  "method": "GET",
+  "list_url": "https://www.jcs.gov.cn/api-gateway/jpaas-jact-web-server/front/find-mail-pub-list",
+  "body_template": {
+   "pageNum": "{PAGE}",
+   "pageSize": 10,
+   "platformUid": "743cf5c934f94235b715c5e74f32ae0a"
+  },
+  "body_is_json": false,
+  "city_name": "金昌市",
+  "province": "甘肃省",
+  "city_id": "620300",
+  "referer": "https://www.jcs.gov.cn/api-gateway/jpaas-jact-web-server/front/mail-pub-list.do?platformIid=743cf5c934f94235b715c5e74f32ae0a",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/甘肃 ✅/甘肃_金昌/金昌市_网上信访.py",
+  "source_key": "jpaas_f65e73bc28"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.gzlps.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 20,
+   "appId": "1161",
+   "siteId": "502536",
+   "order": 1,
+   "orderby": "submitTime_desc",
+   "contentReturn": 0,
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "六盘水市",
+  "province": "贵州省",
+  "city_id": "520200",
+  "referer": "https://www.gzlps.gov.cn/hdjl/sjszqzztjlpt/lxxd/sjsszx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_六盘水/六盘水市.py",
+  "source_key": "igi_54aabbebaa"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.anshun.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs&contentReturn=0",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "appId": "240",
+   "siteId": "500438",
+   "orderby": "submitTime_desc",
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "安顺市",
+  "province": "贵州省",
+  "city_id": "520400",
+  "referer": "http://www.anshun.gov.cn/hdjl/zwxx/xjgs/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_安顺/安顺市_信件公示.py",
+  "source_key": "igi_d33cc2a8e1"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "http://www.anshun.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs&contentReturn=0",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "appId": "1563",
+   "siteId": "500438",
+   "orderby": "submitTime_desc",
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "安顺市",
+  "province": "贵州省",
+  "city_id": "520400",
+  "referer": "http://www.anshun.gov.cn/hdjl/zxxx/xjgs_zx/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_安顺/安顺市_咨询信箱.py",
+  "source_key": "igi_12a4b214df"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.bijie.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "appId": "1500",
+   "siteId": "502872",
+   "order": 1,
+   "orderby": "submitTime_desc",
+   "contentReturn": 0,
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "毕节市",
+  "province": "贵州省",
+  "city_id": "520500",
+  "referer": "https://www.bijie.gov.cn/zmhd/zwxx/xjgs/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_毕节/毕节市.py",
+  "source_key": "igi_c806efd4cc"
+ },
+ {
+  "family": "igi",
+  "method": "GET",
+  "list_url": "https://www.zunyi.gov.cn/IGI/nbhd/openGovmsgbox.do?method=listGovmsgboxs",
+  "body_template": {
+   "pageIndex": "{PAGE}",
+   "pageSize": 15,
+   "appId": "1402",
+   "siteId": "503335",
+   "order": 1,
+   "orderby": "submitTime_desc",
+   "contentReturn": 0,
+   "method": "listGovmsgboxs",
+   "resultType": "json"
+  },
+  "body_is_json": false,
+  "city_name": "遵义市",
+  "province": "贵州省",
+  "city_id": "520300",
+  "referer": "https://www.zunyi.gov.cn/hdjl/szxx/xjlb/",
+  "origin_rel_path": "地方政府留言项目爬虫程序/第四批/贵州 ✅/贵州_遵义/遵义市.py",
+  "source_key": "igi_34f50ab229"
+ },
+ {
+  "source_key": "gz12345_guangzhou",
+  "family": "gz12345",
+  "method": "POST",
+  "list_url": "https://www.gz.gov.cn/gz12345/orderInterf/listCaseOpen.do",
+  "body_template": {
+   "orderType": "",
+   "page": "{PAGE}",
+   "keyWord": "",
+   "registerTime": "",
+   "replyTime": ""
+  },
+  "body_is_json": false,
+  "city_name": "广州市",
+  "province": "广东省",
+  "city_id": "440100",
+  "referer": "https://www.gz.gov.cn/gz12345/hdjl/algk.do",
+  "origin_rel_path": "副省级城市/副省级省会/广州/scrape_guangzhou.py"
+ },
+ {
+  "source_key": "wlwz_nanchang",
+  "family": "wlwz_ajax",
+  "method": "POST",
+  "list_url": "https://www.nc.gov.cn/u/api/wlwz/listpageAjax",
+  "body_template": {
+   "currentPage": "{PAGE}",
+   "query_number": "",
+   "keyword": ""
+  },
+  "body_is_json": false,
+  "city_name": "南昌市",
+  "province": "江西省",
+  "city_id": "360100",
+  "referer": "https://www.nc.gov.cn/ncszf/hygqhdjl/2021_xjlist.shtml",
+  "wlwz_detail_api": "https://www.nc.gov.cn/u/api/wlwz/getinfoAjax",
+  "origin_rel_path": "普通省会/南昌/scrape_nanchang.py"
+ }
+]
