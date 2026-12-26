@@ -1383,53 +1383,69 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         prio_src_u = {r[0] for r in prio_src_sel}
         used_sel_u = cand_set_u | prio_src_u
         rest_fresh = [r for r in fresh_drows if r[0] not in used_sel_u]
-
-        # Group fresh unseen 2026 details by source, then round-robin interleave within each measured detail-yield tier
-        # so one source cannot hog hundreds of slots (and then get skipped by collector host ordering) while peers starve.
-        by_sk_fresh: dict[str, list] = {}
-        for r in rest_fresh:
-            by_sk_fresh.setdefault(r[1] or '', []).append(r)
-        for sk_b in by_sk_fresh:
-            by_sk_fresh[sk_b].sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
-        prof_by_sk: dict[str, tuple[int, int]] = {}
-        try:
-            import p10_source_health_and_ledger as _H
-            _perf_src = _H.compute_source_window_perf(conn, now)
-            for sk_p in by_sk_fresh:
-                bt_p = _det_yield_tier(sk_p)
-                prof_by_sk[sk_p] = _H.source_weight_profile(sk_p, _perf_src.get(sk_p), bt_p)
-        except Exception:
-            prof_by_sk = {}
-
-        interleaved_by_tier: dict[int, list] = {0: [], 1: [], 2: []}
+        # Exclude proven dead/zero-new detail sources (24h tier 2) from fresh promotion; keep untested & productive sources.
+        fresh_non_t2 = [r for r in rest_fresh if _det_yield_tier(r[1] or '') != 2]
+        fresh_2026_only = [r for r in fresh_non_t2 if _row_date_rank(r) >= 1]
+        fresh_unk_only = [r for r in fresh_non_t2 if _row_date_rank(r) < 1]
         try:
             import p10_source_health_and_ledger as _H2
             _use_swrr = True
         except Exception:
             _H2 = None
             _use_swrr = False
-        for yt in (0, 1, 2):
-            sks_yt = sorted([s for s in by_sk_fresh if (prof_by_sk.get(s, (_det_yield_tier(s), 1))[0] if prof_by_sk else _det_yield_tier(s)) == yt])
-            rows_yt = {s: by_sk_fresh[s] for s in sks_yt}
-            if _use_swrr and rows_yt:
-                w_yt = {s: (prof_by_sk.get(s, (yt, 1))[1] or 1) for s in sks_yt}
-                interleaved_by_tier[yt] = _H2.weighted_interleave_bucket_rows(rows_yt, w_yt)
-            else:
-                interleaved_by_tier[yt] = [r for s in sks_yt for r in rows_yt[s]]
+        _perf_src_cache = None
 
-        # Interleave tier-0 and tier-1 as a 5:1 mixed stream BEFORE slicing, so both band145_urls and the top-120
-        # prio_2026_detail tag pool contain continuous exploration samples for untested/medium sources. Measured results
-        # then promote good sources into tier 0 or demote zero-yield sources into tier 2 on the next tick.
+        def _build_t01_stream(rows_pool: list) -> list:
+            nonlocal _perf_src_cache
+            by_sk_fresh: dict[str, list] = {}
+            for r in rows_pool:
+                by_sk_fresh.setdefault(r[1] or '', []).append(r)
+            for sk_b in by_sk_fresh:
+                by_sk_fresh[sk_b].sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
+            prof_by_sk: dict[str, tuple[int, int]] = {}
+            if _use_swrr:
+                try:
+                    if _perf_src_cache is None:
+                        _perf_src_cache = _H2.compute_source_window_perf(conn, now)
+                    for sk_p in by_sk_fresh:
+                        bt_p = _det_yield_tier(sk_p)
+                        prof_by_sk[sk_p] = _H2.source_weight_profile(sk_p, _perf_src_cache.get(sk_p), bt_p)
+                except Exception:
+                    prof_by_sk = {}
+            interleaved_by_tier: dict[int, list] = {0: [], 1: []}
+            for yt in (0, 1):
+                sks_yt = sorted([s for s in by_sk_fresh if (prof_by_sk.get(s, (_det_yield_tier(s), 1))[0] if prof_by_sk else _det_yield_tier(s)) == yt])
+                rows_yt = {s: by_sk_fresh[s] for s in sks_yt}
+                if _use_swrr and rows_yt:
+                    w_yt = {s: (prof_by_sk.get(s, (yt, 1))[1] or 1) for s in sks_yt}
+                    interleaved_by_tier[yt] = _H2.weighted_interleave_bucket_rows(rows_yt, w_yt)
+                else:
+                    interleaved_by_tier[yt] = [r for s in sks_yt for r in rows_yt[s]]
+            out_s: list = []
+            ia, ib = 0, 0
+            la, lb = interleaved_by_tier[0], interleaved_by_tier[1]
+            while ia < len(la) or ib < len(lb):
+                for _ in range(5):
+                    if ia < len(la):
+                        out_s.append(la[ia])
+                        ia += 1
+                if ib < len(lb):
+                    out_s.append(lb[ib])
+                    ib += 1
+            return out_s
+
+        mixed_2026 = _build_t01_stream(fresh_2026_only)
+        mixed_unk = _build_t01_stream(fresh_unk_only)
+        # 5:1 explicit-2026 to unknown-date exploration mix (exploration quota preserved; if one stream empty, other fills all)
         mixed_t01: list = []
         ia, ib = 0, 0
-        la, lb = interleaved_by_tier[0], interleaved_by_tier[1]
-        while ia < len(la) or ib < len(lb):
+        while ia < len(mixed_2026) or ib < len(mixed_unk):
             for _ in range(5):
-                if ia < len(la):
-                    mixed_t01.append(la[ia])
+                if ia < len(mixed_2026):
+                    mixed_t01.append(mixed_2026[ia])
                     ia += 1
-            if ib < len(lb):
-                mixed_t01.append(lb[ib])
+            if ib < len(mixed_unk):
+                mixed_t01.append(mixed_unk[ib])
                 ib += 1
 
         rem = max(0, need_reply_slots - len(cand_sel) - len(prio_src_sel))
@@ -1438,7 +1454,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         if len(sel_urls) < need_reply_slots:
             have = set(sel_urls)
             saved_sorted = sorted(saved_drows, key=lambda r: (_tier_of(r), str(r[2] or ''), r[0]))
-            extra_pool = interleaved_by_tier[2] + saved_sorted + drows + la + lb
+            extra_pool = saved_sorted
             for r in extra_pool:
                 if len(sel_urls) >= need_reply_slots:
                     break
@@ -1446,10 +1462,10 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                     sel_urls.append(r[0])
                     have.add(r[0])
         detail_urls = sel_urls
-        # Diverse tag pool for collector Band 145 direct pick (source-interleaved fresh details + flagged priority sources)
+        # Source-diverse fresh detail tag pool (never includes saved_drows or tier-2 dead sources)
         prio_detail_tag_urls = list(dict.fromkeys(
-            [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0[:120]] + [r[0] for r in cand_sel]
-        ))[:180]
+            [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0] + [r[0] for r in cand_sel]
+        ))[:300]
 
     band145_urls = list(dict.fromkeys(reply_urls + detail_urls))
 
@@ -1791,7 +1807,12 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                 conn.execute(f"UPDATE p94_band_members SET category='prio_2026_list' WHERE queue_url IN ({ph_t})", chunk_t)
         except Exception:
             pass
-    # Tag source-diverse fresh detail selections in band_members for collector direct Band 145 pick
+    # Tag source-diverse fresh detail selections in band_members for collector direct Band 145 pick.
+    # Clear previous tick's prio_2026_detail tags first so stale/already-saved tags never accumulate.
+    try:
+        conn.execute("UPDATE p94_band_members SET category='reply_enrich' WHERE band_no=145 AND category='prio_2026_detail'")
+    except Exception:
+        pass
     if prio_detail_tag_urls:
         try:
             for u_tag in prio_detail_tag_urls:

@@ -1768,6 +1768,23 @@ class MessageExtension:
                     )
                     self.con.commit()
                     return True
+            if not probe_iso and not cfg.get("skip_detail_dedup_prefetch_guard"):
+                try:
+                    dk_guard = extra.get("detail_key_url") or req_url
+                    row_g = self.con.execute(
+                        "SELECT 1 FROM msg_records WHERE COALESCE(detail_enriched,0)=1 AND in_clean_candidates=1 AND in_historical=0 "
+                        "AND (detail_url IN (?,?,?) OR source_url IN (?,?,?)) LIMIT 1",
+                        (qurl, req_url, dk_guard, qurl, req_url, dk_guard),
+                    ).fetchone()
+                except Exception:
+                    row_g = None
+                if row_g:
+                    self.con.execute(
+                        "UPDATE queue SET status='DONE_MSG_DETAIL', http_status=NULL, note=?, fetched_at=? WHERE url=? AND status IN ('PENDING','RUNNING')",
+                        (json.dumps({"new_clean": 0, "updated_existing": 0, "hist_dup": 0, "skipped_already_enriched_clean": 1}, ensure_ascii=False), now_s, qurl),
+                    )
+                    self.con.commit()
+                    return True
 
         page_num = int(extra.get("page") or 1)
         priority = float(row["priority"] or PRIORITY_LIST)

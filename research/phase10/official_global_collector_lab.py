@@ -847,9 +847,23 @@ class GlobalCollector:
         def _src_of(row_r):
             return row_r["msg_source_key"] if "msg_source_key" in row_r.keys() else None
 
-        # Every 10th task: global least-visited host rotation (unless starvation guard requires picking a band now)
+        prio_detail_urls = set()
+        try:
+            prio_detail_urls = {x[0] for x in self.db.con.execute(
+                "SELECT queue_url FROM p94_band_members WHERE band_no=145 AND category='prio_2026_detail'"
+            ).fetchall()}
+        except Exception:
+            prio_detail_urls = set()
+
+        # Every 10th task: global least-visited host rotation (unless starvation guard requires picking a band now).
+        # Band 145 msg_detail rows on host-rotation turns still respect the fresh prio_2026_detail tag pool so buffered
+        # already-saved msg_detail rows are never re-fetched for pure updated_existing merges.
         if self._sched_turn % 10 == 9 and not starved:
             pool = cands[:400]
+            if prio_detail_urls:
+                pool_f = [r for r in pool if not (int(float(r["priority"] or 0) // 5.0) == 145 and r["kind"] == "msg_detail" and r["url"] not in prio_detail_urls)]
+                if pool_f:
+                    pool = pool_f
             r_host = min(pool, key=key_fn)
             last_picked[int(float(r_host["priority"]) // 5.0)] = self._sched_turn
             return _ret(r_host)
@@ -857,14 +871,6 @@ class GlobalCollector:
         top3 = bands[:min(len(bands), 3)]
         chosen_band = top3[b_idx] if top3 else bands[0]
         band_cands = [r for r in cands if int(float(r["priority"]) // 5.0) == chosen_band]
-        prio_detail_urls = set()
-        if chosen_band == 145:
-            try:
-                prio_detail_urls = {x[0] for x in self.db.con.execute(
-                    "SELECT queue_url FROM p94_band_members WHERE band_no=145 AND category='prio_2026_detail'"
-                ).fetchall()}
-            except Exception:
-                prio_detail_urls = set()
         if chosen_band == 145:
             # Reply-refresh jobs in band 145 must not be starved forever by non-empty prio_2026_detail tag pool:
             # allow at most 1 in 10 band-145 picks for due msg_reply_refresh (all updates still count updated_existing, never new_clean).
