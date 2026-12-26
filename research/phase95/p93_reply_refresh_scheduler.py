@@ -32,7 +32,7 @@ import p94_scheduler_core as S  # noqa: E402
 
 WORK = Path("/ssd/rads_phase91/online_crawl")
 STOP_FILE = WORK / "STOP_REPLY_REFRESH_SCHEDULER"
-LOOP_S = 20.0
+LOOP_S = 8.0
 
 
 def main() -> None:

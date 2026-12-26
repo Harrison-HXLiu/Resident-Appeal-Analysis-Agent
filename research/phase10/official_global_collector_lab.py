@@ -174,7 +174,8 @@ class StateDB:
         self.con.row_factory = sqlite3.Row
         self.con.execute("PRAGMA journal_mode=WAL")
         self.con.execute("PRAGMA busy_timeout=60000")
-        self.con.execute("PRAGMA synchronous=FULL")
+        # WAL mode synchronous=NORMAL preserves transaction atomicity/consistency and avoids per-row fsync stalls under concurrency
+        self.con.execute("PRAGMA synchronous=NORMAL")
         self.con.executescript(
             """
             CREATE TABLE IF NOT EXISTS queue (
@@ -326,7 +327,21 @@ class GlobalCollector:
             "candidates_emitted": self.candidates_count, "binaries_saved": self.bin_count,
             "queue": self.queue_counts(), **extra,
         }
-        atomic_write_text(WORK / "HEARTBEAT.json", json.dumps(h, ensure_ascii=False, indent=2))
+        try:
+            if getattr(self, "multi_worker", False):
+                hbody = json.dumps(h, ensure_ascii=False, indent=2)
+                hp = WORK / f"HEARTBEAT.{os.getpid()}.json"
+                tmp_h = WORK / f".HEARTBEAT.{os.getpid()}.json.tmp"
+                tmp_h.write_text(hbody, encoding="utf-8")
+                os.replace(str(tmp_h), str(hp))
+                if os.environ.get("P10_WORKER_ID", "") in ("", "w00"):
+                    tmp_m = WORK / f".HEARTBEAT.main.{os.getpid()}.tmp"
+                    tmp_m.write_text(hbody, encoding="utf-8")
+                    os.replace(str(tmp_m), str(WORK / "HEARTBEAT.json"))
+            else:
+                atomic_write_text(WORK / "HEARTBEAT.json", json.dumps(h, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
 
     def queue_counts(self) -> dict:
         return {r[0]: r[1] for r in self.db.con.execute("SELECT status, COUNT(*) FROM queue GROUP BY status").fetchall()}

@@ -22,15 +22,15 @@ BAND_SHARED_PRIORITY = 715.0  # band 143: 120s time-sliced between history_backf
 HOLD_PRIORITY = 700.0         # band 140: collector native PRIORITY_LIST holding pool (outside top-3 bands 143-145)
 
 REPLY_TARGET_PEND = 70
-NEW_TARGET_PEND = 40
+NEW_TARGET_PEND = 200
 SHARED_TARGET_PEND = 18
-BAND145_POOL_PEND_TARGET = 390  # deep pure core-band PENDING buffer so cands[:400] never includes HOLD (<715) rows on host-balance turns
-MAX_ACTIVE_FRONTEND_CHAINS = 24
-MAX_PAGES_PER_CHAIN = 8
+BAND145_POOL_PEND_TARGET = 1600  # deep pool sized for 16 concurrent workers (user max-speed instruction)
+MAX_ACTIVE_FRONTEND_CHAINS = 120
+MAX_PAGES_PER_CHAIN = 24
 
-INTERVAL_NORMAL_NEW_S = 4 * 3600.0
-INTERVAL_WEAK_NEW_S = 2.5 * 3600.0
-INTERVAL_EXHAUSTED_NEW_S = 6 * 3600.0
+INTERVAL_NORMAL_NEW_S = 1 * 3600.0
+INTERVAL_WEAK_NEW_S = 30 * 60.0
+INTERVAL_EXHAUSTED_NEW_S = 30 * 60.0
 INTERVAL_EMPTY_NO_DATA_S = 24 * 3600.0
 INTERVAL_NET_ERR_BASE_S = 24 * 3600.0
 
@@ -577,7 +577,7 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
     done_jobs = conn.execute(
         "SELECT j.queue_url, j.chain_id, j.source_key, j.page_num, q.status, q.note "
         "FROM p94_frontier_jobs j JOIN queue q ON q.url = j.queue_url "
-        "WHERE q.status NOT IN ('PENDING', 'RUNNING') ORDER BY j.enqueued_epoch ASC LIMIT 200"
+        "WHERE q.status NOT IN ('PENDING', 'RUNNING') ORDER BY j.enqueued_epoch ASC LIMIT 1000"
     ).fetchall()
     enq_next = 0
     boundary_stop = 0
@@ -687,7 +687,7 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                 stop_reason = f"CAPPED_AT_MAX_PAGES_{MAX_PAGES_PER_CHAIN}"
                 if not (tp_hint and pnum + 1 > int(tp_hint)):
                     cursor_page_to_save = pnum + 1
-                    interval_override = 1800.0  # resume from saved cursor after 30 minutes, never skip pages 9+
+                    interval_override = 120.0  # resume from saved cursor after 2 minutes (multi-worker speed, never skip pages)
 
             if stop_reason is not None:
                 if stop_reason.startswith("BOUNDARY"):
@@ -826,7 +826,7 @@ def plan_new_frontier_chains(conn, build_spec_fn, now: float | None = None) -> d
         cur_row = conn.execute("SELECT resume_page FROM p95_frontier_resume_cursor WHERE source_key=?", (sk,)).fetchone()
         start_page = int(cur_row[0]) if cur_row and cur_row[0] else 1
         prov_clean_n = int(prov_clean.get(_src_prov(conn, sk), 0) or 0)
-        next_due_reserved = now + (1800.0 if cur_row else _source_interval_for_new(st, prov_clean_n, int(nes or 0)))
+        next_due_reserved = now + (120.0 if cur_row else _source_interval_for_new(st, prov_clean_n, int(nes or 0)))
         conn.execute(
             "UPDATE p94_source_cycle_state SET next_new_due_epoch=? WHERE source_key=?",
             (next_due_reserved, sk),
@@ -1498,7 +1498,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         sel_t0_unk = [r for r in sel_t0 if _row_date_rank(r) < 1]
         prio_detail_tag_urls = list(dict.fromkeys(
             [r[0] for r in prio_src_sel] + [r[0] for r in _rr_by_sk(sel_t0_2026)] + [r[0] for r in _rr_by_sk(sel_t0_unk)] + [r[0] for r in cand_sel]
-        ))[:300]
+        ))[:1200]
 
     band145_urls = list(dict.fromkeys(reply_urls + detail_urls))
 
@@ -1642,7 +1642,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             for s in src_order:
                 per_src_rows.get(s, []).sort()
             idx_round = 0
-            cap_144_total = max(NEW_TARGET_PEND, 160)
+            cap_144_total = max(NEW_TARGET_PEND, 400)
             while len(band144_urls) < cap_144_total and idx_round < 60:
                 added_this = False
                 for s in src_order:
