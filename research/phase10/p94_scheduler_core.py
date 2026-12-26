@@ -905,8 +905,9 @@ def plan_new_frontier_chains(conn, build_spec_fn, now: float | None = None) -> d
         "FROM msg_source_cfg s JOIN p94_source_cycle_state st ON s.source_key=st.source_key "
         "WHERE st.next_new_due_epoch IS NOT NULL AND st.next_new_due_epoch <= ? "
         "AND s.status IN ('PAGINATING', 'EXHAUSTED_PAGES_DONE', 'STOPPED_EMPTY_NO_DATA', 'STOPPED_NETWORK_ERROR') "
+        "AND NOT EXISTS (SELECT 1 FROM p94_frontier_chains c WHERE c.source_key=s.source_key AND c.status='RUNNING') "
         "ORDER BY st.next_new_due_epoch ASC LIMIT ?",
-        (now, max(1, MAX_ACTIVE_FRONTEND_CHAINS - running_chains)),
+        (now, max(500, (MAX_ACTIVE_FRONTEND_CHAINS - running_chains) * 4)),
     ).fetchall()
 
     started = 0
