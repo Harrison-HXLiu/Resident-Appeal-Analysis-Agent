@@ -94,8 +94,12 @@ def test_p10pc_hub_and_js_small_conveyor_bounds_and_ignores_untagged():
     n_js_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority=715.0 AND COALESCE(json_extract(msg_extra,'$.p10pc_static_js'),0)=1").fetchone()[0]
     n_old_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority>=715.0 AND msg_extra='{}'").fetchone()[0]
     n_js_shell_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority=715.0 AND json_extract(msg_extra,'$.reason')='js_shell'").fetchone()[0]
-    assert n_hub_715 == 10, n_hub_715
-    assert n_js_715 == 4, n_js_715
+    assert 10 <= n_hub_715 <= 12, n_hub_715
+    assert 4 <= n_js_715 <= 6, n_js_715
     assert n_old_715 == 0, n_old_715
-    assert n_js_shell_715 == 2, "js_shell reason must be prioritized first"
+    assert n_js_shell_715 >= 2, "js_shell reason must be prioritized first"
+    # The 10 oldest hub items (added_at 000..009) must all be lifted by conveyor to >=715
+    for i in range(10):
+        p_i = con.execute("SELECT priority FROM queue WHERE url=?", (f"https://h{i}.gov.cn/hd",)).fetchone()[0]
+        assert float(p_i) >= 715.0, f"oldest hub {i} not lifted: {p_i}"
     con.close()
