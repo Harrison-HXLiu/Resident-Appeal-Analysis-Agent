@@ -1589,7 +1589,16 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     except Exception:
         src_fs45 = {}
 
+    paused_list_sks: set[str] = set()
+    try:
+        for (pk_k,) in conn.execute("SELECT k FROM meta WHERE k LIKE 'pause_list_promotion_%' AND v='1'").fetchall():
+            paused_list_sks.add(str(pk_k)[len("pause_list_promotion_"):])
+    except Exception:
+        paused_list_sks = set()
+
     def _list_tier_priority(sk_l: str) -> float:
+        if sk_l in paused_list_sks:
+            return 0.0
         fam_l, cfg_l = src_cfg_map.get(sk_l, ("", {}))
         if fam_l == "sz_hdjlpt":
             return 724.0
@@ -1828,6 +1837,22 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                     continue
                 band143_urls.append(u)
                 cur_used_set.add(u)
+
+    if paused_list_sks:
+        try:
+            ph_p = ",".join("?" for _ in paused_list_sks)
+            paused_list_urls = {r[0] for r in conn.execute(
+                f"SELECT url FROM queue WHERE status='PENDING' AND kind='msg_list' AND msg_source_key IN ({ph_p})",
+                tuple(sorted(paused_list_sks)),
+            ).fetchall()}
+            if paused_list_urls:
+                band144_urls = [u for u in band144_urls if u not in paused_list_urls]
+                band143_urls = [u for u in band143_urls if u not in paused_list_urls]
+                promoted_2026_list_urls = [u for u in promoted_2026_list_urls if u not in paused_list_urls]
+                for u in paused_list_urls:
+                    prio144_prio_map.pop(u, None)
+        except Exception:
+            pass
 
     desired_map = {}
     for u in band145_urls:
