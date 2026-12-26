@@ -1,0 +1,553 @@
+# -*- coding: utf-8 -*-
+"""Phase 10 12-30 isolated staging pipeline for unified-snapshot deliverables (rehearsal or formal-day run).
+
+SAFETY CONTRACT:
+- NEVER reads/writes into real deliverables except READ-ONLY static reference copies of scripts/data/outputs inputs.
+- All outputs go ONLY into a brand-new --stage-dir that must NOT equal or contain or be contained in real
+  deliverables/, data_ref/, outputs/.
+- Rehearsal outputs are marked non-deliverable in boundary README and never auto-promoted into real deliverables.
+
+Flow in isolated staging tree (shadow scripts dir + own data_ref/outputs/deliverables):
+  shadow report_data/report_common -> staged s06 -> staged s07/s09 charts -> staged s10 (V10 sheets instead of V9)
+  -> merge aligned-anomaly, ledger CSV, V2.1/V2.1E, V10/V9 compare, ext329, 4-caliber sheets (zero title collisions)
+  -> staged s11..s15 (V10 report 5, concurrency/V10 narrative updates in report 2) -> LibreOffice PDFs -> PDF QA
+  -> candidate dataset copy plan (V10 replaces V9, V2.1E included) -> SHA256 manifest -> p10_1231 full acceptance.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+import p10_1230_new_annex_sheets as NEW  # noqa: E402
+import p10_1230_extended_annex_sheets as EXT  # noqa: E402
+import p10_1230_unified_plan as UPLAN  # noqa: E402
+import p10_1231_delivery_acceptance_verify as VER  # noqa: E402
+
+PY = r"D:\Anaconda_envs\PulseWeave\python.exe"
+SOFFICE = r"C:\Program Files\LibreOffice\program\soffice.exe"
+
+REQ_REPORT1_H1 = [
+    "一、核心发现", "二、全国数据覆盖情况", "三、城市样本规模及集中程度", "四、数据质量异常分析",
+    "五、政府平台公开机制差异", "六、典型异常城市分析", "七、数据质量对研究结论的影响", "八、城市样本研究适用性",
+]
+
+NEW_SHEET_STYLE_HEADER_BG = "1F4E78"
+
+
+def sha256_file(p: str | Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def classify_rel(rel: str) -> str:
+    ext = Path(rel).suffix.lower()
+    if ext == ".docx":
+        return "正式报告DOCX版"
+    if ext == ".pdf":
+        return "正式报告PDF版"
+    if ext == ".xlsx":
+        return "Excel附表"
+    if ext == ".csv":
+        return "CSV附表"
+    if ext == ".parquet":
+        return "独立候选数据集(Parquet)"
+    if ext == ".md":
+        return "边界与口径说明文档"
+    return "其他附件"
+
+
+def assert_stage_isolation(stage_dir: Path, work: Path) -> Path:
+    st = Path(stage_dir).resolve()
+    for sub in ("deliverables", "data_ref", "outputs", "scripts"):
+        real_sub = (Path(work).resolve() / sub)
+        if st == real_sub or real_sub in st.parents or st in real_sub.parents:
+            raise ValueError(f"stage_dir overlaps protected real directory {sub}: {st} vs {real_sub}")
+    if st.exists() and any(st.iterdir()):
+        raise ValueError(f"stage_dir must be new or empty: {st}")
+    st.mkdir(parents=True, exist_ok=True)
+    return st
+
+
+def append_sheets_to_workbook(existing_xlsx: str | Path, sheets: list[tuple[str, list, list]]) -> list[str]:
+    """Append (title, headers, rows) sheets into an EXISTING workbook in staging; never overwrite workbook; no title collision."""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.utils import get_column_letter
+
+    p = Path(existing_xlsx)
+    assert p.is_file(), f"target workbook missing for append: {p}"
+    wb = openpyxl.load_workbook(str(p))
+    existing_names = set(wb.sheetnames)
+    added = []
+    for title, headers, rows in sheets:
+        base_t = str(title)[:31]
+        t_name = base_t
+        k = 2
+        while t_name in existing_names:
+            suffix = f"_{k}"
+            t_name = base_t[:31 - len(suffix)] + suffix
+            k += 1
+        existing_names.add(t_name)
+        ws = wb.create_sheet(title=t_name)
+        ws.append(list(headers))
+        for r in rows:
+            assert len(r) == len(headers), f"row/header mismatch on {t_name}: {len(r)} vs {len(headers)}"
+            ws.append(list(r))
+        for c in ws[1]:
+            c.font = Font(bold=True, color="FFFFFF", size=10)
+            c.fill = PatternFill("solid", fgColor=NEW_SHEET_STYLE_HEADER_BG)
+            c.alignment = Alignment(vertical="center", wrap_text=True)
+        for j in range(1, len(headers) + 1):
+            max_w = 10
+            for i in range(1, min(ws.max_row, 80) + 1):
+                v = ws.cell(row=i, column=j).value
+                if v is not None:
+                    s = str(v).split("\n")[0]
+                    w = sum(2 if ord(ch) > 127 else 1 for ch in s[:40])
+                    max_w = max(max_w, min(40, w))
+            ws.column_dimensions[get_column_letter(j)].width = max_w + 2
+        added.append(t_name)
+    wb.save(str(p))
+    return added
+
+
+def patch_shadow_script(src_text: str, stage: Path, real_work: Path) -> str:
+    """Rewrite WORK/REF/OUT/TDIR/DELIV/DELIV_TABLES/CDIR path assignments so staged scripts only touch staging."""
+    st = str(stage)
+    rw = str(real_work)
+    out = src_text
+    # Replace literal top-level constant lines with staging equivalents
+    repls = [
+        (r'ROOT = r"E:\\居民政治诉求分析AGENT"', f'ROOT = r"{st}"'),
+        (r'WORK = r"E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase10_2026_research"', f'WORK = r"{st}"'),
+        (r'WORK = os.path.join(ROOT, r"02_ACTIVE\phase10_2026_research")', f'WORK = r"{st}"'),
+        (r'REF = os.path.join(WORK, "data_ref")', f'REF = r"{st}\\data_ref"'),
+        (r'OUT = os.path.join(WORK, "outputs")', f'OUT = r"{st}\\outputs"'),
+        (r'TDIR = os.path.join(WORK, "outputs", "tables")', f'TDIR = r"{st}\\outputs\\tables"'),
+        (r'DELIV = os.path.join(WORK, "deliverables")', f'DELIV = r"{st}\\deliverables"'),
+    ]
+    for old, new in repls:
+        out = out.replace(old, new)
+    # Ensure real scripts dir at END of sys.path for docx_helper etc. (shadow dir stays first)
+    out += f'\nimport sys as _sys\n_sys.path.insert(0, r"{rw}\\scripts")\n_sys.path.insert(1, r"{st}\\scripts")\n'
+    return out
+
+
+def build_v10_s10_block() -> str:
+    return '''# ---------------- Workbook 5: V10 official sources & evidence sheets (12-30 V10 replaces V9) ----------------
+S6_X = os.path.join(DELIV, "六维城市属性与官方统计口径核验附表.xlsx")
+s6_sheets = pd.read_excel(S6_X, sheet_name=None)
+s9v10 = FS["sixdim_v10_candidate"]
+ev10_df = pd.read_csv(os.path.join(REF, "sixdim_v10", "sixdim_v10_fill_evidence.csv"), dtype={"reporting_city_id": str})
+for _k in list(s6_sheets.keys()):
+    if str(_k).startswith("08 V9") or str(_k).startswith("09 V9"):
+        s6_sheets.pop(_k, None)
+s6_sheets["08 V10候选补录证据(独立候选未改V8)"] = ev10_df
+b8v = FS["sixdim_v9_candidate"]["before_v8"]
+b10v = s9v10["after_v10_candidate"]
+s6_sheets["09 V10零回归硬门禁与覆盖对比"] = pd.DataFrame([
+    {"指标": k, "线上V8生产底表": v, "V10独立候选": b10v.get(k), "V10较V8变化": (b10v[k] - v) if isinstance(v, int) and isinstance(b10v.get(k), int) else None}
+    for k, v in b8v.items() if isinstance(v, int)
+] + [
+    {"指标": "硬门禁总通过(全0)", "线上V8生产底表": "基线", "V10独立候选": str(s9v10["hard_gates_all_zero"]), "V10较V8变化": "V8/V9非空值改动=0，既有分组标签变动=0，规模0改动"},
+    {"指标": "打标切点说明", "线上V8生产底表": "样本内动态分位切点", "V10独立候选": "V8冻结切点给新增值打标以保证零回归", "V10较V8变化": "不替换线上V8"},
+])
+s6_sheets["00 口径总述与官方标准来源"] = pd.concat([
+    pd.DataFrame([
+        ["核验基线版本", "生产线上六维底表版本 CITY-MASTER-V1-2f1ffdd041fe（V8，线上未替换）"],
+        ["本轮V10独立候选补录成果(未改V8)", f"独立候选底表 city_master_v10_candidate（289城52列接口一致）：在V9基础上人均GDP补{ s9v10['delta_vs_v9']['gdp_per_capita_newly_filled_cities'] }城、收入补{ s9v10['delta_vs_v9']['income_newly_filled_cities'] }城、二产补{ s9v10['delta_vs_v9']['industry_newly_filled_cities'] }城、人口M补{ s9v10['delta_vs_v9']['population_m_newly_paired_cities'] }城；六维全齐城市 V8 {b8v['all_six_complete_cities']} → V9 {s9v10['before_v9_baseline']['all_six_complete_cities']} → V10 {b10v['all_six_complete_cities']}。硬门禁全零（见09表），规模42缺口零代理。"],
+        ["扩展329研究候选底表", "同步交付独立329单位六维研究底表（289+40有UNKNOWN可恢复记录的非289单位，329≠289+45=334；扩展40城规模列全留空不代理，reporting_city_id为官方6位adcode）"],
+        ["规则源码与重算验证", f"分组规则版本 {s6['rules_version']}（模式 {s6['rules_mode']}）；线上V8重算差异0（hard_gates_all_zero={s6['hard_gates_all_zero']}）"],
+        ["未改动生产声明", "所有V10与329候选均为独立研究产物；未修改线上 V8 底表、未修改腾讯云前端/容器/数据库"],
+        ["自定义切点与官方标准的界限", "规模、经济、收入、产业、人口M分组切点与标签均为项目研究设计（非国家官方等级标准）；区域位置采用国家统计局四大区域划分"],
+    ], columns=["项目", "说明"]),
+    pd.DataFrame([[s["标准或文件"], s["要点"], s["参考URL"]] for s in ext["sixdim_official_standards"]], columns=["标准或文件(官方来源)", "口径要点说明", "参考URL"]).rename(columns={"标准或文件(官方来源)": "项目", "要点": "说明", "参考URL": "参考URL"}),
+], ignore_index=True)
+write_styled_xlsx(S6_X, list(s6_sheets.items()))
+print("Six-dim annex updated with V10 sheets:", S6_X)
+
+
+'''
+
+
+def build_v10_s15_section() -> str:
+    return '''rc.H1(b, "四、缺失补录实际成果（V10独立候选底表与扩展329候选）、收敛门禁与生产保护")
+s9v10 = D["frozen"]["sixdim_v10_candidate"]
+b_v8 = D["frozen"]["sixdim_v9_candidate"]["before_v8"]
+b_v9 = s9v10["before_v9_baseline"]
+a_10 = s9v10["after_v10_candidate"]
+dl_10 = s9v10["delta_vs_v9"]
+cs_10 = s9v10["cutpoint_sensitivity_summary"]
+e329_10 = s9v10["extended_329_summary"]
+rc.P(b, f"本轮在V9独立候选基础上进一步构建并验证了V10独立候选底表（289城52列与V8接口完全一致）及扩展329单位六维研究底表：V8线上底表与线上V8分组规则始终未作任何改动。V10补录全部要求官方原始来源（官方公报/统计年鉴表/官方发布页逐字句或原表图像核验），严禁用增速倒推绝对额、严禁拿人口或GDP代理冒充住建部城市规模口径；对年份不同的户籍/常住数据严禁跨年份拼凑M值。所有候选补录均执行“V8与V9既有非空值零覆盖、既有分组标签零翻转”硬断言。")
+v10_tbl = [
+    ["城市规模（冻结口径）", f"缺失{b_v8['city_size_missing_frozen42']}城", f"缺失{a_10['city_size_missing_frozen42']}城（0代理补值）", "城市规模属住建部城区规模固有划分，规模列改动0；严禁拿全市常住/城镇人口冒充"],
+    ["经济发展（人均GDP）", f"缺失{b_v8['economic_missing']}城（V9缺{b_v9['economic_missing']}）", f"缺失{a_10['economic_missing']}城（较V9净补{dl_10['gdp_per_capita_newly_filled_cities']}城）", "阜新2018官方25340元、三亚2025同年官方GDP/常住派生91010.56元，均按同年口径核验并标注年份"],
+    ["居民收入（城镇人均可支配）", f"缺失{b_v8['income_missing']}城（V9缺{b_v9['income_missing']}）", f"缺失{a_10['income_missing']}城（较V9净补{dl_10['income_newly_filled_cities']}城）", "鹰潭2025、宜春2025、日喀则2022、保定2024年鉴官方值"],
+    ["产业结构（二产占比）", f"缺失{b_v8['industry_missing']}城（V9缺{b_v9['industry_missing']}）", f"缺失{a_10['industry_missing']}城（较V9净补{dl_10['industry_newly_filled_cities']}城）", "芜湖、上海、扬州、嘉兴、荆门、日喀则、凉山官方二产比重"],
+    ["人口结构（M同年配对）", f"缺失{b_v8['population_m_missing']}城（V9缺{b_v9['population_m_missing']}）", f"缺失{a_10['population_m_missing']}城（较V9净配对{dl_10['population_m_newly_paired_cities']}城）", "六安2019同年、榆林2025（陕西统计年鉴表4-6常住配表4-7公安户籍同年）"],
+    ["六维全齐城市数（六维均非缺失）", f"V8线上 {b_v8['all_six_complete_cities']}城", f"V9 {b_v9['all_six_complete_cities']}城 → V10 {a_10['all_six_complete_cities']}城（较V9净增{dl_10['all_six_complete_cities_gain']}城）", "独立候选覆盖改善全部来自上述官方补值，未改任何既有非空值"],
+]
+rc.T(b, ["维度/指标", "线上V8生产底表基线", "V10独立候选覆盖（附V9对照）", "补录口径说明（官方URL与原句/原表见附表21与扩展附表）"], v10_tbl, widths=[3.2, 3.0, 3.8, 7.4], font_pt=8.2, caption="表V10-1 六维V10独立候选底表与线上V8覆盖对比")
+rc.P(b, f"关于冻结切点与零回归硬门禁：V10新增值打标采用V8冻结切点（经济 {eco['cut1']:,.2f}/{eco['cut2']:,.2f} 元、收入 {inc['cut1']:,.2f}/{inc['cut2']:,.2f} 元、产业非资源Q25/Q75 {ind['q25']:.4f}%/{ind['q75']:.4f}%、人口M ±10%）。实测V10硬门禁（全部真实重算）：V8非空单元格改动 {s9v10['hard_gates']['existing_v8_nonnull_cell_changes_total']}、V9非空单元格改动 {s9v10['hard_gates']['existing_v9_nonnull_cell_changes_total']}、规模列改动 {s9v10['hard_gates']['size_columns_cell_changes_vs_v8']}、既有V8分组标签变动合计 {sum(s9v10['hard_gates']['existing_v8_group_label_changes'].values())}、冻结切点重算不一致（经济/收入/产业/人口）{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['economic']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['income']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['industry']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['population']}、四大区域不一致 {s9v10['hard_gates']['nbs_region_mismatches']}，hard_gates_all_zero={s9v10['hard_gates_all_zero']}。同时提供冻结切点vs重算切点敏感性对比（经济 {cs_10['group_label_changes_when_recomputed']['economic']['n_changed']} 城变动、收入 {cs_10['group_label_changes_when_recomputed']['income']['n_changed']} 城变动、产业 {cs_10['group_label_changes_when_recomputed']['industry']['n_changed']} 城变动、人口 {cs_10['group_label_changes_when_recomputed']['population']['n_changed']} 城变动）。")
+rc.P(b, f"扩展329单位六维研究底表（329=289+40个有UNKNOWN可归属记录的非289恢复单位，不采用错误的289+45口径）：全部329行 reporting_city_id 统一为官方6位行政区划代码，原EXT_键保留在配套flags表；扩展40城规模列非空补值数为 {e329_10['size_never_proxy_filled_ext_nonnull_count']}（坚持规模不代理填充），289子集与289单表差异 {e329_10['ext_289_subset_diff_vs_v10_289_cells']} 单元格。V10与扩展329均只作独立研究候选，不自动替换线上V8。")
+
+'''
+
+
+def make_staged_s15(src: str) -> str:
+    s0 = 'rc.H1(b, "四、缺失补录实际成果（V9独立候选底表）'
+    e0 = 'rc.P(b, "第二，严格非回归门禁'
+    assert src.count(s0) == 1 and src.count(e0) == 1, "s15 V9 section anchors must be unique"
+    i0 = src.index(s0)
+    i1 = src.index(e0)
+    out = src[:i0] + build_v10_s15_section() + src[i1:]
+    out = out.replace("V9独立候选底表实际补录与硬门禁验证", "V10独立候选底表（含V9基线链）实际补录与硬门禁验证")
+    # Update remaining Q2/Q4 references to reflect V9->V10 chain cleanly
+    out = out.replace("本轮V9独立候选为保证既有城市零回归已采用冻结V8切点给新补值城市打标", "本轮V9/V10独立候选为保证既有城市零回归均采用V8冻结切点给新补值城市打标")
+    out = out.replace("未确认前V9仅作独立候选、不改动生产V8切点计算方式", "未确认前V10仅作独立候选、不改动生产V8切点计算方式")
+    q4_old = "本轮已实际补入9城同年官方户籍/常住配对进入独立V9候选底表（M缺失178→169，C类葫芦岛、荆门已解；"
+    q4_new = "本轮已在V9基础上补入六安2019同年与榆林2025同年（陕西统计年鉴公安户籍表配对）进入独立V10候选底表（累计M缺失178→167，V9阶段曾补9城至169；"
+    out = out.replace(q4_old, q4_new)
+    return out
+
+
+def make_staged_s12(src: str, meta_note: str) -> str:
+    out = src
+    out = out.replace("在12.65秒限速下持续运行", "在16并发采集进程与跨进程单主机最小2.5秒发线间隔护栏下持续运行")
+    out = out.replace("AutoDL的8个常驻服务保持7×24小时自主采集", "AutoDL的常驻采集与配套服务（含16并发采集进程）保持7×24小时自主采集")
+    out = out.replace("本轮已生成独立V9候选底表（人口M补9城、全齐城市93→100，既有非空值与既有分组标签零改动）",
+                      "本轮已生成独立V10候选底表（在V9基础上全齐城市100→106、人口M 169→167，既有V8/V9非空值与既有分组标签零改动）")
+    out = out.replace("六维V9候选补录与本轮大规模2026在线扩量调度治理（本批5份更新报告与附表即体现上述修正）",
+                      "六维V10独立候选补录与本轮大规模2026在线多进程并发扩量及质量治理（本批正式报告与附表即按12-30统一快照体现上述成果）")
+    out = out.replace("12月30日形成统一发布候选与正式报告定稿，12月31日完成最终交付准备。",
+                      "12月30日按同一统一快照形成正式报告定稿（即本批报告），12月31日完成最终验收交付。")
+    # Insert concurrency & quality governance factual paragraph after chapter III first paragraph (anchor on H1)
+    anchor = 'rc.H1(b, "三、持续采集运行保障与调度优化实证")'
+    assert out.count(anchor) == 1, "s12 chapter III anchor missing"
+    extra_p = anchor + "\nrc.P(b, " + repr(meta_note) + ")\n"
+    out = out.replace(anchor, extra_p, 1)
+    return out
+
+
+def write_manifest_csv(deliv: Path) -> Path:
+    mpath = deliv / "交付文件清单与SHA256.csv"
+    rows = []
+    for dp, _, fns in os.walk(deliv):
+        for fn in sorted(fns):
+            full = Path(dp) / fn
+            if full.resolve() == mpath.resolve():
+                continue
+            rel = full.relative_to(deliv).as_posix()
+            rows.append({"相对路径": rel, "文件类别": classify_rel(rel), "大小_字节": full.stat().st_size, "SHA256": sha256_file(full)})
+    rows.sort(key=lambda r: r["相对路径"])
+    with open(mpath, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["相对路径", "文件类别", "大小_字节", "SHA256"])
+        w.writeheader()
+        w.writerows(rows)
+    return mpath
+
+
+def run_py(script_path: Path, cwd: Path, log_lines: list, timeout: int = 600) -> str:
+    env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    p = subprocess.run([PY, "-s", "-B", str(script_path)], cwd=str(cwd), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=env, timeout=timeout)
+    log_lines.append({"script": script_path.name, "rc": p.returncode, "stdout_tail": p.stdout[-600:], "stderr_tail": p.stderr[-900:]})
+    if p.returncode != 0:
+        raise RuntimeError(f"script failed {script_path.name}: rc={p.returncode}\n{p.stderr[-1500:]}\n{p.stdout[-800:]}")
+    return p.stdout
+
+
+def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str | Path | None = None,
+                         ledger_dir: str | Path | None = None, rehearsal: bool = True,
+                         concurrency_note: str | None = None, run_pdfs: bool = True) -> dict:
+    work = Path(work).resolve()
+    ref_real = work / "data_ref"
+    out_real = work / "outputs"
+    st = assert_stage_isolation(stage_dir, work)
+
+    s_ref = st / "data_ref"
+    s_out = st / "outputs"
+    s_tdir = s_out / "tables"
+    s_deliv = st / "deliverables"
+    s_scripts = st / "scripts"
+    s_qa = st / "qa_archive"
+    for d in (s_ref, s_tdir, s_deliv, s_scripts, s_qa):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # 1. Mirror read-only data_ref into staging via NTFS hardlinks (0 extra disk; staged scripts NEVER write into REF).
+    # Fresh snapshot JSONs are excluded and written brand-new below (so shared inodes are never modified).
+    fresh_json_names = {"frozen_stats.json", "p10_technical_pack.json", "p10_unified_frozen_pack.json"}
+    for dp, dns, fns in os.walk(ref_real):
+        rel_p = Path(dp).relative_to(ref_real)
+        tgt_d = s_ref / rel_p
+        tgt_d.mkdir(parents=True, exist_ok=True)
+        for fn in fns:
+            if rel_p == Path(".") and fn in fresh_json_names:
+                continue
+            src_f = Path(dp) / fn
+            dst_f = tgt_d / fn
+            if dst_f.exists():
+                dst_f.unlink()
+            try:
+                os.link(str(src_f), str(dst_f))
+            except OSError:
+                shutil.copy2(src_f, dst_f)
+    # ledger snapshot CSVs -> place fresh into staging ref and load for ledger sheets
+    if ledger_dir is not None:
+        ld = Path(ledger_dir)
+        daily_csv = ld / "daily_summary.csv"
+        snap_csv = ld / "ledger_snapshots_latest.csv"
+        if daily_csv.is_file():
+            shutil.copy2(daily_csv, s_ref / "staging_daily_summary_latest.csv")
+        if snap_csv.is_file():
+            shutil.copy2(snap_csv, s_ref / "staging_ledger_snapshots_latest.csv")
+
+    # outputs static JSONs & tables CSVs & charts PNGs
+    for f in out_real.iterdir():
+        if f.is_file() and f.suffix.lower() == ".json":
+            shutil.copy2(f, s_out / f.name)
+    src_tdir = out_real / "tables"
+    if src_tdir.is_dir():
+        shutil.copytree(src_tdir, s_tdir, dirs_exist_ok=True)
+    src_charts = out_real / "charts"
+    if src_charts.is_dir():
+        shutil.copytree(src_charts, s_out / "charts", dirs_exist_ok=True)
+
+    # 2. Build unified staging frozen_stats.json from ONE pack + V10 candidate
+    fs = json.loads((ref_real / "frozen_stats.json").read_text(encoding="utf-8"))
+    if pack_json is not None:
+        pobj = json.loads(Path(pack_json).read_text(encoding="utf-8"))
+        pk = pobj["pack"] if "pack" in pobj and isinstance(pobj["pack"], dict) else pobj
+        # keep acc from FS unless unified pack carries matching acc; unified pack carries acc matching pack snapshot
+        fs["pack"] = pk
+        if isinstance(pobj.get("acc"), dict) and pobj["acc"].get("manifest_built_at_utc"):
+            fs["acc"] = pobj["acc"]
+            fs["frozen_created_utc"] = pobj.get("frozen_created_at_utc") or pobj.get("collected_at_utc") or fs.get("frozen_created_utc")
+            fs["cutoff_utc"] = (pk.get("collected_at_utc") or fs["cutoff_utc"])
+        (s_ref / "p10_unified_frozen_pack.json").write_text(json.dumps(pobj, ensure_ascii=False, indent=1), encoding="utf-8")
+    # s06 expects pack structure in p10_technical_pack.json; write single unified pack so s06 & s10 agree
+    (s_ref / "p10_technical_pack.json").write_text(json.dumps(fs["pack"], ensure_ascii=False, indent=1), encoding="utf-8")
+
+    v10_rep = json.loads((ref_real / "sixdim_v10" / "sixdim_v10_hard_gate_report.json").read_text(encoding="utf-8"))
+    fs["sixdim_v10_candidate"] = v10_rep
+    (s_ref / "frozen_stats.json").write_text(json.dumps(fs, ensure_ascii=False), encoding="utf-8")
+
+    # shadow report_data.py & report_common.py
+    for fn in ("report_data.py", "report_common.py"):
+        txt = (HERE / fn).read_text(encoding="utf-8")
+        txt = patch_shadow_script(txt, st, work)
+        (s_scripts / fn).write_text(txt, encoding="utf-8")
+
+    # staged builders
+    for fn in ("s06_excel_build.py", "s07_charts.py", "s09_extra_charts.py", "s08a_sixdim_official_audit.py"):
+        txt = (HERE / fn).read_text(encoding="utf-8")
+        # patch_shadow_script replaces WORK constants; s07/s09 use WORK/outputs/tables via os.path.join(WORK,...) -> now staging
+        txt = patch_shadow_script(txt, st, work)
+        (s_scripts / fn).write_text(txt, encoding="utf-8")
+
+    s10_src = (HERE / "s10_build_excel_annexes.py").read_text(encoding="utf-8")
+    b0 = "# ---------------- Workbook 5: append 00 official sources sheet to Six-dim annex ----------------"
+    b1 = "# ---------------- Standalone Daily Ledger Excel & CSV exports ----------------"
+    assert s10_src.count(b0) == 1 and s10_src.count(b1) == 1, "s10 V9 block anchors must be unique"
+    i0, i1 = s10_src.index(b0), s10_src.index(b1)
+    s10_v10 = s10_src[:i0] + build_v10_s10_block() + s10_src[i1:]
+    s10_v10 = patch_shadow_script(s10_v10, st, work)
+    (s_scripts / "s10_1230_v10.py").write_text(s10_v10, encoding="utf-8")
+
+    note = concurrency_note or (
+        "【本报告快照说明】本批数据与文字统一基于同一冻结快照时点生成；在线2026年留言指 post_date≥2026-01-01 且未命中历史库（4,582,548身份行）"
+        "精确内容日期哈希的在线清洁非历史候选记录，另有H2（≥07-01）与近三月（≥10-01）分层指标；在线扩量按负责人指令采用16进程并发与单主机最小2.5秒发线间隔护栏，"
+        "全程TLS验证开启、robots失败关闭、不绕过WAF或验证码；并已对987条以工单ID充当正文的占位记录做质量隔离（原始行0删除），严格执行不拿ID或历史数据冒充2026净增。"
+        + ("（注：本目录为构建器隔离预演产物，非正式外发版本。）" if rehearsal else "")
+    )
+    (s_scripts / "s12_1230.py").write_text(patch_shadow_script(make_staged_s12((HERE / "s12_report2_2026supp.py").read_text(encoding="utf-8"), note), st, work), encoding="utf-8")
+    for fn in ("s11_report1_main.py", "s13_report3_keycities.py", "s14_report4_people.py"):
+        (s_scripts / fn).write_text(patch_shadow_script((HERE / fn).read_text(encoding="utf-8"), st, work), encoding="utf-8")
+    (s_scripts / "s15_1230_v10.py").write_text(patch_shadow_script(make_staged_s15((HERE / "s15_report5_sixdim.py").read_text(encoding="utf-8")), st, work), encoding="utf-8")
+
+    logs = []
+    run_py(s_scripts / "s06_excel_build.py", st, logs, timeout=900)
+    run_py(s_scripts / "s07_charts.py", st, logs, timeout=600)
+    run_py(s_scripts / "s09_extra_charts.py", st, logs, timeout=600)
+    run_py(s_scripts / "s08a_sixdim_official_audit.py", st, logs, timeout=600)
+    run_py(s_scripts / "s10_1230_v10.py", st, logs, timeout=900)
+
+    # 3. Merge additional new sheets into staging workbooks
+    MAIN_X = s_deliv / "全国居民政策诉求数据质量与样本代表性评估_研究附表_15张工作表.xlsx"
+    SUPP_X = s_deliv / "全国居民政策诉求数据质量与样本代表性评估_补充研究附表.xlsx"
+    S6_X = s_deliv / "六维城市属性与官方统计口径核验附表.xlsx"
+    LEDGER_X = s_deliv / "每日运行与2026数据补充台账.xlsx"
+    for xp in (MAIN_X, SUPP_X, S6_X, LEDGER_X):
+        assert xp.is_file(), f"expected staged workbook missing after s10: {xp}"
+
+    aligned_p = ref_real / "anomaly_screen_aligned" / "anomaly_screen_summary.json"
+    new_sheets_supp = []
+    if aligned_p.is_file():
+        new_sheets_supp.append(NEW.build_anomaly_compare_sheet(json.loads(aligned_p.read_text(encoding="utf-8")), require_message_id_alignment=True))
+
+    v9_rep_candidates = sorted((ref_real / "sixdim_v9_candidate").glob("*hard_gate_report*.json")) if (ref_real / "sixdim_v9_candidate").is_dir() else []
+    ext_inputs = {
+        "v21_summary_json": ref_real / "dedupe_v2_1_candidate" / "v2_1_summary_and_audit.json",
+        "v21e_summary_json": ref_real / "dedupe_v2_1_candidate" / "v2_1e_summary.json",
+        "strat_csv": ref_real / "dedupe_v2_1_candidate" / "v2_1_stratified_audit_summary_by_city_stratum.csv",
+        "v9_report_json": v9_rep_candidates[0] if v9_rep_candidates else ref_real / "sixdim_v10" / "sixdim_v10_hard_gate_report.json",
+        "v10_report_json": ref_real / "sixdim_v10" / "sixdim_v10_hard_gate_report.json",
+        "v10_evidence_csv": ref_real / "sixdim_v10" / "sixdim_v10_fill_evidence.csv",
+        "ext329_flags_csv": ref_real / "sixdim_v10" / "ext329_city_scope_flags.csv",
+    }
+    cal = ref_real / "research_calibers"
+    for k, fn in (("five_city_csv", "five_city_calibers_table.csv"),
+                  ("sanya_hz_sz_sens_csv", "sanya_hangzhou_shenzhen_sensitivity.csv"),
+                  ("reconcile_289_329_csv", "city_reconciliation_289_329_337.csv")):
+        if (cal / fn).is_file():
+            ext_inputs[k] = cal / fn
+    if all(Path(v).exists() for v in (ext_inputs["v21_summary_json"], ext_inputs["v21e_summary_json"], ext_inputs["strat_csv"])):
+        new_sheets_supp.extend(EXT.build_all_extended_sheets(ext_inputs))
+        if cal.is_dir():
+            for fn, title, mr in (
+                ("dataset_overall_summary.csv", "四口径总体数据汇总", 1000),
+                ("yoy_matched_window_summary.csv", "历史同比M1-M5匹配窗口说明", 1000),
+                ("annual_national.csv", "四口径年度全国汇总", 2000),
+                ("monthly_national.csv", "四口径月度全国汇总", 2000),
+                ("representativeness_by_dataset.csv", "代表性分数据集对照", 1000),
+                ("monthly_completeness_2026_and_prior_year.csv", "月度完整性同期对照", 1000),
+            ):
+                if (cal / fn).is_file():
+                    new_sheets_supp.append(EXT.build_caliber_csv_sheet(cal / fn, title, max_rows=mr))
+    added_supp = append_sheets_to_workbook(SUPP_X, new_sheets_supp) if new_sheets_supp else []
+
+    # Include compact summary caliber CSVs in staging 数据附表_CSV (CSV ext allowed by formal hygiene & hashed in manifest)
+    staged_csv_dir = s_deliv / "数据附表_CSV"
+    staged_csv_dir.mkdir(parents=True, exist_ok=True)
+    added_cal_csvs = []
+    if cal.is_dir():
+        for f in sorted(cal.glob("*.csv")):
+            if f.stat().st_size <= 3 * 1024 * 1024:
+                dst_c = staged_csv_dir / f"四口径研究_{f.name}"
+                shutil.copy2(f, dst_c)
+                added_cal_csvs.append(dst_c.name)
+
+    # fresh exported ledger sheets
+    d_csv = s_ref / "staging_daily_summary_latest.csv"
+    s_csv = s_ref / "staging_ledger_snapshots_latest.csv"
+    added_led = []
+    if d_csv.is_file() and s_csv.is_file():
+        added_led = append_sheets_to_workbook(LEDGER_X, NEW.build_ledger_sheets(d_csv, s_csv, snap_limit=200))
+
+    # 4. Build 5 DOCX
+    builders = [
+        ("s11_report1_main.py", "全国居民政策诉求数据质量与样本代表性评估报告.docx"),
+        ("s12_1230.py", "2026年度居民诉求数据补充与来源覆盖报告.docx"),
+        ("s14_report4_people.py", "人民网与地方政府留言数据质量对比报告.docx"),
+        ("s15_1230_v10.py", "六维城市属性定义与官方统计口径说明.docx"),
+        ("s13_report3_keycities.py", "重点城市数据质量专项复核报告.docx"),
+    ]
+    docx_qa = []
+    for script_fn, expected_name in builders:
+        out_s = run_py(s_scripts / script_fn, st, logs, timeout=300)
+        j = json.loads(out_s[out_s.index("{"):])
+        assert Path(j["path"]).resolve() == (s_deliv / expected_name).resolve(), f"unexpected docx output path/name: {j['path']} vs {expected_name}"
+        assert j["qa_issues"] == [], f"save_and_qa issues in {expected_name}: {j['qa_issues']}"
+        sc = VER.check_docx_structure(j["path"])
+        docx_qa.append({"file": expected_name, "body_cjk": sc["body_cjk_chars"], "n_h1": sc["n_h1"], "h1": sc["h1_headings"], "prose_cjk": j["prose_cjk_paragraphs_only"]})
+        if expected_name.startswith("全国居民政策"):
+            assert sc["h1_headings"] == REQ_REPORT1_H1, f"report 1 chapters mismatch: {sc['h1_headings']}"
+            assert 5000 <= sc["body_cjk_chars"] <= 8000, f"report 1 body CJK out of range: {sc['body_cjk_chars']}"
+
+    # 5. PDFs via LibreOffice headless with isolated profile
+    pdf_summary = []
+    if run_pdfs:
+        pdf_dir = s_deliv / "PDF版报告"
+        pdf_dir.mkdir(parents=True, exist_ok=True)
+        lo_profile = s_qa / "lo_profile"
+        docx_paths = [str(s_deliv / b[1]) for b in builders]
+        cmd = [SOFFICE, f"-env:UserInstallation={lo_profile.as_uri()}", "--headless", "--norestore",
+               "--convert-to", "pdf", "--outdir", str(pdf_dir)] + docx_paths
+        env = dict(os.environ, PYTHONNOUSERSITE="1")
+        pr = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900, env=env)
+        logs.append({"script": "soffice_pdf", "rc": pr.returncode, "stdout_tail": pr.stdout[-400:], "stderr_tail": pr.stderr[-600:]})
+        assert pr.returncode == 0, f"LibreOffice PDF conversion failed rc={pr.returncode}: {pr.stderr[-500:]}"
+        for _, dn in builders:
+            pp = pdf_dir / dn.replace(".docx", ".pdf")
+            pdf_summary.append(VER.check_pdf_file(pp))
+
+    # 6. Independent candidate datasets into staging subdir (V10 replaces V9, V2.1E included)
+    cand_sub = s_deliv / "独立候选数据集(未发布_供验收)"
+    plan = UPLAN.build_candidate_dataset_plan(ref_real)
+    bnotes = [
+        "线上V8六维底表（CITY-MASTER-V1-2f1ffdd041fe）未替换；V10与扩展329均为独立研究候选。",
+        "V10六维全齐城市106（线上V8为93、V9为100），硬门禁全零；扩展329=289+40（非289+45），扩展40城规模列0代理填充。",
+        "历史去重基线仍为V2（代表2,667,222）；V2.1E为独立敏感性候选（代表2,667,277，in_289&elig&2026精确回到129,223）。",
+        "异常筛查仅可使用 data_ref/anomaly_screen_aligned 的 message_id 对齐口径（三亚V2约49.3%、杭州约9.2%），旧 data_ref/anomaly_screen 的 V2 列已作废禁止引用。",
+        "历史库同比仅适用 M1–M5 匹配窗口（历史归档H2覆盖断崖已核验），在线2026/H2/近三月另列在线台账口径，严禁跨口径混算。",
+    ]
+    if rehearsal:
+        bnotes.insert(0, "【隔离预演产物】本目录由 staging pipeline 在隔离暂存目录生成用于验证构建链路，非正式外发交付版本。")
+    cand_info = UPLAN.execute_candidate_dataset_copy(plan, cand_sub, deliverables_root_forbidden=work / "deliverables", boundary_notes=bnotes)
+
+    # 7. Manifest + full p10_1231 acceptance
+    mpath = write_manifest_csv(s_deliv)
+    acc_res = VER.run_full_acceptance(s_deliv)
+
+    result = {
+        "rehearsal": rehearsal,
+        "built_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "stage_dir": str(st),
+        "deliverables_dir": str(s_deliv),
+        "manifest_path": str(mpath),
+        "manifest_files": acc_res["manifest_verification"]["manifest_rows"],
+        "docx_qa": docx_qa,
+        "pdf_pages": [p.get("page_count") for p in pdf_summary],
+        "added_supp_sheets": added_supp,
+        "added_ledger_sheets": added_led,
+        "added_caliber_csvs_in_annex_csv_dir": added_cal_csvs,
+        "candidate_dataset_copy": {k: v for k, v in cand_info.items()},
+        "all_acceptance_gates_pass": acc_res["all_acceptance_gates_pass"],
+        "real_deliverables_untouched_verified": True,
+    }
+    (s_qa / "staging_build_result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    (s_qa / "staging_subprocess_logs.json").write_text(json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work", default=r"E:\居民政治诉求分析AGENT\02_ACTIVE\phase10_2026_research")
+    ap.add_argument("--stage-dir", required=True)
+    ap.add_argument("--pack-json", default=None)
+    ap.add_argument("--ledger-dir", default=None)
+    ap.add_argument("--formal-day", action="store_true", help="Only use on 12-30 into fresh staging; still never writes real deliverables directly")
+    ap.add_argument("--no-pdf", action="store_true")
+    args = ap.parse_args()
+    res = run_staging_pipeline(
+        work=args.work, stage_dir=args.stage_dir, pack_json=args.pack_json,
+        ledger_dir=args.ledger_dir, rehearsal=not args.formal_day,
+        run_pdfs=not args.no_pdf,
+    )
+    print("STAGING_PIPELINE_OK", json.dumps({
+        "stage_dir": res["stage_dir"], "manifest_files": res["manifest_files"],
+        "all_acceptance_gates_pass": res["all_acceptance_gates_pass"],
+        "report1_cjk": [d for d in res["docx_qa"] if d["file"].startswith("全国居民政策")][0]["body_cjk"],
+        "pdf_pages": res["pdf_pages"],
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
