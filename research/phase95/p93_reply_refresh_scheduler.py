@@ -93,7 +93,7 @@ def main() -> None:
                     today_bj_s = time.strftime("%Y-%m-%d", time.gmtime(t0 + 8 * 3600))
                     _raw_ds = _DS.package_new_online_candidates_once(
                         str(db_path), str(st_path), str(prep_root),
-                        batch_size=100, today_bj=today_bj_s, max_rows=300, snapshot_root=str(snap_root),
+                        batch_size=100, today_bj=today_bj_s, max_rows=4000, snapshot_root=str(snap_root),
                     ) or {}
                     r_ds_prep = {k: v for k, v in _raw_ds.items() if not isinstance(v, (list, dict)) or len(str(v)) < 200}
                     try:
