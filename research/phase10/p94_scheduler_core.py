@@ -693,7 +693,8 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                 continue
             conn.execute("DELETE FROM p94_frontier_jobs WHERE queue_url=?", (u_q,))
             nd = _safe_note(note_s)
-            nc = int(nd.get("new_clean") or 0)
+            nc_all = int(nd.get("new_clean") or 0)
+            nc = int(nd.get("new_clean_2026")) if nd.get("new_clean_2026") is not None else nc_all
             it_cnt = int(nd.get("items_on_page") or 0)
             rep = bool(nd.get("repeat_page"))
             hist_dup_n = int(nd.get("page_hist_dup") if nd.get("page_hist_dup") is not None else (nd.get("hist_dup") or 0))

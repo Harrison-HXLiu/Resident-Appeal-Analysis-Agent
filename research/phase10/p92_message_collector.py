@@ -1526,7 +1526,7 @@ class MessageExtension:
         precomputed_hist: list[tuple[bool, bool]] | None = None,
     ) -> dict[str, int]:
         """Ingest raw (RAM-only) item dicts. Returns counts dict. Never writes unmasked text to DB/disk."""
-        stats = {"new_clean": 0, "updated_existing": 0, "hist_dup": 0, "pii_quar": 0, "skipped_tiny_or_nodate": 0, "dup_dedup_logged": 0, "page_hist_dup": 0, "page_pii_quar": 0}
+        stats = {"new_clean": 0, "new_clean_2026": 0, "updated_existing": 0, "hist_dup": 0, "pii_quar": 0, "skipped_tiny_or_nodate": 0, "dup_dedup_logged": 0, "page_hist_dup": 0, "page_pii_quar": 0}
         if not items:
             return stats
         # Precompute cleaned strings & hashes in RAM only
@@ -1746,6 +1746,8 @@ class MessageExtension:
             if in_clean:
                 self._bump_counter(source_key, "items_new_clean", 1)
                 stats["new_clean"] += 1
+                if pd_s and str(pd_s) >= "2026-01-01":
+                    stats["new_clean_2026"] += 1
                 if not is_list:
                     if self._event_once(f"enrich:{record_id}"):
                         self._bump_counter(source_key, "items_detail_enriched", 1)
@@ -2118,6 +2120,14 @@ class MessageExtension:
                 if other is not None:
                     repeat_page = True
 
+            stop_beyond_2026 = should_stop_past_2026(cfg, req_url, items, probe_iso, page_num)
+            if stop_beyond_2026 and kind == "msg_list":
+                cfg["pre2026_stop_at_page"] = int(page_num)
+                self.save_source_cfg(source_key, cfg)
+                cur_b = self.con.execute("UPDATE queue SET status='SKIPPED_PAST_2026_FRONTIER' WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING' AND CAST(COALESCE(json_extract(msg_extra,'$.page'),0) AS INTEGER) > ?", (source_key, int(page_num)))
+                self.con.commit()
+                finish_queue("DONE_MSG_LIST_PRE2026_BOUNDARY", {"page": int(page_num), "items_on_page": len(items), "new_clean": 0, "new_clean_2026": 0, "pre2026_boundary_no_ingest": True, "cancelled_deeper_lists": int(cur_b.rowcount or 0), "next_list_enqueued": False})
+                return True
             stats = self.ingest_items(items, source_key, cfg, is_list=True)
 
             # Enqueue detail tasks for items needing detail body or reply enrichment
@@ -2148,7 +2158,6 @@ class MessageExtension:
                     if ok_e:
                         enq_details += 1
             # Stop deeper pagination on known reverse-chronological sources once an entire page is pre-2026
-            stop_beyond_2026 = should_stop_past_2026(cfg, req_url, items, probe_iso, page_num)
             cancelled_deep_lists = 0
             if stop_beyond_2026:
                 cur_c = self.con.execute(
