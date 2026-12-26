@@ -1200,6 +1200,51 @@ def parse_generic_html_list(body: bytes, final_url: str) -> list[dict]:
     return items
 
 
+def strip_json_keys_recursive_bytes(body: bytes, drop_keys: list | None, required: bool = False) -> tuple[bytes, bool]:
+    """Return (sanitized_json_bytes, ok). Never mutates input; on failure returns ok=False (caller fail-closes when required)."""
+    if not drop_keys:
+        return body, True
+    try:
+        obj = json.loads(body.decode("utf-8", "replace"))
+        ks = {str(k) for k in drop_keys}
+
+        def _walk(n):
+            if isinstance(n, dict):
+                for k in list(n.keys()):
+                    if k in ks:
+                        n.pop(k, None)
+                    else:
+                        _walk(n[k])
+            elif isinstance(n, list):
+                for x in n:
+                    _walk(x)
+
+        _walk(obj)
+        return json.dumps(obj, ensure_ascii=False).encode("utf-8"), True
+    except Exception:
+        return b"", False
+
+
+def strip_html_elements_by_id_bytes(body: bytes, element_ids: list | None, required: bool = False) -> tuple[bytes, bool]:
+    """Clear text & children of elements with given id values before any disk write or parsing."""
+    if not element_ids:
+        return body, True
+    try:
+        import lxml.html as _lh
+        doc = _lh.fromstring(body.decode("utf-8", "ignore") or "<html></html>")
+        for eid in element_ids:
+            safe_eid = str(eid or "").replace("'", "")
+            if not safe_eid:
+                continue
+            for nd in doc.xpath(f"//*[@id='{safe_eid}']"):
+                for ch in list(nd):
+                    nd.remove(ch)
+                nd.text = ""
+        return _lh.tostring(doc, encoding="utf-8", method="html"), True
+    except Exception:
+        return b"", False
+
+
 class MessageExtension:
     def __init__(self, con: sqlite3.Connection, work_dir: Path, city_meta: dict, hi: Any = None, redactor: Any = None):
         self.con = con
@@ -1826,6 +1871,21 @@ class MessageExtension:
                     body = json.dumps(raw_j, ensure_ascii=False).encode("utf-8")
             except Exception:
                 pass
+
+        if body and (cfg.get("raw_drop_keys_recursive") or cfg.get("raw_strip_element_ids")):
+            _san_ok_all = True
+            if cfg.get("raw_drop_keys_recursive"):
+                body, _ok_j = strip_json_keys_recursive_bytes(body, cfg.get("raw_drop_keys_recursive"), bool(cfg.get("raw_drop_required")))
+                _san_ok_all = _san_ok_all and _ok_j
+            if body and cfg.get("raw_strip_element_ids"):
+                body, _ok_h = strip_html_elements_by_id_bytes(body, cfg.get("raw_strip_element_ids"), bool(cfg.get("raw_strip_required")))
+                _san_ok_all = _san_ok_all and _ok_h
+            if not _san_ok_all and (cfg.get("raw_drop_required") or cfg.get("raw_strip_required")):
+                self.con.execute("UPDATE queue SET status='FAILED_RAW_SANITIZE_FAIL_CLOSED', note=?, fetched_at=? WHERE url=?",
+                                 (json.dumps({"raw_sanitize_failed_zero_disk_write": True}), utc_iso(), qurl))
+                self.con.commit()
+                gc.heartbeat("RUNNING", last_url=req_url, last_status="FAILED_RAW_SANITIZE_FAIL_CLOSED")
+                return True
 
         # Save raw public response only on controlled lab disk (never synced local or git)
         raw_path = ""
