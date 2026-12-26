@@ -395,18 +395,22 @@ def is_pre2026_date_str(val) -> bool:
     return bool(d and d < "2026-01-01")
 
 
-def should_stop_past_2026(cfg: dict, req_url: str, items: list, probe_iso: bool = False) -> bool:
-    """True when a known reverse-chronological list page crossed fully before 2026-01-01 (stop deeper pages, zero more requests)."""
-    if probe_iso or cfg.get("allow_pre2026_detail"):
+def should_stop_past_2026(cfg: dict, req_url: str, items: list, probe_iso: bool = False, page_num: int | None = None) -> bool:
+    """True when list page crossed fully into pre-2026 dates (stop deeper pages; protect explicit ascending sources)."""
+    if probe_iso or cfg.get("allow_pre2026_detail") or cfg.get("ascending_frontier"):
         return False
     low_u = str(req_url or "").lower()
     is_desc = bool(cfg.get("stop_at_pre2026_page")) or ("submittime_desc" in low_u) or ("ordertype=2" in low_u)
-    if not is_desc or len(items) < 3:
+    if len(items) < 3:
         return False
     valid_ds = [d for d in (parse_date_loose_ymd(it.get("post_date")) for it in items if isinstance(it, dict)) if d]
     if len(valid_ds) < max(3, len(items) // 2):
         return False
-    return all(d < "2026-01-01" for d in valid_ds)
+    all_pre = all(d < "2026-01-01" for d in valid_ds)
+    if not all_pre:
+        return False
+    # Explicit flag / known descending URLs stop even on early pages; default non-ascending sources stop from page 3+
+    return bool(is_desc or (page_num is not None and int(page_num) > 2))
 
 
 def _sz_epoch_to_bj_iso(val) -> str:
@@ -2144,7 +2148,7 @@ class MessageExtension:
                     if ok_e:
                         enq_details += 1
             # Stop deeper pagination on known reverse-chronological sources once an entire page is pre-2026
-            stop_beyond_2026 = should_stop_past_2026(cfg, req_url, items, probe_iso)
+            stop_beyond_2026 = should_stop_past_2026(cfg, req_url, items, probe_iso, page_num)
             cancelled_deep_lists = 0
             if stop_beyond_2026:
                 cur_c = self.con.execute(
