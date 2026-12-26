@@ -5,6 +5,7 @@ all PII residual scans return only aggregate counts and record_id hash prefixes 
 """
 import hashlib
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -20,9 +21,13 @@ OUT_P = Path("/root/autodl-tmp/p93_persistent/phase10_metrics/p10_candidate_pack
 
 def main():
     t0 = time.time()
-    man = json.loads(MAN_P.read_text(encoding="utf-8"))
+    man_p = Path(os.environ.get("P10_ACC_MANIFEST_PATH", str(MAN_P)))
+    out_p = Path(os.environ.get("P10_ACC_OUT_PATH", str(OUT_P)))
+    man = json.loads(man_p.read_text(encoding="utf-8"))
     rel_dir = Path(man["release_dir"])
     c_pq = rel_dir / "canonical_candidates_latest.parquet"
+    today_bj = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 8 * 3600))
+    fut_bucket_name = f"未来日期(>{today_bj})"
 
     ref_schema = pq.ParquetFile(str(SNAP_PQ)).schema_arrow
     pf = pq.ParquetFile(str(c_pq))
@@ -62,8 +67,8 @@ def main():
     date_bucket[~year_s.str.match(r"^\d{4}$", na=False)] = "日期缺失或非ISO"
     valid_yr = pd.to_numeric(year_s, errors="coerce")
     date_bucket[(date_bucket == "正常日期") & (valid_yr < 1900)] = "异常早期日期(<1900)"
-    date_bucket[(date_bucket == "正常日期") & (pd_str > "2026-12-26")] = "未来日期(>2026-12-26)"
-    date_bucket[(date_bucket == "正常日期") & (pd_str.str.startswith("2026-"))] = "2026年留言日期"
+    date_bucket[(date_bucket == "正常日期") & (pd_str > today_bj)] = fut_bucket_name
+    date_bucket[(date_bucket == "正常日期") & (pd_str >= "2026-01-01") & (pd_str <= today_bj)] = "2026年留言日期"
     date_bucket[(date_bucket == "正常日期") & (valid_yr < 2026) & (valid_yr >= 1900)] = "2025及更早留言日期(含1900-1999待查)"  # refine below
     pre_2000_mask = (date_bucket == "2025及更早留言日期(含1900-1999待查)") & (valid_yr < 2000)
     date_bucket[pre_2000_mask] = "异常早期日期(1900-1999待查)"
@@ -205,9 +210,10 @@ def main():
             "post_date_nonnull_iso_rate_pct": round(100.0 * float(pd_ok.mean()), 3),
             "post_date_min": str(df.loc[pd_ok, "post_date"].astype(str).str[:10].min()) if pd_ok.any() else None,
             "post_date_max": str(df.loc[pd_ok, "post_date"].astype(str).str[:10].max()) if pd_ok.any() else None,
-            "future_post_date_gt_2026_12_26_rows": int((pd_str > "2026-12-26").sum() - (~pd_str.str.match(r"^\d{4}", na=False) & (pd_str > "2026-12-26")).sum()),
+            "future_post_date_gt_2026_12_26_rows": int((pd_str > today_bj).sum() - (~pd_str.str.match(r"^\d{4}", na=False) & (pd_str > today_bj)).sum()),
+            "future_date_upper_bound_bj": today_bj,
             "date_bucket_counts": {str(k): int(v) for k, v in df["date_bucket"].value_counts().items()},
-            "future_or_1900_rows_by_bloodline": df[df["date_bucket"].isin(["未来日期(>2026-12-26)", "异常早期日期(<1900)", "异常早期日期(1900-1999待查)"])]["bloodline"].value_counts().to_dict(),
+            "future_or_1900_rows_by_bloodline": df[df["date_bucket"].isin([fut_bucket_name, "异常早期日期(<1900)", "异常早期日期(1900-1999待查)"])]["bloodline"].value_counts().to_dict(),
             "reply_date_before_post_date_rows": int(len(neg_reply_interval)),
             "reply_date_before_post_date_pct_of_all": round(100.0 * len(neg_reply_interval) / max(1, n), 4),
             "reply_before_post_rows_by_bloodline": neg_reply_interval["bloodline"].value_counts().to_dict() if len(neg_reply_interval) else {},
@@ -248,7 +254,7 @@ def main():
         },
         "elapsed_s": round(time.time() - t0, 2),
     }
-    OUT_P.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print("CANDIDATE_PACK_ACCEPTANCE_OK")
     print(json.dumps(out, ensure_ascii=False))
 

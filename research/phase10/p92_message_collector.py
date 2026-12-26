@@ -326,7 +326,157 @@ def _ts_to_date(v: Any) -> str | None:
     return parse_date_iso(v)
 
 
+SZ_HDJLPT_ALLOWED_FIELDS = ("id", "handle_code", "title", "content", "reply", "time", "reply_time", "org_name", "type", "summary", "pub_url", "url")
+
+
+def parse_date_loose_ymd(val) -> str:
+    """Parse YYYY-MM-DD from ISO-like strings or 10/13-digit epoch values; return '' when not confidently parseable."""
+    if val is None or isinstance(val, bool):
+        return ""
+    if isinstance(val, (int, float)):
+        fv = float(val)
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        if 946684800000.0 <= fv < 4102444800000.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv / 1000.0 + 8 * 3600))
+        return ""
+    s = str(val).strip()
+    if not s:
+        return ""
+    if re.fullmatch(r"\d{10}(\.\d+)?", s):
+        fv = float(s)
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        return ""
+    if re.fullmatch(r"\d{13}", s):
+        fv = float(s) / 1000.0
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        return ""
+    if re.fullmatch(r"(?:19|20)\d{6}", s):
+        y, mo, d = int(s[:4]), int(s[4:6]), int(s[6:8])
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            try:
+                import datetime as _dt
+                _dt.date(y, mo, d)
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+            except ValueError:
+                return ""
+    m = re.match(r"^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if 1990 <= y <= 2100 and 1 <= mo <= 12 and 1 <= d <= 31:
+            try:
+                import datetime as _dt
+                _dt.date(y, mo, d)
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+            except ValueError:
+                return ""
+    return ""
+
+
+def is_pre2026_date_str(val) -> bool:
+    """True only when val confidently parses to a calendar date strictly before 2026-01-01."""
+    d = parse_date_loose_ymd(val)
+    return bool(d and d < "2026-01-01")
+
+
+def should_stop_past_2026(cfg: dict, req_url: str, items: list, probe_iso: bool = False) -> bool:
+    """True when a known reverse-chronological list page crossed fully before 2026-01-01 (stop deeper pages, zero more requests)."""
+    if probe_iso or cfg.get("allow_pre2026_detail"):
+        return False
+    low_u = str(req_url or "").lower()
+    is_desc = bool(cfg.get("stop_at_pre2026_page")) or ("submittime_desc" in low_u) or ("ordertype=2" in low_u)
+    if not is_desc or len(items) < 3:
+        return False
+    valid_ds = [d for d in (parse_date_loose_ymd(it.get("post_date")) for it in items if isinstance(it, dict)) if d]
+    if len(valid_ds) < max(3, len(items) // 2):
+        return False
+    return all(d < "2026-01-01" for d in valid_ds)
+
+
+def _sz_epoch_to_bj_iso(val) -> str:
+    if val in (None, "", 0):
+        return ""
+    try:
+        ts = float(val)
+        if ts > 1e11:
+            ts = ts / 1000.0
+        dt = dt.datetime.fromtimestamp(ts, tz=dt.timezone(dt.timedelta(hours=8)))
+        return dt.strftime("%Y-%m-%d")
+    except Exception:
+        return parse_date_iso(val) or ""
+
+
+def parse_sz_hdjlpt_list(body: bytes, final_url: str, content_type: str, cfg: dict, page_num: int) -> dict:
+    res = {"outcome": "parse_error", "items": [], "next_list_pages": [], "total_pages": None, "has_next": None, "info": "", "json_ok": False}
+    txt = decode_body(body, content_type)
+    if not txt.lstrip().startswith(("{", "[")):
+        res["info"] = "non_json_response"
+        return res
+    try:
+        payload = json.loads(txt)
+    except Exception:
+        res["info"] = "json_decode_error"
+        return res
+    if not isinstance(payload, dict):
+        res["info"] = "json_not_dict"
+        return res
+    res["json_ok"] = True
+    if payload.get("errcode") != 0:
+        res["info"] = f"errcode={payload.get('errcode')}"
+        msg = str(payload.get("errmessage") or "")
+        if any(k in msg for k in ("登录", "权限", "拒绝")):
+            res["outcome"] = "refused"
+        return res
+    d = payload.get("data")
+    if not isinstance(d, dict):
+        res["info"] = "data_not_dict"
+        return res
+    rows = d.get("list") or []
+    total = int(d.get("total") or 0)
+    try:
+        ps = int(cfg.get("page_size") or 100)
+    except Exception:
+        ps = 100
+    ps = max(1, ps)
+    tp = int((total + ps - 1) // ps) if total else None
+    items = []
+    for raw in rows:
+        if not isinstance(raw, dict):
+            continue
+        # Strict field whitelist: nickname / user identifiers are NEVER read or copied
+        r = {k: raw.get(k) for k in SZ_HDJLPT_ALLOWED_FIELDS}
+        body_txt = clean_html_text(r.get("content"))
+        title_txt = clean_html_text(r.get("title"))
+        reply_txt = clean_html_text(r.get("reply"))
+        dept_txt = clean_html_text(r.get("org_name"))
+        pd_s = _sz_epoch_to_bj_iso(r.get("time"))
+        rd_s = _sz_epoch_to_bj_iso(r.get("reply_time"))
+        ext_id = str(r.get("handle_code") or r.get("id") or "").strip()
+        rid_num = r.get("id")
+        det_url = str(r.get("pub_url") or r.get("url") or "").strip()
+        if not det_url and rid_num is not None:
+            det_url = urllib.parse.urljoin(final_url, f"detail?pid={rid_num}")
+        items.append({
+            "title": title_txt, "body": body_txt, "reply": reply_txt, "dept": dept_txt,
+            "category": clean_html_text(r.get("type") or r.get("summary")),
+            "post_date": pd_s, "reply_date": rd_s,
+            "external_id": ext_id or (str(rid_num) if rid_num is not None else ""),
+            "detail_url": det_url, "source_url": det_url,
+            "inline_complete": True,
+        })
+    res["items"] = items
+    res["total_pages"] = tp
+    res["has_next"] = (page_num < tp) if tp is not None else bool(items)
+    res["outcome"] = "items" if items else "empty"
+    res["info"] = f"sz_hdjlpt ok total={total} page={page_num} n={len(items)}"
+    return res
+
+
 def parse_family_list(family: str, body: bytes, final_url: str, content_type: str, cfg: dict, page_num: int) -> dict:
+    if family == "sz_hdjlpt":
+        return parse_sz_hdjlpt_list(body, final_url, content_type, cfg, page_num)
     res = {"outcome": "parse_error", "items": [], "next_list_pages": [], "total_pages": None, "has_next": None, "info": "", "json_ok": False}
     if family in ("json_mapped", "html_mapped", "beijing_hdjl") or (family == "html_static_list" and cfg.get("use_html_mapped")):
         import lxml.html as _lh
@@ -1521,7 +1671,8 @@ class MessageExtension:
 
     def run_task(self, gc: Any, row: Any) -> bool:
         source_key = row["msg_source_key"]
-        kind = row["kind"]
+        orig_kind = row["kind"]
+        kind = orig_kind
         if kind == "msg_reply_refresh":
             kind = "msg_detail"
         qurl = row["url"]
@@ -1552,6 +1703,27 @@ class MessageExtension:
         body_is_json = bool(row["body_is_json"])
         referer = row["referer"] or cfg.get("referer") or req_url
         extra = json.loads(row["msg_extra"]) if row["msg_extra"] else {}
+
+        # Pre-fetch 2026 relevance gates for msg_detail (zero network on skip; msg_reply_refresh exempt).
+        if kind == "msg_detail" and orig_kind != "msg_reply_refresh":
+            now_s = utc_iso()
+            if src_status.startswith("STOPPED") and not probe_iso:
+                self.con.execute(
+                    "UPDATE queue SET status='SKIPPED_SOURCE_STOPPED', note=?, fetched_at=? WHERE url=? AND status IN ('PENDING','RUNNING')",
+                    ("stopped_source_detail_not_fetched_zero_network", now_s, qurl),
+                )
+                self.con.commit()
+                return True
+            if not probe_iso and not cfg.get("allow_pre2026_detail"):
+                fb_pd = (extra.get("fallback") or {}).get("post_date") if isinstance(extra.get("fallback"), dict) else None
+                if is_pre2026_date_str(fb_pd):
+                    self.con.execute(
+                        "UPDATE queue SET status='CANCELLED_PRE2026_DETAIL', note=?, fetched_at=? WHERE url=? AND status IN ('PENDING','RUNNING')",
+                        ("pre2026_post_date_in_list_metadata_zero_network", now_s, qurl),
+                    )
+                    self.con.commit()
+                    return True
+
         page_num = int(extra.get("page") or 1)
         priority = float(row["priority"] or PRIORITY_LIST)
         cycle_tag = str(extra.get("cycle_tag") or "init")
@@ -1583,9 +1755,37 @@ class MessageExtension:
             return True
 
         # Check host_block before fetch (gc.get_with_redirects also checks)
+        req_extra_headers = dict(extra.get("extra_headers") or {})
+        req_session_cookies = None
+        if fam == "sz_hdjlpt" and kind == "msg_list":
+            by_host = getattr(self, "_sz_csrf_by_host", None)
+            if by_host is None:
+                by_host = {}
+                self._sz_csrf_by_host = by_host
+            warm_url = cfg.get("csrf_bootstrap_url") or referer or "https://www.sz.gov.cn/hdjlpt/published?via=pc"
+            hkey = urllib.parse.urlparse(warm_url).hostname or warm_url
+            store = by_host.get(hkey)
+            now_ep = time.time()
+            if not store or now_ep - float(store.get("epoch") or 0) > 1800.0:
+                ok_r, _ = gc.check_robots_allowed(warm_url)
+                if not ok_r:
+                    self.con.execute("UPDATE queue SET status='SKIPPED_ROBOTS' WHERE url=?", (qurl,))
+                    self.con.commit()
+                    return True
+                wres = gc.get_with_redirects(warm_url, is_robots=False, return_cookies=True)
+                wb = (wres.get("body") or b"").decode("utf-8", "replace")
+                mt = re.search(r"_CSRF\s*=\s*['\"]([^'\"]+)['\"]", wb)
+                if mt:
+                    store = {"token": mt.group(1), "cookies": wres.get("cookies") or {}, "epoch": now_ep}
+                    by_host[hkey] = store
+            if store and store.get("token"):
+                req_extra_headers["X-CSRF-TOKEN"] = store["token"]
+                req_session_cookies = store.get("cookies") or None
         try:
-            res = gc.get_with_redirects(req_url, is_robots=False, method=method, body_form=body_form,
-                                        body_is_json=body_is_json, referer=referer, extra_headers=extra.get("extra_headers") or {})
+            _gw_kw = dict(method=method, body_form=body_form, body_is_json=body_is_json, referer=referer, extra_headers=req_extra_headers)
+            if req_session_cookies is not None:
+                _gw_kw["session_cookies"] = req_session_cookies
+            res = gc.get_with_redirects(req_url, is_robots=False, **_gw_kw)
         except InterruptedError:
             self.con.execute("UPDATE queue SET status='PENDING' WHERE url=?", (qurl,))
             self.con.commit()
@@ -1612,6 +1812,20 @@ class MessageExtension:
         headers = res.get("headers") or {}
         ct = str(headers.get("content-type") or "")
         final_url = res.get("final_url") or req_url
+
+        if fam == "sz_hdjlpt" and body:
+            try:
+                raw_j = json.loads(body.decode("utf-8", "replace"))
+                dl = (raw_j.get("data") or {}).get("list") if isinstance(raw_j, dict) else None
+                if isinstance(dl, list):
+                    for it_r in dl:
+                        if isinstance(it_r, dict):
+                            for pk in ("nickname", "nickName", "ip", "ipPlace", "userType", "phone", "mobile"):
+                                if pk in it_r:
+                                    it_r.pop(pk, None)
+                    body = json.dumps(raw_j, ensure_ascii=False).encode("utf-8")
+            except Exception:
+                pass
 
         # Save raw public response only on controlled lab disk (never synced local or git)
         raw_path = ""
@@ -1762,10 +1976,22 @@ class MessageExtension:
 
             # Enqueue detail tasks for items needing detail body or reply enrichment
             enq_details = 0
+            skip_pre2026_det = 0
+            skip_inline_complete_det = 0
             if not cfg.get("skip_details"):
                 items_det = items[:int(cfg.get("probe_detail_sample_max") or 6)] if probe_iso else items
                 det_prio = 715.0 if probe_iso else PRIORITY_LIST
                 for it in items_det:
+                    if not probe_iso and not cfg.get("allow_pre2026_detail") and is_pre2026_date_str(it.get("post_date")):
+                        skip_pre2026_det += 1
+                        continue
+                    if not probe_iso:
+                        b_txt = str(it.get("body") or "").strip()
+                        r_txt = str(it.get("reply") or "").strip()
+                        pd_it = parse_date_loose_ymd(it.get("post_date"))
+                        if len(b_txt) >= 20 and len(r_txt) >= 10 and pd_it.startswith("2026"):
+                            skip_inline_complete_det += 1
+                            continue
                     dspec = build_detail_task_spec(cfg, it)
                     if not dspec:
                         continue
@@ -1775,19 +2001,48 @@ class MessageExtension:
                     ok_e = self._enqueue_detail_stable(source_key, dspec, mex, cfg.get("city_id"), det_prio)
                     if ok_e:
                         enq_details += 1
+            # Stop deeper pagination on known reverse-chronological sources once an entire page is pre-2026
+            stop_beyond_2026 = should_stop_past_2026(cfg, req_url, items, probe_iso)
+            cancelled_deep_lists = 0
+            if stop_beyond_2026:
+                cur_c = self.con.execute(
+                    "UPDATE queue SET status='SKIPPED_PAST_2026_FRONTIER', note=? WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING' "
+                    "AND CAST(COALESCE(json_extract(msg_extra,'$.page'),0) AS INTEGER) > ?",
+                    ("all_items_pre2026_on_desc_list_zero_network", source_key, int(page_num)),
+                )
+                cancelled_deep_lists = int(cur_c.rowcount or 0)
+                cfg["pre2026_stop_at_page"] = int(page_num)
+                self.con.commit()
+
+            if skip_pre2026_det or skip_inline_complete_det or stop_beyond_2026:
+                cfg["details_skipped_pre2026_total"] = int(cfg.get("details_skipped_pre2026_total") or 0) + skip_pre2026_det
+                cfg["details_skipped_inline_complete_total"] = int(cfg.get("details_skipped_inline_complete_total") or 0) + skip_inline_complete_det
+                self.save_source_cfg(source_key, cfg)
 
             # Enqueue next list page (disabled during isolated candidate probing until verified & enrolled)
             enq_next_list = False
             tp = parsed.get("total_pages")
             has_next = parsed.get("has_next")
-            if not repeat_page and not probe_iso and has_next is not False and page_num < MAX_PAGES_HARD:
+            if not repeat_page and not probe_iso and not stop_beyond_2026 and has_next is not False and page_num < MAX_PAGES_HARD:
                 if tp is None or page_num < tp:
                     lspec = build_list_task_spec(cfg, page_num + 1)
-                    mex_l = {"page": page_num + 1, "cycle_tag": cycle_tag, "extra_headers": lspec.get("extra_headers"), "p94_cat": "history_backfill"}
+                    cat_next_l = "new_msg" if (cfg.get("priority_new_msg") or fam == "sz_hdjlpt") else "history_backfill"
+                    mex_l = {"page": page_num + 1, "cycle_tag": cycle_tag, "extra_headers": lspec.get("extra_headers"), "p94_cat": cat_next_l}
                     enq_next_list = self.enqueue_msg_task(source_key, "msg_list", lspec, page_num + 1, PRIORITY_LIST, mex_l, cfg.get("city_id"))
 
-            st_src = "EXHAUSTED_PAGES_DONE" if (not enq_next_list) else "PAGINATING"
-            if repeat_page:
+            try:
+                pending_l_cnt = self.con.execute(
+                    "SELECT COUNT(*) FROM queue WHERE msg_source_key=? AND kind='msg_list' AND status IN ('PENDING','RUNNING')",
+                    (source_key,),
+                ).fetchone()[0]
+            except Exception:
+                pending_l_cnt = 0
+            real_has_more = (has_next is not False) and (not repeat_page) and (tp is None or page_num < tp) and page_num < MAX_PAGES_HARD and not stop_beyond_2026
+            if real_has_more and (enq_next_list or pending_l_cnt > 0):
+                st_src = "PAGINATING"
+            else:
+                st_src = "EXHAUSTED_PAGES_DONE"
+            if repeat_page or stop_beyond_2026:
                 st_src = "EXHAUSTED_PAGES_DONE"
             self.con.execute("INSERT OR IGNORE INTO msg_pages(source_key, page_cursor, ids_digest, items_count, first_completed_at) VALUES (?,?,?,?,?)",
                              (source_key, str(page_num), ids_digest, len(items), utc_iso()))

@@ -48,6 +48,20 @@ if not os.path.isfile(os.environ.get("NATIONAL_PRIVACY_RULES") or ""):
 import lxml.html
 import requests
 from requests.adapters import HTTPAdapter
+import ssl as _ssl
+
+
+class P256CurveAdapter(HTTPAdapter):
+    """Standard TLS client curve compatibility (NIST P-256 ECDHE) with full verify=True CA validation."""
+
+    def init_poolmanager(self, *args, **kwargs):
+        ctx = _ssl.create_default_context()
+        try:
+            ctx.set_ecdh_curve("prime256v1")
+        except Exception:
+            pass
+        kwargs["ssl_context"] = ctx
+        return super().init_poolmanager(*args, **kwargs)
 from requests.exceptions import RequestException
 
 import deep_saved_extract_lab as D
@@ -240,7 +254,7 @@ class GlobalCollector:
         self.stop_file = WORK / "STOP"
         self.session = requests.Session()
         adapter = HTTPAdapter(max_retries=0, pool_connections=1, pool_maxsize=1)
-        self.session.mount("https://", adapter)
+        self.session.mount("https://", P256CurveAdapter(max_retries=0, pool_connections=1, pool_maxsize=1))
         self.session.mount("http://", adapter)
         # Never persist cookies from site responses
         self.session.cookies.clear()
@@ -346,7 +360,8 @@ class GlobalCollector:
         return self.raw_http_request_once(url, is_robots, method="GET")
 
     def raw_http_request_once(self, url: str, is_robots: bool, method: str = "GET", body_form=None,
-                              body_is_json: bool = False, referer: str = "", extra_headers: dict | None = None) -> dict:
+                              body_is_json: bool = False, referer: str = "", extra_headers: dict | None = None,
+                              session_cookies: dict | None = None, return_cookies: bool = False) -> dict:
         """One single wire HTTP request, global >=12.5s rate-gated, no redirects, no retries, verify=True, cookies cleared after each call."""
         method = (method or "GET").upper()
         if not self._enforce_global_rate(is_robots):
@@ -356,6 +371,7 @@ class GlobalCollector:
         t0_m = time.monotonic()
         t0_w = time.time()
         status, nbytes, headers_out, body, note = 0, 0, {}, b"", ""
+        cookies_captured = None
         truncated_flag = False
         hdrs = {"User-Agent": UA, "Accept": "text/html,application/json,application/pdf,application/msword,*/*;q=0.7"}
         if method != "GET" or referer or extra_headers:
@@ -376,7 +392,11 @@ class GlobalCollector:
                     kwargs["json"] = body_form
                 else:
                     kwargs["data"] = body_form
+            if session_cookies:
+                kwargs["cookies"] = dict(session_cookies)
             with self.session.request(method, url, **kwargs) as resp:
+                if return_cookies:
+                    cookies_captured = dict(self.session.cookies.items())
                 status = int(resp.status_code)
                 headers_out = {k.lower(): v for k, v in resp.headers.items()}
                 chunks, total = [], 0
@@ -450,10 +470,14 @@ class GlobalCollector:
                 pass
             self.block_host(host, ra_s, "HTTP_429_RATE_LIMITED")
             raise HostBlockedNow(f"HTTP 429 from {host}: host circuit open {ra_s}s")
-        return {"url": url, "status": status, "headers": headers_out, "body": body, "note": note, "bytes": nbytes, "truncated": truncated_flag}
+        out_r = {"url": url, "status": status, "headers": headers_out, "body": body, "note": note, "bytes": nbytes, "truncated": truncated_flag}
+        if return_cookies and cookies_captured is not None:
+            out_r["cookies"] = cookies_captured
+        return out_r
 
     def get_with_redirects(self, url: str, is_robots: bool = False, method: str = "GET", body_form=None,
-                           body_is_json: bool = False, referer: str = "", extra_headers: dict | None = None) -> dict:
+                           body_is_json: bool = False, referer: str = "", extra_headers: dict | None = None,
+                           session_cookies: dict | None = None, return_cookies: bool = False) -> dict:
         method = (method or "GET").upper()
         cur = canonicalize_url(url, self.https_hosts)
         hops = 0
@@ -465,7 +489,7 @@ class GlobalCollector:
                 raise HostBlockedNow(f"host {host} blocked: {bh}")
             if not is_robots and not url_allowed(cur):
                 return {"url": cur, "status": 0, "body": b"", "headers": {}, "note": "URL_DISALLOWED_BY_POLICY", "bytes": 0}
-            r = self.raw_http_request_once(cur, is_robots, method=method, body_form=body_form, body_is_json=body_is_json, referer=referer, extra_headers=extra_headers)
+            r = self.raw_http_request_once(cur, is_robots, method=method, body_form=body_form, body_is_json=body_is_json, referer=referer, extra_headers=extra_headers, session_cookies=session_cookies, return_cookies=return_cookies)
             if r["status"] in (301, 302, 303, 307, 308) and r["headers"].get("location"):
                 loc = urllib.parse.urljoin(cur, r["headers"]["location"])
                 loc_can = canonicalize_url(loc, self.https_hosts)
@@ -803,10 +827,23 @@ class GlobalCollector:
                 ).fetchall()}
             except Exception:
                 prio_detail_urls = set()
-        if prio_detail_urls:
+        if prio_detail_urls and chosen_band == 145:
             prio_band_cands = [r for r in band_cands if r["url"] in prio_detail_urls]
             if prio_band_cands:
                 r_band = min(prio_band_cands, key=lambda r: (str(r["added_at"] or ""), r["url"]))
+            else:
+                r_band = min(band_cands, key=key_fn)
+        elif chosen_band == 144:
+            prio_list_urls = set()
+            try:
+                prio_list_urls = {x[0] for x in self.db.con.execute(
+                    "SELECT queue_url FROM p94_band_members WHERE band_no=144 AND category='prio_2026_list'"
+                ).fetchall()}
+            except Exception:
+                prio_list_urls = set()
+            prio_list_cands = [r for r in band_cands if r["url"] in prio_list_urls] if prio_list_urls else []
+            if prio_list_cands:
+                r_band = min(prio_list_cands, key=lambda r: (-float(r["priority"] or 720), str(r["added_at"] or ""), r["url"]))
             else:
                 r_band = min(band_cands, key=key_fn)
         else:

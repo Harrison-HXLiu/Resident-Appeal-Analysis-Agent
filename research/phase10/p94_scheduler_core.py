@@ -45,6 +45,101 @@ def sha256_hex(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
+def parse_date_loose_ymd_s(val) -> str:
+    """Parse YYYY-MM-DD from ISO-like strings or 10/13-digit epoch values; '' when not confidently parseable."""
+    if val is None or isinstance(val, bool):
+        return ""
+    if isinstance(val, (int, float)):
+        fv = float(val)
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        if 946684800000.0 <= fv < 4102444800000.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv / 1000.0 + 8 * 3600))
+        return ""
+    s = str(val).strip()
+    if not s:
+        return ""
+    if re.fullmatch(r"\d{10}(\.\d+)?", s):
+        fv = float(s)
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        return ""
+    if re.fullmatch(r"\d{13}", s):
+        fv = float(s) / 1000.0
+        if 946684800.0 <= fv < 4102444800.0:
+            return time.strftime("%Y-%m-%d", time.gmtime(fv + 8 * 3600))
+        return ""
+    if re.fullmatch(r"(?:19|20)\d{6}", s):
+        y, mo, d = int(s[:4]), int(s[4:6]), int(s[6:8])
+        if 1 <= mo <= 12 and 1 <= d <= 31:
+            import datetime as _dt
+            try:
+                _dt.date(y, mo, d)
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+            except ValueError:
+                return ""
+    m = re.match(r"^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if 1990 <= y <= 2100 and 1 <= mo <= 12 and 1 <= d <= 31:
+            import datetime as _dt
+            try:
+                _dt.date(y, mo, d)
+                return f"{y:04d}-{mo:02d}-{d:02d}"
+            except ValueError:
+                return ""
+    return ""
+
+
+def is_pre2026_date_str_s(val) -> bool:
+    d = parse_date_loose_ymd_s(val)
+    return bool(d and d < "2026-01-01")
+
+
+def _detail_2026_sql_clause(col_expr: str = "q.msg_extra") -> str:
+    """SQL predicate excluding fallback.post_date strings with explicit YYYY[-/年] year in 1900..2025.
+
+    Leaves empty/epoch timestamps/unknown formats for Python-side verification so we never false-positive on non-dates.
+    """
+    pd = f"COALESCE(json_extract({col_expr},'$.fallback.post_date'),'')"
+    return (
+        f"AND NOT ("
+        f"(length({pd}) >= 7 AND substr({pd},5,1) IN ('-','/','年') "
+        f"AND substr({pd},1,4) GLOB '[0-9][0-9][0-9][0-9]' "
+        f"AND CAST(substr({pd},1,4) AS INTEGER) BETWEEN 1900 AND 2025)"
+        f" OR (length({pd}) = 8 AND {pd} GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' "
+        f"AND CAST(substr({pd},1,4) AS INTEGER) BETWEEN 1900 AND 2025)"
+        f")"
+    )
+
+
+def _row_post_date_from_extra(msg_extra_s) -> str:
+    if not msg_extra_s:
+        return ""
+    try:
+        fb = (json.loads(msg_extra_s) or {}).get("fallback") or {}
+        return parse_date_loose_ymd_s(fb.get("post_date")) if isinstance(fb, dict) else ""
+    except Exception:
+        return ""
+
+
+def _row_date_rank(row) -> int:
+    """2 = explicit H2 2026 (>=2026-07-01), 1 = explicit H1 2026 (2026-01-01..06-30), 0 = unknown/non-2026 date."""
+    pd = _row_post_date_from_extra(row[4] if len(row) > 4 else None)
+    if pd >= "2026-07-01":
+        return 2
+    if pd >= "2026-01-01":
+        return 1
+    return 0
+
+
+def _keep_detail_row_2026(row) -> bool:
+    pd = _row_post_date_from_extra(row[4] if len(row) > 4 else None)
+    if pd and pd < "2026-01-01":
+        return False
+    return True
+
+
 def _add_column_if_missing(conn, table: str, col: str, decl: str) -> None:
     cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
     if col not in cols:
@@ -307,10 +402,13 @@ def enqueue_due_reply_refreshes_v4(conn, now: float | None = None, max_enq: int 
     ).fetchall()
     state_due = {r[0]: (float(r[1]) if r[1] is not None else None) for r in st_rows}
 
-    # Two classes: (A) unreplied clean records (need reply most) checked after cooldown from first observation; (B) already-replied records on long re-check
+    # Phase 10 focus: reply refresh only for 2026 clean records with non-empty body (never loop on 2025/empty-body shells).
+    # masked_json stores body under 'content' and 'content_masked' (p92_message_collector.ingest_items).
     recs = conn.execute(
         "SELECT record_id, msg_source_key, COALESCE(NULLIF(detail_url,''), NULLIF(source_url,''), ''), has_reply, detail_enriched, post_date, updated_at, first_saved_at "
-        "FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0"
+        "FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0 "
+        "AND post_date >= '2026-01-01' "
+        "AND COALESCE(NULLIF(json_extract(masked_json,'$.content'),''), NULLIF(json_extract(masked_json,'$.content_masked'),''), '') != ''"
     ).fetchall()
 
     def sort_key(r):
@@ -323,9 +421,13 @@ def enqueue_due_reply_refreshes_v4(conn, now: float | None = None, max_enq: int 
     skipped_cooldown = 0
     skipped_hostblock = 0
     skipped_no_detail_spec = 0
+    per_src_rr: dict[str, int] = {}
+    rr_src_cap = max(2, int(max_enq) // 2)
     for rid, sk, du, hr, de, pd_s, up_iso, fs_iso in recs:
         if enq >= max_enq or pend_rr + enq >= max_pending_refresh:
             break
+        if per_src_rr.get(sk, 0) >= rr_src_cap:
+            continue
         if rid in busy_rids:
             continue
         if src_status.get(sk) in (None, "BLOCKED_REFUSED", "STOPPED_PARSER_MISMATCH", "CANDIDATE_REJECTED"):
@@ -397,6 +499,7 @@ def enqueue_due_reply_refreshes_v4(conn, now: float | None = None, max_enq: int 
             (u_q, now),
         )
         conn.execute("INSERT OR REPLACE INTO p94_task_category(queue_url, category, assigned_epoch) VALUES (?, 'reply_enrich', ?)", (u_q, now))
+        per_src_rr[sk] = per_src_rr.get(sk, 0) + 1
         enq += 1
 
     conn.commit()
@@ -1097,9 +1200,10 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     conn.execute("DELETE FROM p94_band_members WHERE queue_url NOT IN (SELECT url FROM queue WHERE status='PENDING')")
 
     # 1) Compute desired URL sets for each of the 3 bands
+    # Bound reply refresh share so Band 145 always keeps most slots for 2026 initial detail enrichment
     reply_urls = [r[0] for r in conn.execute(
         "SELECT url FROM queue WHERE status='PENDING' AND kind='msg_reply_refresh' ORDER BY added_at ASC LIMIT ?",
-        (REPLY_TARGET_PEND,),
+        (min(REPLY_TARGET_PEND, 40),),
     ).fetchall()]
     # Band 145 priority guarantee for naturally-due reply refresh jobs (originally intended by reply_urls first):
     # Collector picks within a band by host_done ascending, so mixing due reply-refresh with a 390-detail buffer
@@ -1107,7 +1211,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     # (priority 725..729) purely to those naturally-due refresh jobs; once they drain (cooldowns bound new arrivals),
     # the 725 pool immediately refills with the detail completion pool below (all remain PENDING at HOLD=700 meanwhile).
     pool_target_145 = max(REPLY_TARGET_PEND, BAND145_POOL_PEND_TARGET)
-    need_reply_slots = 0 if reply_urls else max(0, pool_target_145)
+    need_reply_slots = max(0, pool_target_145 - len(reply_urls))
     detail_urls = []
     if need_reply_slots > 0:
         prov_clean = dict(conn.execute(
@@ -1121,9 +1225,11 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                 f"SELECT q.url, q.msg_source_key, q.added_at, q.req_url, q.msg_extra FROM queue q "
                 f"LEFT JOIN msg_source_cfg c ON c.source_key=q.msg_source_key "
                 f"WHERE q.status='PENDING' AND q.kind='msg_detail' AND COALESCE(c.status,'') NOT IN ({dead_ph}) "
-                f"ORDER BY q.added_at ASC LIMIT 6000",
+                f"AND COALESCE(c.status,'') NOT LIKE 'STOPPED%' {_detail_2026_sql_clause('q.msg_extra')} "
+                f"ORDER BY q.added_at ASC LIMIT 12000",
                 dead_detail_src_statuses,
             ).fetchall()
+            drows = [r for r in drows if _keep_detail_row_2026(r)]
         except Exception:
             drows = [(r[0], r[1], r[2], '', None) for r in conn.execute("SELECT url, msg_source_key, added_at FROM queue WHERE status='PENDING' AND kind='msg_detail' ORDER BY added_at ASC LIMIT 6000").fetchall()]
         rec_info = {}
@@ -1194,9 +1300,13 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                 per_src_lists = []
                 for psk in sorted(prio_sk_list):
                     rr = conn.execute(
-                        "SELECT url, msg_source_key, added_at, req_url, msg_extra FROM queue WHERE status='PENDING' AND kind='msg_detail' AND msg_source_key=? ORDER BY added_at ASC LIMIT ?",
-                        (psk, per_src_cap),
+                        f"SELECT url, msg_source_key, added_at, req_url, msg_extra FROM queue WHERE status='PENDING' AND kind='msg_detail' AND msg_source_key=? "
+                        f"{_detail_2026_sql_clause('queue.msg_extra')} ORDER BY added_at ASC LIMIT ?",
+                        (psk, max(per_src_cap * 4, 200)),
                     ).fetchall()
+                    rr = [r for r in rr if _keep_detail_row_2026(r)]
+                    rr.sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
+                    rr = rr[:per_src_cap]
                     if rr:
                         per_src_lists.append(list(rr))
                 # round-robin across priority sources up to 60 slots
@@ -1223,8 +1333,15 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         used_sel_u = cand_set_u | prio_src_u
         rest = [r for r in drows if r[0] not in used_sel_u]
 
-        t0_rows = sorted([r for r in rest if _tier_of(r) == 0], key=lambda r: (int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
-        t1_rows = sorted([r for r in rest if _tier_of(r) == 1], key=lambda r: (int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
+        src_h2_map = {}
+        try:
+            src_h2_map = {r[0]: int(r[1] or 0) for r in conn.execute(
+                "SELECT msg_source_key, COUNT(*) FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0 AND post_date>='2026-07-01' GROUP BY msg_source_key"
+            ).fetchall()}
+        except Exception:
+            src_h2_map = {}
+        t0_rows = sorted([r for r in rest if _tier_of(r) == 0], key=lambda r: (-_row_date_rank(r), -int(src_h2_map.get(r[1], 0) or 0), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
+        t1_rows = sorted([r for r in rest if _tier_of(r) == 1], key=lambda r: (-_row_date_rank(r), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
         t2_rows = sorted([r for r in rest if _tier_of(r) in (2, 3)], key=lambda r: (_tier_of(r), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
 
         rem = max(0, need_reply_slots - len(cand_sel) - len(prio_src_sel))
@@ -1248,12 +1365,125 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
 
     band145_urls = list(dict.fromkeys(reply_urls + detail_urls))
 
-    # Band 144: active frontier job URLs (new_msg frontier)
+    # Band 144: frontier chain URLs (stay at exact 720.0 priority, category new_msg)
+    promoted_2026_list_urls = []
+    prio144_prio_map: dict[str, float] = {}
     band144_urls = [r[0] for r in conn.execute(
         "SELECT j.queue_url FROM p94_frontier_jobs j JOIN queue q ON q.url=j.queue_url "
         "WHERE q.status='PENDING' ORDER BY j.enqueued_epoch ASC LIMIT ?",
         (NEW_TARGET_PEND,),
     ).fetchall()]
+    band144_frontier_set = set(band144_urls)
+
+    # Recent list net-new yield per source from completed list notes (filter out zero-yield deep re-scrapes)
+    recent_nc: dict[str, list[int]] = {}
+    try:
+        for sk_r, note_r in conn.execute(
+            "SELECT msg_source_key, note FROM queue WHERE kind='msg_list' AND status LIKE 'DONE%' AND note IS NOT NULL AND note != '' "
+            "ORDER BY fetched_at DESC LIMIT 4000"
+        ).fetchall():
+            if not sk_r or len(recent_nc.get(sk_r, [])) >= 6:
+                continue
+            nc_v = None
+            try:
+                jn = json.loads(note_r)
+                if isinstance(jn, dict) and jn.get("new_clean") is not None:
+                    nc_v = int(jn.get("new_clean") or 0)
+            except Exception:
+                mn = re.search(r"new_clean[+=](\d+)", str(note_r))
+                if mn:
+                    nc_v = int(mn.group(1))
+            if nc_v is not None:
+                recent_nc.setdefault(sk_r, []).append(nc_v)
+    except Exception:
+        recent_nc = {}
+
+    src_cfg_map: dict[str, tuple] = {}
+    try:
+        for sk_c, fam_c, cj_c in conn.execute("SELECT source_key, family, config_json FROM msg_source_cfg").fetchall():
+            try:
+                src_cfg_map[sk_c] = (fam_c, json.loads(cj_c) if cj_c else {})
+            except Exception:
+                src_cfg_map[sk_c] = (fam_c, {})
+    except Exception:
+        src_cfg_map = {}
+
+    def _list_tier_priority(sk_l: str) -> float:
+        fam_l, cfg_l = src_cfg_map.get(sk_l, ("", {}))
+        if fam_l == "sz_hdjlpt" or cfg_l.get("priority_new_msg") is True:
+            return 724.0
+        rec_l = recent_nc.get(sk_l) or []
+        if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
+            return 0.0  # recent 4 pages all zero net-new -> keep out of fast 2026 list lane
+        return 722.0
+
+    # Explicit high-yield inline list sources (priority_new_msg) -> tier 724.0 (sz_hdjlpt inline or verified inline sources)
+    try:
+        b144_set0 = set(band144_urls)
+        inline_rows = conn.execute(
+            "SELECT q.url, q.msg_source_key FROM queue q JOIN msg_source_cfg c ON c.source_key=q.msg_source_key "
+            "WHERE q.status='PENDING' AND q.kind='msg_list' AND c.status IN ('PAGINATING','EXHAUSTED_PAGES_DONE') "
+            "AND COALESCE(json_extract(c.config_json,'$.priority_new_msg'),0)=1 "
+            "ORDER BY CAST(q.added_at AS REAL) ASC, q.added_at ASC LIMIT ?",
+            (max(NEW_TARGET_PEND, 80),),
+        ).fetchall()
+        for u_in, sk_in in inline_rows:
+            if u_in not in b144_set0 and len(band144_urls) < max(NEW_TARGET_PEND, 80):
+                band144_urls.append(u_in)
+                b144_set0.add(u_in)
+                promoted_2026_list_urls.append(u_in)
+                prio144_prio_map[u_in] = 724.0 if src_cfg_map.get(sk_in, ("", {}))[0] == "sz_hdjlpt" else 723.0
+    except Exception:
+        pass
+
+    # Promote verified 2026-producing message list pages into Band 144 (excluding recent zero-yield sources)
+    try:
+        b144_set1 = set(band144_urls)
+        src_2026_yield = {}
+        for sk_y, h2c, yc in conn.execute(
+            "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-07-01' THEN 1 ELSE 0 END), COUNT(*) FROM msg_records "
+            "WHERE in_clean_candidates=1 AND in_historical=0 AND post_date>='2026-01-01' GROUP BY msg_source_key HAVING COUNT(*)>=10"
+        ).fetchall():
+            src_2026_yield[sk_y] = (int(h2c or 0), int(yc or 0))
+        extra_flag_sk = {sk for sk in src_cfg_map if src_cfg_map[sk][0] == "sz_hdjlpt" or src_cfg_map[sk][1].get("priority_new_msg") or src_cfg_map[sk][1].get("priority_2026_source")}
+        for sk_y in extra_flag_sk:
+            src_2026_yield.setdefault(sk_y, (0, 0))
+        # Drop candidates whose recent pages show zero net-new (unless sz_hdjlpt)
+        src_2026_yield = {sk: v for sk, v in src_2026_yield.items() if _list_tier_priority(sk) > 0}
+        if src_2026_yield:
+            ph_y = ",".join("?" * len(src_2026_yield))
+            lrows_26 = conn.execute(
+                f"SELECT q.url, q.msg_source_key, COALESCE(CAST(json_extract(q.msg_extra,'$.page') AS INTEGER),1) AS pg, q.added_at "
+                f"FROM queue q JOIN msg_source_cfg c ON c.source_key=q.msg_source_key "
+                f"WHERE q.status='PENDING' AND q.kind='msg_list' AND c.status IN ('PAGINATING','EXHAUSTED_PAGES_DONE') "
+                f"AND q.msg_source_key IN ({ph_y}) LIMIT 4000",
+                tuple(sorted(src_2026_yield.keys())),
+            ).fetchall()
+            per_src_rows = {}
+            for u_y, sk_y, pg_y, ad_y in lrows_26:
+                per_src_rows.setdefault(sk_y, []).append((int(pg_y or 1), str(ad_y or ''), u_y))
+            src_order = sorted(src_2026_yield.keys(), key=lambda s: (-int(_list_tier_priority(s)), -src_2026_yield[s][0], -src_2026_yield[s][1], s))
+            for s in src_order:
+                per_src_rows.get(s, []).sort()
+            idx_round = 0
+            cap_144_total = max(NEW_TARGET_PEND, 160)
+            while len(band144_urls) < cap_144_total and idx_round < 60:
+                added_this = False
+                for s in src_order:
+                    lst_s = per_src_rows.get(s) or []
+                    if idx_round < len(lst_s):
+                        u_c = lst_s[idx_round][2]
+                        if u_c not in b144_set1 and len(band144_urls) < cap_144_total:
+                            band144_urls.append(u_c)
+                            b144_set1.add(u_c)
+                            promoted_2026_list_urls.append(u_c)
+                            prio144_prio_map[u_c] = _list_tier_priority(s)
+                            added_this = True
+                if not added_this:
+                    break
+                idx_round += 1
+    except Exception:
+        pass
 
     # Band 143: current slot owner's category ONLY
     band143_urls = []
@@ -1424,6 +1654,9 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             conn.execute(f"UPDATE queue SET priority=? WHERE status='PENDING' AND url IN ({ph})", [HOLD_PRIORITY] + chunk)
             conn.execute(f"DELETE FROM p94_band_members WHERE queue_url IN ({ph})", chunk)
 
+    # Tag all non-frontier promoted list URLs in band144 as prio_2026_list (priority tiers 724/723/722 honored by collector)
+    tag_inline_urls = [u for u in band144_urls if u not in band144_frontier_set]
+
     # 3) Promote desired URLs to exact band priorities and record band/category tags
     for band_no, prio, cat in ((145, BAND_REPLY_PRIORITY, "reply_enrich"), (144, BAND_NEW_PRIORITY, "new_msg"), (143, BAND_SHARED_PRIORITY, slot_owner)):
         urls = [u for u, v in desired_map.items() if v[0] == band_no]
@@ -1432,7 +1665,12 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         for i in range(0, len(urls), 400):
             chunk = urls[i:i + 400]
             ph = ",".join("?" * len(chunk))
-            conn.execute(f"UPDATE queue SET priority=? WHERE status='PENDING' AND url IN ({ph})", [prio] + chunk)
+            if band_no == 144 and prio144_prio_map:
+                for u_one in chunk:
+                    p_one = prio144_prio_map.get(u_one, BAND_NEW_PRIORITY)
+                    conn.execute("UPDATE queue SET priority=? WHERE status='PENDING' AND url=?", (float(p_one), u_one))
+            else:
+                conn.execute(f"UPDATE queue SET priority=? WHERE status='PENDING' AND url IN ({ph})", [prio] + chunk)
             for u in chunk:
                 conn.execute(
                     "INSERT OR REPLACE INTO p94_band_members(queue_url, band_no, category, assigned_epoch) VALUES (?, ?, ?, ?)",
@@ -1442,6 +1680,14 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                     "INSERT OR REPLACE INTO p94_task_category(queue_url, category, assigned_epoch) VALUES (?, ?, ?)",
                     (u, cat, now),
                 )
+    if tag_inline_urls:
+        try:
+            for i in range(0, len(tag_inline_urls), 400):
+                chunk_t = tag_inline_urls[i:i + 400]
+                ph_t = ",".join("?" * len(chunk_t))
+                conn.execute(f"UPDATE p94_band_members SET category='prio_2026_list' WHERE queue_url IN ({ph_t})", chunk_t)
+        except Exception:
+            pass
     # Tag explicit priority-2026 detail selections in band_members so collector host_done sort never starves them
     if "prio_src_sel" in locals() and prio_src_sel:
         try:
