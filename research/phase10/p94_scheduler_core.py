@@ -1213,6 +1213,44 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     pool_target_145 = max(REPLY_TARGET_PEND, BAND145_POOL_PEND_TARGET)
     need_reply_slots = max(0, pool_target_145 - len(reply_urls))
     detail_urls = []
+    prio_detail_tag_urls: list[str] = []
+    src_det_yield: dict[str, tuple[int, int]] = {}
+    try:
+        _d_yield_acc: dict[str, list[int]] = {}
+        for sk_dy, note_dy in conn.execute(
+            "SELECT msg_source_key, note FROM queue WHERE kind='msg_detail' AND status='DONE_MSG_DETAIL' "
+            "AND fetched_at >= ? AND note IS NOT NULL ORDER BY fetched_at DESC LIMIT 4000",
+            (utc_iso(now - 86400.0),),
+        ).fetchall():
+            if not sk_dy:
+                continue
+            nc_dy = 0
+            try:
+                jd = json.loads(note_dy or "{}")
+                if isinstance(jd, dict):
+                    nc_dy = int(jd.get("new_clean") or 0)
+            except Exception:
+                mn_dy = re.search(r"new_clean[+=](\d+)", str(note_dy or ""))
+                nc_dy = int(mn_dy.group(1)) if mn_dy else 0
+            ent = _d_yield_acc.setdefault(sk_dy, [0, 0])
+            ent[0] += 1
+            ent[1] += nc_dy
+        src_det_yield = {k: (int(v[0]), int(v[1])) for k, v in _d_yield_acc.items()}
+    except Exception:
+        src_det_yield = {}
+
+    def _det_yield_tier(sk_d: str) -> int:
+        # 0 = proven >=50% detail new_clean over >=5 tasks (last 24h); 2 = proven 0 or <5% new_clean over enough tasks; 1 = middle/untested
+        st_d = src_det_yield.get(sk_d or "")
+        if not st_d:
+            return 1
+        t_d, nc_d = st_d
+        if t_d >= 10 and (nc_d == 0 or (t_d >= 30 and nc_d * 20 < t_d)):
+            return 2
+        if t_d >= 5 and nc_d * 2 >= t_d:
+            return 0
+        return 1
+
     if need_reply_slots > 0:
         prov_clean = dict(conn.execute(
             "SELECT COALESCE(c.source_key,''), COUNT(*) FROM msg_records r JOIN msg_source_cfg c ON r.msg_source_key=c.source_key "
@@ -1248,14 +1286,26 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         except Exception:
             cand_sk_set = set()
 
-        def _tier_of(row):
-            u, sk_m, ad, ru, me_s = row
-            dk = ru or ''
-            if me_s:
+        def _detail_key_of_q(row_q):
+            dk_q = row_q[3] or row_q[0] or ''
+            if row_q[4]:
                 try:
-                    dk = json.loads(me_s).get('detail_key_url') or dk
+                    dk_q = json.loads(row_q[4]).get('detail_key_url') or dk_q
                 except Exception:
                     pass
+            return dk_q
+
+        def _is_fresh_q(row_q):
+            # Never re-fetch rows already saved in msg_records as initial msg_detail tasks:
+            # re-fetches only produce updated_existing (0 net-new), while reply checks use msg_reply_refresh.
+            return _detail_key_of_q(row_q) not in rec_info and (row_q[3] or '') not in rec_info
+
+        fresh_drows = [r for r in drows if _is_fresh_q(r)]
+        saved_drows = [r for r in drows if not _is_fresh_q(r)]
+
+        def _tier_of(row):
+            u, sk_m, ad, ru, me_s = row
+            dk = _detail_key_of_q(row)
             hr, has_rd, inc = rec_info.get(dk) or rec_info.get(ru or '', (0, 0, 0))
             if inc == 0:
                 return 0
@@ -1267,7 +1317,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                 return 3
             return 4
 
-        cand_rows = [r for r in drows if r[1] in cand_sk_set]
+        cand_rows = [r for r in fresh_drows if r[1] in cand_sk_set]
         if cand_sk_set:
             try:
                 seen_c = {r[0] for r in cand_rows}
@@ -1295,6 +1345,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             prio_sk_list = [r[0] for r in conn.execute(
                 "SELECT source_key FROM msg_source_cfg WHERE status IN ('PAGINATING','EXHAUSTED_PAGES_DONE') AND COALESCE(json_extract(config_json,'$.priority_2026_source'),0)=1"
             ).fetchall()]
+            prio_sk_list = [s for s in prio_sk_list if _det_yield_tier(s) != 2]
             if prio_sk_list and need_reply_slots > 0:
                 per_src_cap = max(6, int(need_reply_slots * 0.25))
                 per_src_lists = []
@@ -1304,7 +1355,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                         f"{_detail_2026_sql_clause('queue.msg_extra')} ORDER BY added_at ASC LIMIT ?",
                         (psk, max(per_src_cap * 4, 200)),
                     ).fetchall()
-                    rr = [r for r in rr if _keep_detail_row_2026(r)]
+                    rr = [r for r in rr if _keep_detail_row_2026(r) and _is_fresh_q(r)]
                     rr.sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
                     rr = rr[:per_src_cap]
                     if rr:
@@ -1331,37 +1382,51 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             prio_src_sel = []
         prio_src_u = {r[0] for r in prio_src_sel}
         used_sel_u = cand_set_u | prio_src_u
-        rest = [r for r in drows if r[0] not in used_sel_u]
+        rest_fresh = [r for r in fresh_drows if r[0] not in used_sel_u]
 
-        src_h2_map = {}
-        try:
-            src_h2_map = {r[0]: int(r[1] or 0) for r in conn.execute(
-                "SELECT msg_source_key, COUNT(*) FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0 AND post_date>='2026-07-01' GROUP BY msg_source_key"
-            ).fetchall()}
-        except Exception:
-            src_h2_map = {}
-        t0_rows = sorted([r for r in rest if _tier_of(r) == 0], key=lambda r: (-_row_date_rank(r), -int(src_h2_map.get(r[1], 0) or 0), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
-        t1_rows = sorted([r for r in rest if _tier_of(r) == 1], key=lambda r: (-_row_date_rank(r), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
-        t2_rows = sorted([r for r in rest if _tier_of(r) in (2, 3)], key=lambda r: (_tier_of(r), int(prov_clean.get(r[1], 0) or 0), str(r[2] or ''), r[0]))
+        # Group fresh unseen 2026 details by source, then round-robin interleave within each measured detail-yield tier
+        # so one source cannot hog hundreds of slots (and then get skipped by collector host ordering) while peers starve.
+        by_sk_fresh: dict[str, list] = {}
+        for r in rest_fresh:
+            by_sk_fresh.setdefault(r[1] or '', []).append(r)
+        for sk_b in by_sk_fresh:
+            by_sk_fresh[sk_b].sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
+        interleaved_fresh: list = []
+        seen_fresh_u = set(used_sel_u)
+        for yt in (0, 1, 2):
+            sks_yt = sorted([s for s in by_sk_fresh if _det_yield_tier(s) == yt], key=lambda s: (-len(by_sk_fresh[s]), s))
+            buckets_yt = [by_sk_fresh[s] for s in sks_yt]
+            idx_b = 0
+            while True:
+                any_b = False
+                for bsk, blst in zip(sks_yt, buckets_yt):
+                    if idx_b < len(blst):
+                        cand_r = blst[idx_b]
+                        if cand_r[0] not in seen_fresh_u:
+                            interleaved_fresh.append(cand_r)
+                            seen_fresh_u.add(cand_r[0])
+                        any_b = True
+                if not any_b:
+                    break
+                idx_b += 1
 
         rem = max(0, need_reply_slots - len(cand_sel) - len(prio_src_sel))
-        n0 = min(len(t0_rows), max(rem - len(t1_rows), int(rem * 0.70)))
-        n1 = min(len(t1_rows), int(rem * 0.20))
-        sel_t0 = t0_rows[:n0]
-        sel_t1 = t1_rows[:n1]
-        used = len(sel_t0) + len(sel_t1)
-        n2 = max(0, min(len(t2_rows), rem - used))
-        sel_t2 = t2_rows[:n2]
-        sel_urls = [r[0] for r in (cand_sel + prio_src_sel + sel_t0 + sel_t1 + sel_t2)]
+        sel_t0 = interleaved_fresh[:rem]
+        sel_urls = list(dict.fromkeys([r[0] for r in cand_sel] + [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0]))
         if len(sel_urls) < need_reply_slots:
             have = set(sel_urls)
-            for r in drows:
+            saved_sorted = sorted(saved_drows, key=lambda r: (_tier_of(r), str(r[2] or ''), r[0]))
+            for r in saved_sorted + drows:
                 if len(sel_urls) >= need_reply_slots:
                     break
                 if r[0] not in have:
                     sel_urls.append(r[0])
                     have.add(r[0])
         detail_urls = sel_urls
+        # Diverse tag pool for collector Band 145 direct pick (source-interleaved fresh details + flagged priority sources)
+        prio_detail_tag_urls = list(dict.fromkeys(
+            [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0[:120]] + [r[0] for r in cand_sel]
+        ))[:180]
 
     band145_urls = list(dict.fromkeys(reply_urls + detail_urls))
 
@@ -1399,14 +1464,17 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         recent_nc = {}
 
     src_cfg_map: dict[str, tuple] = {}
+    src_status_map: dict[str, str] = {}
     try:
-        for sk_c, fam_c, cj_c in conn.execute("SELECT source_key, family, config_json FROM msg_source_cfg").fetchall():
+        for sk_c, fam_c, cj_c, st_c in conn.execute("SELECT source_key, family, config_json, status FROM msg_source_cfg").fetchall():
+            src_status_map[sk_c] = st_c or ""
             try:
                 src_cfg_map[sk_c] = (fam_c, json.loads(cj_c) if cj_c else {})
             except Exception:
                 src_cfg_map[sk_c] = (fam_c, {})
     except Exception:
         src_cfg_map = {}
+        src_status_map = {}
 
     def _list_tier_priority(sk_l: str) -> float:
         fam_l, cfg_l = src_cfg_map.get(sk_l, ("", {}))
@@ -1414,7 +1482,12 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             return 724.0
         rec_l = recent_nc.get(sk_l) or []
         if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
-            return 0.0  # recent 4 pages all zero net-new -> keep out of fast 2026 list lane
+            # Non-inline lists legitimately have list inline new_clean==0 while their detail tasks produce net-new rows;
+            # exempt only still-forward-paginating sources with proven >=30% detail new_clean over >=5 tasks.
+            dt_st = src_det_yield.get(sk_l)
+            dt_t, dt_nc = dt_st if dt_st else (0, 0)
+            if src_status_map.get(sk_l, "") != "PAGINATING" or dt_t < 5 or dt_nc * 10 < dt_t * 3:
+                return 0.0
         return 722.0
 
     # Explicit high-yield inline list sources (priority_new_msg) -> tier 724.0 (sz_hdjlpt inline or verified inline sources)
@@ -1688,11 +1761,10 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                 conn.execute(f"UPDATE p94_band_members SET category='prio_2026_list' WHERE queue_url IN ({ph_t})", chunk_t)
         except Exception:
             pass
-    # Tag explicit priority-2026 detail selections in band_members so collector host_done sort never starves them
-    if "prio_src_sel" in locals() and prio_src_sel:
+    # Tag source-diverse fresh detail selections in band_members for collector direct Band 145 pick
+    if prio_detail_tag_urls:
         try:
-            purls_tag = [r_p[0] for r_p in prio_src_sel]
-            for u_tag in purls_tag:
+            for u_tag in prio_detail_tag_urls:
                 conn.execute("UPDATE p94_band_members SET category='prio_2026_detail' WHERE queue_url=?", (u_tag,))
         except Exception:
             pass

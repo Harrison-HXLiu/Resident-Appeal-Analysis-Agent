@@ -809,12 +809,50 @@ class GlobalCollector:
             last_picked = {}
             self._band_last_picked = last_picked
         b_idx, starved = choose_band_index(bands, self._sched_turn, last_picked, max_starve_steps=6)
+        # Sliding-window recent host counts prevent BOTH consecutive same-host hammering AND permanent starvation of
+        # hosts with high lifetime cumulative host_done (lifetime host_done alone starved fresh H2 pools on old hosts).
+        recent_hosts = list(getattr(self, "_recent_pick_hosts", None) or [])
+        recent_srcs = list(getattr(self, "_recent_pick_srcs", None) or [])
+
+        def recent_cnt(h_name: str) -> int:
+            return sum(1 for x in recent_hosts if x == h_name)
+
+        def recent_src_cnt(sk_name, band_no: int) -> int:
+            ks = str(sk_name or "")
+            if not ks:
+                return 0
+            cnt_s = 0
+            for item_s in recent_srcs:
+                if isinstance(item_s, tuple) and len(item_s) == 2:
+                    if item_s[0] == band_no and item_s[1] == ks:
+                        cnt_s += 1
+            return cnt_s
+
+        def _ret(row_picked):
+            if row_picked is not None:
+                hh = urllib.parse.urlparse(row_picked["url"]).hostname or ""
+                recent_hosts.append(hh)
+                del recent_hosts[:-24]
+                self._recent_pick_hosts = recent_hosts
+                ks = str(row_picked["msg_source_key"] or "") if "msg_source_key" in row_picked.keys() else ""
+                bb = int(float(row_picked["priority"] or 0) // 5.0)
+                recent_srcs.append((bb, ks))
+                del recent_srcs[:-24]
+                self._recent_pick_srcs = recent_srcs
+            return row_picked
+
+        def _host_of(row_r) -> str:
+            return urllib.parse.urlparse(row_r["url"]).hostname or ""
+
+        def _src_of(row_r):
+            return row_r["msg_source_key"] if "msg_source_key" in row_r.keys() else None
+
         # Every 10th task: global least-visited host rotation (unless starvation guard requires picking a band now)
         if self._sched_turn % 10 == 9 and not starved:
             pool = cands[:400]
             r_host = min(pool, key=key_fn)
             last_picked[int(float(r_host["priority"]) // 5.0)] = self._sched_turn
-            return r_host
+            return _ret(r_host)
 
         top3 = bands[:min(len(bands), 3)]
         chosen_band = top3[b_idx] if top3 else bands[0]
@@ -830,9 +868,12 @@ class GlobalCollector:
         if prio_detail_urls and chosen_band == 145:
             prio_band_cands = [r for r in band_cands if r["url"] in prio_detail_urls]
             if prio_band_cands:
-                r_band = min(prio_band_cands, key=lambda r: (str(r["added_at"] or ""), r["url"]))
+                # Source-level fairness within band 145 first (a source with many department subdomains cannot crowd out
+                # single-domain sources), then host-level fairness (rotate subdomains within source), then FIFO added_at.
+                # Band 144 list picks are counted separately so forward list pagination does not starve band 145 details.
+                r_band = min(prio_band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), str(r["added_at"] or ""), r["url"]))
             else:
-                r_band = min(band_cands, key=key_fn)
+                r_band = min(band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), host_done.get(_host_of(r), 0), str(r["added_at"] or ""), r["url"]))
         elif chosen_band == 144:
             prio_list_urls = set()
             try:
@@ -843,13 +884,13 @@ class GlobalCollector:
                 prio_list_urls = set()
             prio_list_cands = [r for r in band_cands if r["url"] in prio_list_urls] if prio_list_urls else []
             if prio_list_cands:
-                r_band = min(prio_list_cands, key=lambda r: (-float(r["priority"] or 720), str(r["added_at"] or ""), r["url"]))
+                r_band = min(prio_list_cands, key=lambda r: (-float(r["priority"] or 720), recent_src_cnt(_src_of(r), 144), recent_cnt(_host_of(r)), str(r["added_at"] or ""), r["url"]))
             else:
                 r_band = min(band_cands, key=key_fn)
         else:
             r_band = min(band_cands, key=key_fn)
         last_picked[chosen_band] = self._sched_turn
-        return r_band
+        return _ret(r_band)
 
     def process_one(self) -> bool:
         row = self._next_task_row()
