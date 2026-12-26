@@ -689,8 +689,8 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                     set_meta(conn, f"p94_zero_new_walk_{sk}", "0")
                     cursor_page_to_save = None
                     interval_override = INTERVAL_EXHAUSTED_NEW_S
-            elif nc == 0:
-                # Uncertain zero-clean page (items skipped for tiny/no-date or PII quarantine or zero hist_dup proof):
+            elif nc == 0 and int(nd.get("detail_enqueued") or 0) == 0:
+                # Uncertain zero-clean page ONLY when no detail tasks were enqueued to supply bodies/replies.
                 # never declare known boundary immediately; continue up to 3 pages before saving cursor for later recheck.
                 chain_local_pg = pnum - int(start_pg or 1) + 1
                 unc_streak_new = int(unc_streak or 0) + 1
