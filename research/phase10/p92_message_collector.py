@@ -1786,12 +1786,18 @@ class MessageExtension:
                     return True
             if not probe_iso and not cfg.get("skip_detail_dedup_prefetch_guard"):
                 try:
-                    dk_guard = extra.get("detail_key_url") or req_url
-                    row_g = self.con.execute(
-                        "SELECT 1 FROM msg_records WHERE COALESCE(detail_enriched,0)=1 AND in_clean_candidates=1 AND in_historical=0 "
-                        "AND (detail_url IN (?,?,?) OR source_url IN (?,?,?)) LIMIT 1",
-                        (qurl, req_url, dk_guard, qurl, req_url, dk_guard),
-                    ).fetchone()
+                    fb_g = extra.get("fallback") if isinstance(extra.get("fallback"), dict) else {}
+                    dk_g = str(extra.get("detail_key_url") or "").strip()
+                    item_du_g = str(fb_g.get("detail_url") or "").strip()
+                    vals_g = tuple(sorted({v for v in (qurl, dk_g, item_du_g) if v and len(v) > 8}))
+                    row_g = None
+                    if vals_g:
+                        ph = ",".join("?" for _ in vals_g)
+                        row_g = self.con.execute(
+                            f"SELECT 1 FROM msg_records WHERE COALESCE(detail_enriched,0)=1 AND in_clean_candidates=1 AND in_historical=0 "
+                            f"AND (detail_url IN ({ph}) OR source_url IN ({ph})) LIMIT 1",
+                            vals_g + vals_g,
+                        ).fetchone()
                 except Exception:
                     row_g = None
                 if row_g:
