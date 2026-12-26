@@ -86,6 +86,12 @@ def open_ledger(ledger_path: str | Path) -> sqlite3.Connection:
             n_with_reply INTEGER NOT NULL, avg_body_len REAL NOT NULL, detail_tasks INTEGER NOT NULL, detail_new_clean_sum INTEGER NOT NULL,
             PRIMARY KEY(ts_epoch, window_name, source_key)
         );
+        CREATE TABLE IF NOT EXISTS source_interval_contrib(
+            ts_epoch REAL NOT NULL, interval_start_iso TEXT NOT NULL, source_key TEXT NOT NULL, city_name TEXT,
+            n_first_saved_clean INTEGER NOT NULL, n_y2026 INTEGER NOT NULL, n_h2 INTEGER NOT NULL, n_q4 INTEGER NOT NULL, n_with_reply INTEGER NOT NULL,
+            PRIMARY KEY(ts_epoch, source_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_sic_source_ts ON source_interval_contrib(source_key, ts_epoch);
         CREATE TABLE IF NOT EXISTS healing_events(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             ts_epoch REAL NOT NULL, ts_iso TEXT NOT NULL, event_type TEXT NOT NULL,
@@ -369,7 +375,25 @@ def run_ledger_tick(con: sqlite3.Connection, now: float | None = None, ledger_pa
                  m["y2026_with_reply"], m["y2026_body_ge20"], ts_iso),
             )
 
-            # source performance windows snapshot (every 15 min)
+            # Exact NON-OVERLAPPING interval first-saved contributions per source (sums exactly to window n_y_fs, never rolling snapshots)
+            sic_rows = con.execute(
+                "SELECT COALESCE(msg_source_key,''), COALESCE(city_name,''), COUNT(*), "
+                "SUM(CASE WHEN post_date>='2026-01-01' AND post_date<=? THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN post_date>='2026-07-01' AND post_date<=? THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN post_date>='2026-10-01' AND post_date<=? THEN 1 ELSE 0 END), "
+                "SUM(CASE WHEN COALESCE(has_reply,0)=1 THEN 1 ELSE 0 END) "
+                "FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0 AND first_saved_at > ? AND first_saved_at <= ? "
+                "GROUP BY msg_source_key, city_name",
+                (today_s, today_s, today_s, prev_iso, cur_iso),
+            ).fetchall()
+            assert sum(int(r[3] or 0) for r in sic_rows) == n_y_fs, "source interval y2026 sums != global interval first-saved y2026"
+            for r_sc in sic_rows:
+                lcon.execute(
+                    "INSERT OR REPLACE INTO source_interval_contrib(ts_epoch,interval_start_iso,source_key,city_name,n_first_saved_clean,n_y2026,n_h2,n_q4,n_with_reply) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (now_f, prev_iso, r_sc[0], r_sc[1], int(r_sc[2] or 0), int(r_sc[3] or 0), int(r_sc[4] or 0), int(r_sc[5] or 0), int(r_sc[6] or 0)),
+                )
+
+            # source performance windows snapshot (every 15 min, labeled rolling window snapshots — never summed for daily totals)
             perf = compute_source_window_perf(con, now_f, force=True)
             for sk, ent in perf.items():
                 for wname in ("1h", "6h", "24h"):
@@ -407,6 +431,7 @@ def _export_ledger_csvs(lcon: sqlite3.Connection, out_dir: Path) -> None:
     for tbl, q, fn in (
         ("ledger_snapshots", "SELECT * FROM ledger_snapshots ORDER BY id DESC LIMIT 2000", "ledger_snapshots_latest.csv"),
         ("daily_summary", "SELECT * FROM daily_summary ORDER BY bj_date DESC", "daily_summary.csv"),
+        ("source_interval_contrib", "SELECT * FROM source_interval_contrib ORDER BY ts_epoch DESC, n_y2026 DESC LIMIT 10000", "source_interval_contrib_intervals.csv"),
         ("healing_events", "SELECT * FROM healing_events ORDER BY id DESC LIMIT 1000", "healing_events_latest.csv"),
     ):
         cur = lcon.execute(q)

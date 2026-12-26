@@ -80,7 +80,11 @@ def test_ledger_tick_idempotent_interval_and_daily_summary_exact():
         # day first-saved total includes the first 6 rows saved 5 min before now_f IF still same day; else exact day window handles it via SQL — verify via direct SQL
         exact_day_fs = con.execute("SELECT count(*) FROM msg_records WHERE in_clean_candidates=1 AND in_historical=0 AND post_date=? AND first_saved_at>=? AND first_saved_at<?", (today_s, *H.bj_day_bounds_iso(today_s))).fetchone()[0]
         assert int(drow[0]) == int(exact_day_fs), (drow, exact_day_fs)
-        assert (Path(td) / "phase10_ledger_exports" / "daily_summary.csv").exists()
+        # non-overlapping interval source contributions must sum exactly to sum of snapshot window first-saved counts
+        sum_sic = lcon.execute("SELECT sum(n_y2026) FROM source_interval_contrib").fetchone()[0] or 0
+        sum_snap_win = lcon.execute("SELECT sum(new_y2026_first_saved_window) FROM ledger_snapshots").fetchone()[0] or 0
+        assert int(sum_sic) == int(sum_snap_win), (sum_sic, sum_snap_win)
+        assert (Path(td) / "phase10_ledger_exports" / "source_interval_contrib_intervals.csv").exists()
         lcon.close()
         con.close()
 

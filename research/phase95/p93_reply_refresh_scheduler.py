@@ -51,6 +51,7 @@ def main() -> None:
     db_path = WORK / "crawl_state.sqlite"
     last_prune = 0.0
     last_ds_prep = 0.0
+    ds_prep_last_result = None
 
     while not stop_flag["stop"] and not STOP_FILE.exists():
         t0 = time.time()
@@ -95,10 +96,21 @@ def main() -> None:
                         batch_size=100, today_bj=today_bj_s, max_rows=300, snapshot_root=str(snap_root),
                     ) or {}
                     r_ds_prep = {k: v for k, v in _raw_ds.items() if not isinstance(v, (list, dict)) or len(str(v)) < 200}
+                    try:
+                        import p10_online_cross_source_bridge as _OB
+                        _br = _OB.build_bridge(str(db_path), "/root/autodl-tmp/p93_persistent/phase10_runtime/p10_online_cross_source_bridge")
+                        r_ds_prep["online_bridge_label_primaries"] = _br.get("online_distinct_label_primary_targets_after_bridge")
+                        r_ds_prep["online_bridge_dups_mapped"] = _br.get("cross_source_or_multilink_duplicate_rows_in_bridge")
+                    except Exception as _ex_br:
+                        r_ds_prep["online_bridge_error"] = f"{type(_ex_br).__name__}: {str(_ex_br)[:120]}"
+                    ds_prep_last_result = r_ds_prep
                     last_ds_prep = t0
                 except Exception as _ex_ds:
-                    r_ds_prep = {"error": f"{type(_ex_ds).__name__}: {str(_ex_ds)[:180]}"}
+                    ds_prep_last_result = {"error": f"{type(_ex_ds).__name__}: {str(_ex_ds)[:180]}"}
                     last_ds_prep = t0
+                r_ds_prep = ds_prep_last_result
+            else:
+                r_ds_prep = ds_prep_last_result
             if t0 - last_prune > 3600.0:
                 S.prune_scheduler_tables(con, t0)
                 con.commit()
