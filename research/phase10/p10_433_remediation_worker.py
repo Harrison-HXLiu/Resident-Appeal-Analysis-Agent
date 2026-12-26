@@ -426,6 +426,48 @@ def maintain_js_band143(con, state: dict, release_old_pins: bool = False) -> int
     return active_high_prio
 
 
+PARAM_CTX_SKIP_KEYS = {
+    "url", "type", "method", "datatype", "contenttype", "headers", "success", "error", "complete",
+    "async", "data", "cache", "timeout", "jsonp", "jsonpcallback", "beforesend", "processdata",
+}
+
+
+def params_from_ctx(ctx: str, js_text: str, is_post: bool) -> tuple[dict, bool]:
+    """Extract safe literal form/JSON params from surrounding JS call context (pure offline, no dynamic exprs)."""
+    body_is_json = bool(
+        is_post and re.search(
+            r"contentType\s*:\s*['\"]application/json|JSON\.stringify\s*\(|axios\.(?:post|put)\s*\(", ctx, re.I
+        )
+    )
+    bt: dict = {}
+    obj_bodies = re.findall(r"\{([^{}]{1,700})\}", ctx)
+    for body in obj_bodies:
+        for m in re.finditer(r"""(['"]?)([A-Za-z_][A-Za-z0-9_.-]{0,40})\1\s*:\s*([^,}\n]{1,90})""", body):
+            k = m.group(2)
+            kl = k.lower().strip()
+            raw_v = m.group(3).strip()
+            if not kl or kl in PARAM_CTX_SKIP_KEYS or SKIP_PARAM_KEY_RE.search(kl):
+                continue
+            if kl in PAGE_KEY_NAMES:
+                bt[k] = "{PAGE}"
+                continue
+            if kl in ("limit", "pagesize", "page_size", "rows", "size", "perpage", "per_page", "numperpage"):
+                nm = re.match(r"^(\d{1,3})\b", raw_v)
+                num = int(nm.group(1)) if nm else 20
+                num = max(1, min(100, num))
+                bt[k] = num if body_is_json else str(num)
+                continue
+            qs = re.match(r"""^['"]([A-Za-z0-9_./:-]{0,60})['"]$""", raw_v)
+            if qs:
+                bt[k] = qs.group(1)
+                continue
+            qn = re.match(r"^(\d{1,4})\s*$", raw_v)
+            if qn and int(qn.group(1)) <= 9999:
+                bt[k] = int(qn.group(1)) if body_is_json else qn.group(1)
+    bt = dict(list(bt.items())[:12])
+    return bt, body_is_json
+
+
 def extract_js_endpoint_candidates(js_text: str, js_final_url: str, origin_page_url: str) -> list[dict]:
     """Only literal URL/path strings present in the official JS file (never invented paths)."""
     out = []
@@ -1076,9 +1118,10 @@ def run_daemon(max_hours: float, once_test_limit: int = 0):
         con0.close()
     except Exception as e0:
         append_event({"event": "adopt_warning", "err": f"{type(e0).__name__}:{str(e0)[:120]}"})
-    started_ep = float(state.get("started_epoch") or now0)
+    started_ep = now0
+    state["started_epoch"] = now0
     max_s = float(max_hours) * 3600.0
-    deadline_ep = min(started_ep + max_s, now0 + max_s)
+    deadline_ep = now0 + max_s
     stop_flag = {"stop": False}
 
     def on_sig(signum, frame):
