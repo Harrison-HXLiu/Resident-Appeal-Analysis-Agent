@@ -37,3 +37,11 @@ def test_js_detail_button_in_last_td_uses_first_td_title():
     items = M.parse_generic_html_list(html, "http://cms.anshan.gov.cn/letter/list.ct", cfg)
     assert len(items) == 1 and items[0]["post_date"] == "2026-11-30"
     assert "出入境工作人员" in items[0]["title"]
+
+
+
+def test_js_detail_template_sitecode_placeholder_follows_list_url_query():
+    html = """<table><tr><td>民政局公开表扬信件标题</td><td>2026-10-05</td><td><a href="javascript:detail('998877')">详细</a></td></tr></table>""".encode("utf-8")
+    cfg = {"js_detail_url_template": "http://cms.anshan.gov.cn/letter/detail.ct?logicId={id}&siteCode={siteCode}"}
+    items = M.parse_generic_html_list(html, "http://cms.anshan.gov.cn/letter/list.ct?siteCode=ASMZJ", cfg)
+    assert len(items) == 1 and items[0]["detail_url"].endswith("logicId=998877&siteCode=ASMZJ")

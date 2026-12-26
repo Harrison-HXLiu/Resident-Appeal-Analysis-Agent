@@ -552,6 +552,19 @@ def _h2_refresh_source_set(conn, now: float) -> set:
         return set()
 
 
+def _backfill_missing_record_city_id(conn, now: float, force: bool = False) -> int:
+    """Every 300s, fill msg_records.city_id from source city_id where record city_id is NULL/empty and source city_id is official non-empty (never overwrite non-null record city_id)."""
+    last = float(get_meta(conn, "p10_cityid_backfill_last_epoch") or "0")
+    if not force and now - last < 300.0:
+        return 0
+    cur = conn.execute(
+        "UPDATE msg_records SET city_id=(SELECT s.city_id FROM msg_source_cfg s WHERE s.source_key=msg_records.msg_source_key) "
+        "WHERE (city_id IS NULL OR city_id='') AND msg_source_key IN (SELECT source_key FROM msg_source_cfg WHERE city_id IS NOT NULL AND city_id<>'')"
+    )
+    set_meta(conn, "p10_cityid_backfill_last_epoch", str(now))
+    return int(cur.rowcount or 0)
+
+
 def _chain_next_due_delay(sk: str, st: str, prov_clean_n: int, nes: int, has_cursor: bool, recent_h2_set: set) -> float:
     """Chain next-due delay: proven H2/Q4 producer -> 20 min page-1 refresh; exhausted -> 4h; cursor-only weak walk -> 2h."""
     if sk in recent_h2_set:
@@ -1274,6 +1287,10 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     Band 143 (priority 715): 120s alternating slot between history_backfill (even slot) and stats_material (odd slot).
     All other PENDING rows held at priority 700 (band 140), outside top-3 unless a curated band has no real due work.
     """
+    try:
+        _backfill_missing_record_city_id(conn, float(now if now is not None else time.time()))
+    except Exception:
+        pass
     now = float(now if now is not None else time.time())
     ensure_schema(conn)
     slot_owner = "history_backfill" if int(now // 120.0) % 4 == 0 else "stats_material"

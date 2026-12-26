@@ -1198,7 +1198,9 @@ def parse_generic_html_list(body: bytes, final_url: str, cfg: dict | None = None
             mj = js_re.search(href)
             if not mj or not mj.group(1):
                 continue
-            u = urllib.parse.urljoin(final_url, str(js_tmpl).replace("{id}", urllib.parse.quote(str(mj.group(1)), safe="")))
+            sc_qs = urllib.parse.parse_qs(urllib.parse.urlparse(final_url).query).get("siteCode", [str((cfg or {}).get("site_code_default") or "")])[0]
+            u_str = str(js_tmpl).replace("{id}", urllib.parse.quote(str(mj.group(1)), safe="")).replace("{siteCode}", urllib.parse.quote(str(sc_qs), safe=""))
+            u = urllib.parse.urljoin(final_url, u_str)
         else:
             u = urllib.parse.urljoin(final_url, href)
         pu = urllib.parse.urlparse(u)
