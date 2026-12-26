@@ -1391,24 +1391,31 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             by_sk_fresh.setdefault(r[1] or '', []).append(r)
         for sk_b in by_sk_fresh:
             by_sk_fresh[sk_b].sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
+        prof_by_sk: dict[str, tuple[int, int]] = {}
+        try:
+            import p10_source_health_and_ledger as _H
+            _perf_src = _H.compute_source_window_perf(conn, now)
+            for sk_p in by_sk_fresh:
+                bt_p = _det_yield_tier(sk_p)
+                prof_by_sk[sk_p] = _H.source_weight_profile(sk_p, _perf_src.get(sk_p), bt_p)
+        except Exception:
+            prof_by_sk = {}
+
         interleaved_by_tier: dict[int, list] = {0: [], 1: [], 2: []}
+        try:
+            import p10_source_health_and_ledger as _H2
+            _use_swrr = True
+        except Exception:
+            _H2 = None
+            _use_swrr = False
         for yt in (0, 1, 2):
-            sks_yt = sorted([s for s in by_sk_fresh if _det_yield_tier(s) == yt], key=lambda s: (-len(by_sk_fresh[s]), s))
-            buckets_yt = [by_sk_fresh[s] for s in sks_yt]
-            seen_yt = set()
-            idx_b = 0
-            while True:
-                any_b = False
-                for blst in buckets_yt:
-                    if idx_b < len(blst):
-                        cand_r = blst[idx_b]
-                        if cand_r[0] not in seen_yt:
-                            interleaved_by_tier[yt].append(cand_r)
-                            seen_yt.add(cand_r[0])
-                        any_b = True
-                if not any_b:
-                    break
-                idx_b += 1
+            sks_yt = sorted([s for s in by_sk_fresh if (prof_by_sk.get(s, (_det_yield_tier(s), 1))[0] if prof_by_sk else _det_yield_tier(s)) == yt])
+            rows_yt = {s: by_sk_fresh[s] for s in sks_yt}
+            if _use_swrr and rows_yt:
+                w_yt = {s: (prof_by_sk.get(s, (yt, 1))[1] or 1) for s in sks_yt}
+                interleaved_by_tier[yt] = _H2.weighted_interleave_bucket_rows(rows_yt, w_yt)
+            else:
+                interleaved_by_tier[yt] = [r for s in sks_yt for r in rows_yt[s]]
 
         # Interleave tier-0 and tier-1 as a 5:1 mixed stream BEFORE slicing, so both band145_urls and the top-120
         # prio_2026_detail tag pool contain continuous exploration samples for untested/medium sources. Measured results

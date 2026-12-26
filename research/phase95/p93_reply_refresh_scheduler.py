@@ -72,6 +72,14 @@ def main() -> None:
             except Exception as _ex_sx:
                 r_sx = {"error": f"{type(_ex_sx).__name__}: {str(_ex_sx)[:180]}"}
             r_bal = S.maintain_band_balance(con, t0)
+            r_ledger = None
+            r_heal = None
+            try:
+                import p10_source_health_and_ledger as _HL
+                r_ledger = _HL.run_ledger_tick(con, t0)
+                r_heal = _HL.run_self_healing_checks(con, t0)
+            except Exception as _ex_hl:
+                r_heal = {"error": f"{type(_ex_hl).__name__}: {str(_ex_hl)[:180]}"}
             if t0 - last_prune > 3600.0:
                 S.prune_scheduler_tables(con, t0)
                 con.commit()
@@ -84,7 +92,7 @@ def main() -> None:
                 "at": S.utc_iso(t0), "state": "RUNNING", "loop_s": LOOP_S,
                 "finished_reply_jobs": r_fin, "frontier_progress": r_front,
                 "reply_enqueued": r_rep_enq, "frontier_planned": r_plan,
-                "oneoff": r_one, "band_balance": r_bal, "source_expansion": r_sx, "counters": counters,
+                "oneoff": r_one, "band_balance": r_bal, "source_expansion": r_sx, "ledger": r_ledger, "self_healing": r_heal, "counters": counters,
             }
             tmp = WORK / "REPLY_REFRESH_HEARTBEAT.json.tmp"
             tmp.write_text(json.dumps(hb, ensure_ascii=False, indent=2), encoding="utf-8")
