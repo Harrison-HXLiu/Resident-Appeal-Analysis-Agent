@@ -207,6 +207,40 @@ def test_collector_band145_multi_subdomain_source_does_not_crowd_single_domain_s
     con.close()
 
 
+def test_band145_untested_new_sources_get_exploration_slots_despite_huge_tier0_backlog():
+    # Two untested tier-1 sources with 12 fresh details each must not be starved out by 3000+ tier-0 backlog rows.
+    con = _make_db()
+    iso_now = S.utc_iso(time.time() - 1800.0)
+    for sk in ("t0_a", "t0_b"):
+        con.execute("INSERT INTO msg_source_cfg(source_key,family,config_json,status) VALUES (?,?,?,?)", (sk, "json_mapped", "{}", "PAGINATING"))
+        for i in range(10):
+            u_done = f"https://done.{sk}.gov.cn/{i}"
+            con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,req_url,note,fetched_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (u_done, "msg_detail", "DONE_MSG_DETAIL", 725.0, str(100 + i), sk, u_done, json.dumps({"new_clean": 1}), iso_now))
+        for i in range(800):
+            u = f"https://fresh.{sk}.gov.cn/{i}"
+            ex = json.dumps({"fallback": {"post_date": "2026-11-10"}, "detail_key_url": u})
+            con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,req_url,msg_extra) VALUES (?,'msg_detail','PENDING',700.0,?,?,?,?)",
+                        (u, f"0{i:04d}", sk, u, ex))
+    for sk in ("new_t1_a", "new_t1_b"):
+        con.execute("INSERT INTO msg_source_cfg(source_key,family,config_json,status) VALUES (?,?,?,?)", (sk, "json_mapped", "{}", "PAGINATING"))
+        for i in range(12):
+            u = f"https://fresh.{sk}.gov.cn/{i}"
+            ex = json.dumps({"fallback": {"post_date": "2026-12-05"}, "detail_key_url": u})
+            con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,req_url,msg_extra) VALUES (?,'msg_detail','PENDING',700.0,?,?,?,?)",
+                        (u, f"n{i:04d}", sk, u, ex))
+    con.commit()
+    S.maintain_band_balance(con, time.time())
+    b145_det = {r[0] for r in con.execute("SELECT q.url FROM queue q JOIN p94_band_members m ON m.queue_url=q.url WHERE m.band_no=145 AND q.kind='msg_detail' AND q.status='PENDING'").fetchall()}
+    tags = {r[0] for r in con.execute("SELECT queue_url FROM p94_band_members WHERE band_no=145 AND category='prio_2026_detail'").fetchall()}
+    for sk in ("new_t1_a", "new_t1_b"):
+        in_b145 = sum(1 for u in b145_det if f"fresh.{sk}.gov.cn" in u)
+        in_tags = sum(1 for u in tags if f"fresh.{sk}.gov.cn" in u)
+        assert in_b145 >= 8, f"{sk} starved from band145 by tier0 backlog: only {in_b145}/12"
+        assert in_tags >= 4, f"{sk} starved from prio_2026_detail tag pool: only {in_tags}"
+    con.close()
+
+
 if __name__ == "__main__":
     test_band145_excludes_already_saved_rows_and_demotes_zero_detail_yield_sources()
     print("PASS test_band145_excludes_already_saved_rows_and_demotes_zero_detail_yield_sources")

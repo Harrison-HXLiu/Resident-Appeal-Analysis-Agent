@@ -1391,32 +1391,48 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             by_sk_fresh.setdefault(r[1] or '', []).append(r)
         for sk_b in by_sk_fresh:
             by_sk_fresh[sk_b].sort(key=lambda r: (-_row_date_rank(r), str(r[2] or ''), r[0]))
-        interleaved_fresh: list = []
-        seen_fresh_u = set(used_sel_u)
+        interleaved_by_tier: dict[int, list] = {0: [], 1: [], 2: []}
         for yt in (0, 1, 2):
             sks_yt = sorted([s for s in by_sk_fresh if _det_yield_tier(s) == yt], key=lambda s: (-len(by_sk_fresh[s]), s))
             buckets_yt = [by_sk_fresh[s] for s in sks_yt]
+            seen_yt = set()
             idx_b = 0
             while True:
                 any_b = False
-                for bsk, blst in zip(sks_yt, buckets_yt):
+                for blst in buckets_yt:
                     if idx_b < len(blst):
                         cand_r = blst[idx_b]
-                        if cand_r[0] not in seen_fresh_u:
-                            interleaved_fresh.append(cand_r)
-                            seen_fresh_u.add(cand_r[0])
+                        if cand_r[0] not in seen_yt:
+                            interleaved_by_tier[yt].append(cand_r)
+                            seen_yt.add(cand_r[0])
                         any_b = True
                 if not any_b:
                     break
                 idx_b += 1
 
+        # Interleave tier-0 and tier-1 as a 5:1 mixed stream BEFORE slicing, so both band145_urls and the top-120
+        # prio_2026_detail tag pool contain continuous exploration samples for untested/medium sources. Measured results
+        # then promote good sources into tier 0 or demote zero-yield sources into tier 2 on the next tick.
+        mixed_t01: list = []
+        ia, ib = 0, 0
+        la, lb = interleaved_by_tier[0], interleaved_by_tier[1]
+        while ia < len(la) or ib < len(lb):
+            for _ in range(5):
+                if ia < len(la):
+                    mixed_t01.append(la[ia])
+                    ia += 1
+            if ib < len(lb):
+                mixed_t01.append(lb[ib])
+                ib += 1
+
         rem = max(0, need_reply_slots - len(cand_sel) - len(prio_src_sel))
-        sel_t0 = interleaved_fresh[:rem]
+        sel_t0 = mixed_t01[:rem]
         sel_urls = list(dict.fromkeys([r[0] for r in cand_sel] + [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0]))
         if len(sel_urls) < need_reply_slots:
             have = set(sel_urls)
             saved_sorted = sorted(saved_drows, key=lambda r: (_tier_of(r), str(r[2] or ''), r[0]))
-            for r in saved_sorted + drows:
+            extra_pool = interleaved_by_tier[2] + saved_sorted + drows + la + lb
+            for r in extra_pool:
                 if len(sel_urls) >= need_reply_slots:
                     break
                 if r[0] not in have:
