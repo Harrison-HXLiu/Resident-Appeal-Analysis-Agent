@@ -460,6 +460,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--allow-rehearsal-watermark", action="store_true")
     ap.add_argument("--kpis-json", default=None)
     ap.add_argument("--kpi-stems", default="全国居民政策诉求数据质量与样本代表性评估报告,2026年度居民诉求数据补充与来源覆盖报告")
+    ap.add_argument("--skip-pdf-visual", action="store_true", help="Skip PDF visual layout check (default: check all PDFs under deliverables)")
+    ap.add_argument("--facts-json", default=None, help="Optional JSON list of {metric,value,denominator,period,data_version} fact specs")
+    ap.add_argument("--facts-tabular-json", default=None, help="Optional JSON list of tabular fact specs for verify_tabular_facts")
+    ap.add_argument("--require-facts-in-xlsx-csv", action="store_true")
+    ap.add_argument("--charts-dir", default=None)
+    ap.add_argument("--build-started-epoch", type=float, default=None)
     args = ap.parse_args(argv[1:])
     rout = Path(args.report_out).resolve()
     ddir = Path(args.deliverables).resolve()
@@ -467,10 +473,36 @@ def main(argv: list[str]) -> int:
     kpis = json.loads(Path(args.kpis_json).read_text(encoding="utf-8")) if args.kpis_json else None
     stems = [s for s in args.kpi_stems.split(",") if s] if kpis else None
     res = lint_narrative_and_kpis(ddir, forbid_rehearsal=not args.allow_rehearsal_watermark, required_kpis=kpis, kpi_target_stems=stems)
+
+    ext_ok = True
+    ext = {}
+    if not args.skip_pdf_visual:
+        pdfs = sorted(ddir.rglob("*.pdf"))
+        pdf_checks = [check_pdf_visual_layout(p) for p in pdfs]
+        pdf_ok = bool(pdfs) and all(c["all_pass"] for c in pdf_checks)
+        ext["pdf_visual_checks"] = {"checked_count": len(pdfs), "all_pass": pdf_ok, "files": pdf_checks}
+        ext_ok = ext_ok and pdf_ok
+    if args.facts_json:
+        facts = json.loads(Path(args.facts_json).read_text(encoding="utf-8"))
+        vf = verify_facts_across_formats(ddir, facts, require_in_xlsx_csv=args.require_facts_in_xlsx_csv)
+        ext["fact_correspondence"] = vf
+        ext_ok = ext_ok and bool(vf["all_pass"])
+    if args.facts_tabular_json:
+        tfacts = json.loads(Path(args.facts_tabular_json).read_text(encoding="utf-8"))
+        vt = verify_tabular_facts(ddir, tfacts)
+        ext["tabular_facts"] = vt
+        ext_ok = ext_ok and bool(vt.get("all_pass"))
+    if args.charts_dir and args.build_started_epoch is not None:
+        vc = verify_charts_fresh(args.charts_dir, args.build_started_epoch)
+        ext["charts_freshness"] = vc
+        ext_ok = ext_ok and bool(vc.get("all_fresh"))
+
+    res["extended_checks"] = ext
+    res["overall_all_pass_with_extended"] = bool(res["all_pass"]) and ext_ok
     rout.parent.mkdir(parents=True, exist_ok=True)
     rout.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("FORMAL_TEXT_QA", json.dumps({"all_pass": res["all_pass"], "forbidden_hits": res["forbidden_hits"], "kpi_all_present": (res["kpi_consistency"] or {}).get("all_present")}, ensure_ascii=False))
-    return 0 if res["all_pass"] else 1
+    print("FORMAL_TEXT_QA", json.dumps({"all_pass": res["overall_all_pass_with_extended"], "narrative_all_pass": res["all_pass"], "extended_pass": ext_ok, "forbidden_hits": res["forbidden_hits"]}, ensure_ascii=False))
+    return 0 if res["overall_all_pass_with_extended"] else 1
 
 
 if __name__ == "__main__":

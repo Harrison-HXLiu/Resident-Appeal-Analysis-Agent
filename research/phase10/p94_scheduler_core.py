@@ -29,8 +29,8 @@ MAX_ACTIVE_FRONTEND_CHAINS = 120
 MAX_PAGES_PER_CHAIN = 24
 
 INTERVAL_NORMAL_NEW_S = 1 * 3600.0
-INTERVAL_WEAK_NEW_S = 30 * 60.0
-INTERVAL_EXHAUSTED_NEW_S = 30 * 60.0
+INTERVAL_WEAK_NEW_S = 2 * 3600.0
+INTERVAL_EXHAUSTED_NEW_S = 4 * 3600.0
 INTERVAL_EMPTY_NO_DATA_S = 24 * 3600.0
 INTERVAL_NET_ERR_BASE_S = 24 * 3600.0
 
@@ -540,6 +540,29 @@ def enqueue_due_reply_refreshes_v4(conn, now: float | None = None, max_enq: int 
     return {"enqueued": enq, "skipped_cooldown": skipped_cooldown, "skipped_hostblock": skipped_hostblock, "skipped_no_detail_spec": skipped_no_detail_spec, "pend_rr_before": pend_rr}
 
 
+def _h2_refresh_source_set(conn, now: float) -> set:
+    """Sources with >=3 clean nonhistorical H2/Q4 (post_date>=2026-07-01) first-saved landings in last 24h -> periodic page-1 refresh set."""
+    try:
+        cut = utc_iso(now - 24 * 3600.0)
+        return {str(r[0]) for r in conn.execute(
+            "SELECT msg_source_key FROM msg_records WHERE first_saved_at >= ? AND in_clean_candidates=1 AND in_historical=0 AND post_date>='2026-07-01' GROUP BY msg_source_key HAVING COUNT(*) >= 3",
+            (cut,),
+        ).fetchall() if r[0]}
+    except Exception:
+        return set()
+
+
+def _chain_next_due_delay(sk: str, st: str, prov_clean_n: int, nes: int, has_cursor: bool, recent_h2_set: set) -> float:
+    """Chain next-due delay: proven H2/Q4 producer -> 20 min page-1 refresh; exhausted -> 4h; cursor-only weak walk -> 2h."""
+    if sk in recent_h2_set:
+        return 1200.0
+    if st == "EXHAUSTED_PAGES_DONE":
+        return INTERVAL_EXHAUSTED_NEW_S
+    if has_cursor:
+        return INTERVAL_WEAK_NEW_S
+    return _source_interval_for_new(st, prov_clean_n, nes)
+
+
 def _source_interval_for_new(st: str, province_clean_cnt: int, net_err_streak: int) -> float:
     if st == "EXHAUSTED_PAGES_DONE":
         return INTERVAL_EXHAUSTED_NEW_S
@@ -769,6 +792,13 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                     (sk,),
                 ).fetchone()[0]
                 interval_s = interval_override if interval_override is not None else _source_interval_for_new(st_after_s, int(prov_clean or 0), nes_cur)
+                h2_refresh_set = _h2_refresh_source_set(conn, now)
+                chain_nc_row = conn.execute("SELECT COALESCE(total_new_clean,0) FROM p94_frontier_chains WHERE chain_id=?", (chain_id,)).fetchone()
+                chain_nc_tot = int(chain_nc_row[0] or 0) if chain_nc_row else 0
+                if sk in h2_refresh_set and not (interval_override == 120.0 and chain_nc_tot > 0):
+                    interval_s = 1200.0
+                elif interval_override == 120.0 and chain_nc_tot == 0:
+                    interval_s = 1200.0
                 conn.execute(
                     "INSERT INTO p94_source_cycle_state(source_key, next_new_due_epoch, last_new_cycle_finished_epoch, net_error_streak, cycles_completed) "
                     "VALUES (?, ?, ?, ?, ?) ON CONFLICT(source_key) DO UPDATE SET next_new_due_epoch=excluded.next_new_due_epoch, "
@@ -852,6 +882,7 @@ def plan_new_frontier_chains(conn, build_spec_fn, now: float | None = None) -> d
             )
     conn.commit()
 
+    recent_h2_srcs = _h2_refresh_source_set(conn, now)
     running_chains = conn.execute("SELECT COUNT(*) FROM p94_frontier_chains WHERE status='RUNNING'").fetchone()[0]
     if running_chains >= MAX_ACTIVE_FRONTEND_CHAINS:
         return {"started_chains": 0, "reason": "MAX_ACTIVE_CHAINS", "running_chains": running_chains}
@@ -875,9 +906,9 @@ def plan_new_frontier_chains(conn, build_spec_fn, now: float | None = None) -> d
         cfg = json.loads(cj)
         chain_id = f"p94inc_{sha256_hex(sk + str(now))[:16]}"
         cur_row = conn.execute("SELECT resume_page FROM p95_frontier_resume_cursor WHERE source_key=?", (sk,)).fetchone()
-        start_page = int(cur_row[0]) if cur_row and cur_row[0] else 1
+        start_page = 1 if sk in recent_h2_srcs else (int(cur_row[0]) if cur_row and cur_row[0] else 1)
         prov_clean_n = int(prov_clean.get(_src_prov(conn, sk), 0) or 0)
-        next_due_reserved = now + (120.0 if cur_row else _source_interval_for_new(st, prov_clean_n, int(nes or 0)))
+        next_due_reserved = now + _chain_next_due_delay(sk, st, prov_clean_n, int(nes or 0), bool(cur_row), recent_h2_srcs)
         conn.execute(
             "UPDATE p94_source_cycle_state SET next_new_due_epoch=? WHERE source_key=?",
             (next_due_reserved, sk),

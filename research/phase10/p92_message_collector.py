@@ -1178,31 +1178,50 @@ def build_detail_task_spec(cfg: dict, item: dict) -> dict | None:
             "referer": cfg.get("referer") or cfg["list_url"], "extra_headers": {}, "detail_key_url": du}
 
 
-def parse_generic_html_list(body: bytes, final_url: str) -> list[dict]:
+def parse_generic_html_list(body: bytes, final_url: str, cfg: dict | None = None) -> list[dict]:
     doc, _ = parse_html_doc(body)
     items = []
     if doc is None:
         return items
     host = (urllib.parse.urlparse(final_url).hostname or "").lower()
     seen = set()
+    js_tmpl = (cfg or {}).get("js_detail_url_template")
+    js_re_s = (cfg or {}).get("js_link_regex") or r"detail\(['\"]([^'\"]+)['\"]\)"
+    js_re = re.compile(js_re_s) if js_tmpl else None
     for a in doc.xpath("//ul//a[@href] | //table//a[@href]"):
         href = str(a.get("href") or "").strip()
-        if not href or href.lower().startswith(("javascript:", "mailto:", "#")):
+        if not href or href.lower().startswith(("mailto:", "#")):
             continue
-        u = urllib.parse.urljoin(final_url, href)
+        if href.lower().startswith("javascript:"):
+            if not (js_tmpl and js_re):
+                continue
+            mj = js_re.search(href)
+            if not mj or not mj.group(1):
+                continue
+            u = urllib.parse.urljoin(final_url, str(js_tmpl).replace("{id}", urllib.parse.quote(str(mj.group(1)), safe="")))
+        else:
+            u = urllib.parse.urljoin(final_url, href)
         pu = urllib.parse.urlparse(u)
         if (pu.hostname or "").lower() != host:
             continue
-        if not re.search(r"\.(shtml|html|htm)(\?|$)|t20|infoId=|id=|\d{6,}", u, re.I):
+        if not js_tmpl and not re.search(r"\.(shtml|html|htm)(\?|$)|t20|infoId=|id=|\d{6,}", u, re.I):
             continue
         title = clean_html_text(a.get("title") or a.text_content())
         parent_txt = ""
         p = a
+        tr_el = None
         for _ in range(3):
             p = p.getparent() if p is not None else None
+            if p is not None and p.tag == "tr" and tr_el is None:
+                tr_el = p
             if p is not None and p.tag in ("li", "tr", "div"):
                 parent_txt = clean_html_text(p.text_content())
                 break
+        if len(title) < 4 and tr_el is not None:
+            tds = tr_el.xpath("./td")
+            idx_t = int((cfg or {}).get("title_td_index") or 0) if (cfg or {}).get("js_detail_url_template") else -1
+            if 0 <= idx_t < len(tds):
+                title = clean_html_text(tds[idx_t].text_content())
         m_d = re.search(r"20\d{2}[-/年\.]\d{1,2}[-/月\.]\d{1,2}", parent_txt or "")
         pd_s = parse_date_iso(m_d.group(0)) if m_d else None
         if u in seen or len(title) < 4:
@@ -1212,7 +1231,6 @@ def parse_generic_html_list(body: bytes, final_url: str) -> list[dict]:
         if len(items) >= 30:
             break
     return items
-
 
 def strip_json_keys_recursive_bytes(body: bytes, drop_keys: list | None, required: bool = False) -> tuple[bytes, bool]:
     """Return (sanitized_json_bytes, ok). Never mutates input; on failure returns ok=False (caller fail-closes when required)."""
@@ -2008,7 +2026,7 @@ class MessageExtension:
             parsed = parse_family_list("km_config", body, final_url, ct, cfg, page_num)
         elif kind == "msg_list":
             if fam == "html_static_list" and not cfg.get("use_html_mapped"):
-                doc_items = parse_generic_html_list(body, final_url)
+                doc_items = parse_generic_html_list(body, final_url, cfg)
                 parsed = {"outcome": "items" if doc_items else "parse_error", "items": doc_items, "has_next": bool(doc_items),
                           "total_pages": None, "info": "generic_html_list", "json_ok": False}
             else:

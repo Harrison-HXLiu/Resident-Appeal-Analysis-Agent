@@ -206,7 +206,7 @@ def pull_snapshot_inputs(out_dir: str | Path, run_orchestrator: bool = False, fo
     orch_info = None
     if run_orchestrator:
         t0 = time.time()
-        rc, out, err = run_remote("/root/autodl-tmp/rads/venv/bin/python -u /ssd/rads_phase91/deep_code/p10_run_frozen_snapshot_orchestrator.py", timeout=900)
+        rc, out, err = run_remote("/root/autodl-tmp/rads/venv/bin/python -u /ssd/rads_phase91/deep_code/p10_run_frozen_snapshot_orchestrator.py", timeout=2700)
         if rc != 0:
             raise RuntimeError(f"remote orchestrator failed rc={rc}: {err[-600:]}\n{out[-600:]}")
         orch_info = {"rc": rc, "elapsed_s": round(time.time() - t0, 1), "stdout_tail": out[-800:]}
