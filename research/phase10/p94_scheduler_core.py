@@ -1871,6 +1871,27 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     except Exception:
         pass
 
+    # Bounded p10pc official hub HTML / JS-shell discovery conveyor (non-msg bulletin_article tasks tagged in msg_extra).
+    # Without this they sit at priority 700/705 outside core bands 143-145, starving native HTML link mining & JS endpoint mining.
+    try:
+        hub_urls = [r[0] for r in conn.execute(
+            "SELECT url FROM queue WHERE status='PENDING' AND kind='bulletin_article' AND priority < 715.0 "
+            "AND COALESCE(json_extract(msg_extra,'$.p10pc_hub'),0)=1 ORDER BY added_at ASC, url ASC LIMIT 10"
+        ).fetchall()]
+        if hub_urls:
+            ph_h = ",".join("?" * len(hub_urls))
+            conn.execute(f"UPDATE queue SET priority=715.0 WHERE status='PENDING' AND kind='bulletin_article' AND url IN ({ph_h})", hub_urls)
+        js_urls = [r[0] for r in conn.execute(
+            "SELECT url FROM queue WHERE status='PENDING' AND kind='bulletin_article' AND priority < 715.0 "
+            "AND COALESCE(json_extract(msg_extra,'$.p10pc_static_js'),0)=1 "
+            "ORDER BY CASE WHEN COALESCE(json_extract(msg_extra,'$.reason'),'')='js_shell' THEN 0 ELSE 1 END, added_at ASC, url ASC LIMIT 4"
+        ).fetchall()]
+        if js_urls:
+            ph_j = ",".join("?" * len(js_urls))
+            conn.execute(f"UPDATE queue SET priority=715.0 WHERE status='PENDING' AND kind='bulletin_article' AND url IN ({ph_j})", js_urls)
+    except Exception:
+        pass
+
     try:
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_key', ?)", (wkey,))
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_used', ?)", (json.dumps(sorted(cur_used_set)),))

@@ -39,6 +39,7 @@ def test_candidate_queued_list_protected_from_hold700_bounded_and_excludes_nonca
     for i in range(5):
         con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key) VALUES (?,?,?,?,?,?)",
                     (f"https://norm.gov.cn/l{i}", "msg_list", "PENDING", 700.0, f"n{i}", "norm_src"))
+    con.execute("UPDATE queue SET msg_extra='{\"p94_cat\": \"new_msg\"}' WHERE msg_source_key='norm_src'")
     con.commit()
 
     S.maintain_band_balance(con, now=time.time())
@@ -61,4 +62,40 @@ def test_candidate_queued_list_protected_from_hold700_bounded_and_excludes_nonca
     # Candidates 0..59 were lifted first (last_eval_epoch smallest), so second batch should be among candidates 60..79 primarily
     idxs_second = sorted(int(s.split('_')[1]) for s in lifted_second)
     assert all(i >= 60 for i in idxs_second), f"expected next batch (idx>=60) after first batch drained, got {idxs_second[:10]}"
+    con.close()
+
+
+def test_p10pc_hub_and_js_small_conveyor_bounds_and_ignores_untagged():
+    import json as _j
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE host_block(host TEXT PRIMARY KEY, blocked_until_epoch REAL, reason TEXT, created_at TEXT)")
+    con.execute("CREATE TABLE queue(url TEXT PRIMARY KEY, kind TEXT, depth INTEGER DEFAULT 0, priority REAL DEFAULT 700, status TEXT, added_at TEXT, msg_source_key TEXT, req_url TEXT, msg_extra TEXT, final_url TEXT, method TEXT, body_form TEXT, body_is_json INTEGER DEFAULT 0, referer TEXT, task_sig TEXT, attempts INTEGER DEFAULT 0, http_status INTEGER, note TEXT, fetched_at TEXT, content_kind TEXT, raw_path TEXT)")
+    S.ensure_schema(con)
+    con.execute("CREATE TABLE msg_source_cfg(source_key TEXT PRIMARY KEY, family TEXT, city_name TEXT, province TEXT, city_id TEXT, config_json TEXT, status TEXT)")
+    con.execute("CREATE TABLE msg_records(record_id TEXT PRIMARY KEY, msg_source_key TEXT, city_id TEXT, city_name TEXT, province TEXT, in_clean_candidates INTEGER, in_historical INTEGER, post_date TEXT, detail_url TEXT, has_reply INTEGER, masked_json TEXT, first_saved_at TEXT)")
+    con.execute("CREATE TABLE p95_source_candidates(source_key TEXT PRIMARY KEY, status TEXT, first_enqueued_epoch REAL, last_eval_epoch REAL)")
+
+    for i in range(12):
+        con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_extra) VALUES (?,?,?,?,?,?)",
+                    (f"https://h{i}.gov.cn/hd", "bulletin_article", "PENDING", 705.0, f"{i:03d}", _j.dumps({"p10pc_hub": True})))
+    for i in range(6):
+        reason = "js_shell" if i < 2 else "cached_html_script"
+        con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_extra) VALUES (?,?,?,?,?,?)",
+                    (f"https://h{i}.gov.cn/s{i}.js", "bulletin_article", "PENDING", 705.0, f"j{i:03d}", _j.dumps({"p10pc_static_js": True, "reason": reason})))
+    for i in range(5):
+        con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_extra) VALUES (?,?,?,?,?,?)",
+                    (f"https://old{i}.gov.cn/p", "bulletin_article", "PENDING", 700.0, f"o{i:03d}", "{}"))
+    con.commit()
+
+    S.maintain_band_balance(con, now=time.time())
+
+    n_hub_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority=715.0 AND COALESCE(json_extract(msg_extra,'$.p10pc_hub'),0)=1").fetchone()[0]
+    n_js_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority=715.0 AND COALESCE(json_extract(msg_extra,'$.p10pc_static_js'),0)=1").fetchone()[0]
+    n_old_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority>=715.0 AND msg_extra='{}'").fetchone()[0]
+    n_js_shell_715 = con.execute("SELECT COUNT(*) FROM queue WHERE kind='bulletin_article' AND priority=715.0 AND json_extract(msg_extra,'$.reason')='js_shell'").fetchone()[0]
+    assert n_hub_715 == 10, n_hub_715
+    assert n_js_715 == 4, n_js_715
+    assert n_old_715 == 0, n_old_715
+    assert n_js_shell_715 == 2, "js_shell reason must be prioritized first"
     con.close()
