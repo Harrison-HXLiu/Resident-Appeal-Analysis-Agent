@@ -363,12 +363,17 @@ def build_taxonomy_binding(snapshot_root: Path | str = DEFAULT_SNAPSHOT_ROOT) ->
 # ---------------------------------------------------------------------------
 # 2. Privacy precheck (phase2 scan_text when importable + residual regex set)
 # ---------------------------------------------------------------------------
+def _fail_closed_scan_unavailable(text: str):
+    if str(text or "").strip():
+        raise RuntimeError("phase2_privacy_scanner_unavailable_fail_closed_hold")
+    return []
+
+
 def _init_privacy_scanner() -> tuple[str, Any]:
     global _SCANNER_CACHE
     if _SCANNER_CACHE is not None:
         return _SCANNER_CACHE
 
-    # Candidate source dirs used by collector / project deployments (bounded, local files only)
     src_candidates = [
         "/root/autodl-tmp/p93_persistent/home_ubuntu/rads_phase90_code_v2/data-pipeline/src",
         "/ssd/rads_phase92_code/src",
@@ -380,33 +385,37 @@ def _init_privacy_scanner() -> tuple[str, Any]:
         "/root/autodl-tmp/p93_persistent/ssd/rads_phase92_code/configs/privacy_rules.yaml",
     ]
     prev_env = os.environ.get("NATIONAL_PRIVACY_RULES")
-    cfg_set = False
     if not prev_env or not Path(prev_env).is_file():
         for cp in cfg_candidates:
             if Path(cp).is_file():
                 os.environ["NATIONAL_PRIVACY_RULES"] = cp
-                cfg_set = True
                 break
-    old_sys_path = list(sys.path)
+
+    good_srcs = [sp for sp in src_candidates if (Path(sp) / "national_agent" / "phase2" / "privacy.py").is_file()]
+    # Keep source roots on sys.path for namespace packages and do NOT pop NATIONAL_PRIVACY_RULES (lazy rule loaders need it).
+    for sp in good_srcs:
+        if sp not in sys.path:
+            sys.path.append(sp)
     try:
-        for sp in reversed(src_candidates):
-            if Path(sp).is_dir() and sp not in sys.path:
-                sys.path.insert(0, sp)
-        try:
-            from national_agent.phase2.privacy import scan_text as _scan  # type: ignore
-            # Warm up rule compilation while NATIONAL_PRIVACY_RULES is guaranteed set
-            _scan("")
-            _SCANNER_CACHE = ("phase2_privacy.scan_text+regex", _scan)
-            return _SCANNER_CACHE
-        except Exception:
-            _SCANNER_CACHE = ("builtin_regex", None)
-            return _SCANNER_CACHE
-    finally:
-        sys.path[:] = old_sys_path
-        if cfg_set and prev_env is None:
-            os.environ.pop("NATIONAL_PRIVACY_RULES", None)
-        elif prev_env is not None:
-            os.environ["NATIONAL_PRIVACY_RULES"] = prev_env
+        import national_agent as _na  # type: ignore
+        cur_p = list(getattr(_na, "__path__", []) or [])
+        for sp in good_srcs:
+            if sp not in cur_p:
+                cur_p.append(sp)
+        _na.__path__ = cur_p
+    except Exception:
+        pass
+
+    try:
+        from national_agent.phase2.privacy import scan_text as _scan  # type: ignore
+        # Non-trivial self-check: scanner MUST actually recognize a mobile number (empty-string warmup alone is insufficient).
+        if not _scan("13800138000"):
+            raise RuntimeError("phase2_privacy scanner self-check failed: empty result on phone probe")
+        _SCANNER_CACHE = ("phase2_privacy.scan_text+regex", _scan)
+        return _SCANNER_CACHE
+    except Exception:
+        # Never cache degraded fallback for process lifetime, and fail CLOSED by holding rows (wrapper raises -> held).
+        return ("phase2_privacy_unavailable_fail_closed_hold_uncached", _fail_closed_scan_unavailable)
 
 
 def privacy_scanner_backend() -> str:
@@ -496,6 +505,46 @@ def privacy_precheck_rows(
         out["input_content_hash"] = computed_ich
         ok_rows.append(out)
     return ok_rows, hold_rows
+
+
+def load_extra_privacy_hold_ids(prep_root: Path | str) -> set[str]:
+    p = Path(prep_root) / "privacy_hold_extra_record_ids.json"
+    if not p.is_file():
+        return set()
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return set()
+    if isinstance(doc, list):
+        return {str(x) for x in doc}
+    if isinstance(doc, dict) and isinstance(doc.get("record_ids"), list):
+        return {str(x) for x in doc["record_ids"]}
+    return set()
+
+
+def filter_rows_for_dispatch(
+    rows: Sequence[Mapping[str, Any]],
+    snapshot_root: Path | str | None = DEFAULT_SNAPSHOT_ROOT,
+    prep_root: Path | str | None = None,
+) -> dict:
+    """Hard pre-dispatch gate (0 network): REFUSES dispatch unless phase2_privacy full scanner is active.
+
+    Applies fresh phase2_privacy + regex + hash integrity check plus snapshot hold IDs and extra prep hold IDs.
+    Callers must pass ONLY ok_rows to any external model request.
+    """
+    backend = privacy_scanner_backend()
+    if backend != "phase2_privacy.scan_text+regex":
+        raise RuntimeError(f"refuse external dispatch: strong privacy scanner not active (backend={backend})")
+    hold_set = load_privacy_hold_ids(snapshot_root) if snapshot_root is not None else set()
+    if prep_root is not None:
+        hold_set = set(hold_set) | load_extra_privacy_hold_ids(prep_root)
+    ok_rows, held = privacy_precheck_rows(rows, hold_set)
+    return {
+        "ok_rows": ok_rows,
+        "held_count": len(held),
+        "held_record_ids": [str(h["record_id"]) for h in held],
+        "scanner_backend": backend,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1756,6 +1805,7 @@ def package_new_online_candidates_once(
         hold_set = load_privacy_hold_ids(snapshot_root)
     else:
         hold_set = set()
+    hold_set = set(hold_set) | load_extra_privacy_hold_ids(prep)
 
     tb = today_bj if today_bj is not None else today_bj_iso()
     col_sql = ", ".join(MSG_SELECT_COLUMNS)
