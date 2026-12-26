@@ -1463,8 +1463,9 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     ).fetchall()]
     band144_frontier_set = set(band144_urls)
 
-    # Recent list net-new yield per source from completed list notes (filter out zero-yield deep re-scrapes)
+    # Recent list net-new yield and NEW detail-task enqueue yield per source from completed list notes
     recent_nc: dict[str, list[int]] = {}
+    recent_det_enq: dict[str, list[int]] = {}
     try:
         for sk_r, note_r in conn.execute(
             "SELECT msg_source_key, note FROM queue WHERE kind='msg_list' AND status LIKE 'DONE%' AND note IS NOT NULL AND note != '' "
@@ -1473,18 +1474,24 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             if not sk_r or len(recent_nc.get(sk_r, [])) >= 6:
                 continue
             nc_v = None
+            de_v = 0
             try:
                 jn = json.loads(note_r)
-                if isinstance(jn, dict) and jn.get("new_clean") is not None:
-                    nc_v = int(jn.get("new_clean") or 0)
+                if isinstance(jn, dict):
+                    if jn.get("new_clean") is not None:
+                        nc_v = int(jn.get("new_clean") or 0)
+                    if jn.get("detail_enqueued") is not None:
+                        de_v = int(jn.get("detail_enqueued") or 0)
             except Exception:
                 mn = re.search(r"new_clean[+=](\d+)", str(note_r))
                 if mn:
                     nc_v = int(mn.group(1))
             if nc_v is not None:
                 recent_nc.setdefault(sk_r, []).append(nc_v)
+            recent_det_enq.setdefault(sk_r, []).append(de_v)
     except Exception:
         recent_nc = {}
+        recent_det_enq = {}
 
     src_cfg_map: dict[str, tuple] = {}
     src_status_map: dict[str, str] = {}
@@ -1505,8 +1512,11 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             return 724.0
         rec_l = recent_nc.get(sk_l) or []
         if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
-            # Band 144 fast list lane is reserved for inline-bearing lists; non-inline detail-only sources
-            # are fed directly through Band 145 fresh-detail pool instead of burning list requests here.
+            # Non-inline list with zero inline body yield: allow into Band 144 ONLY as low 721 backfill tier when it is
+            # still discovering NEW detail tasks (detail_enqueued sum >= 8 over last 4 lists); otherwise Band 145 feeds details directly.
+            de_l = recent_det_enq.get(sk_l) or []
+            if sum(de_l[:4]) >= 8 and src_status_map.get(sk_l, "") in ("PAGINATING", "EXHAUSTED_PAGES_DONE"):
+                return 721.0
             return 0.0
         return 722.0
 

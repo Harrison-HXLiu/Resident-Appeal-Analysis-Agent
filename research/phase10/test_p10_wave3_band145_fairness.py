@@ -176,6 +176,32 @@ def test_band144_noninline_zero_inline_lists_stay_out_and_details_fed_via_band14
     con.close()
 
 
+def test_band144_noninline_new_detail_discovery_721_backfill_rule():
+    # Source that still inserts >=2 new detail tasks per list page (detail_enqueued=15) gets 721 backfill;
+    # source with detail_enqueued=0 stays excluded from fast list tiers.
+    con = _make_db()
+    for sk, de_val in (("disc_src", 15), ("dead_disc_src", 0)):
+        con.execute("INSERT INTO msg_source_cfg(source_key,family,city_name,config_json,status) VALUES (?, 'json_mapped', '市', '{}', 'PAGINATING')", (sk,))
+        for i in range(12):
+            con.execute("INSERT INTO msg_records(record_id,msg_source_key,in_clean_candidates,in_historical,post_date) VALUES (?,?,1,0,?)",
+                        (f"r_{sk}_{i}", sk, "2026-11-01"))
+        for i in range(4):
+            u_done = f"https://{sk}.gov.cn/done_list/{i}"
+            con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,note,fetched_at) VALUES (?, 'msg_list', 'DONE_MSG_LIST', 700.0, ?, ?, ?, ?)",
+                        (u_done, f"{i}", sk, json.dumps({"new_clean": 0, "detail_enqueued": de_val, "page": i + 1}), f"2026-12-26T05:0{i}:00Z"))
+    u_live_721 = "https://disc_src.gov.cn/live_list"
+    u_live_0 = "https://dead_disc_src.gov.cn/live_list"
+    con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,msg_extra,req_url) VALUES (?, 'msg_list', 'PENDING', 700.0, 'L1', 'disc_src', '{}', ?)", (u_live_721, u_live_721))
+    con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,msg_extra,req_url) VALUES (?, 'msg_list', 'PENDING', 700.0, 'L2', 'dead_disc_src', '{}', ?)", (u_live_0, u_live_0))
+    con.commit()
+    S.maintain_band_balance(con, time.time())
+    r721 = con.execute("SELECT q.priority, m.category FROM queue q LEFT JOIN p94_band_members m ON m.queue_url=q.url WHERE q.url=?", (u_live_721,)).fetchone()
+    r0 = con.execute("SELECT q.priority, m.category FROM queue q LEFT JOIN p94_band_members m ON m.queue_url=q.url WHERE q.url=?", (u_live_0,)).fetchone()
+    assert float(r721[0]) == 721.0 and r721[1] == "prio_2026_list", f"expected 721 prio_2026_list backfill tier for active detail-discovery list: {r721}"
+    assert r0[1] != "prio_2026_list" and float(r0[0]) not in (721.0, 722.0, 723.0, 724.0), f"zero detail-enqueue list should not enter fast lane: {r0}"
+    con.close()
+
+
 def test_collector_band145_multi_subdomain_source_does_not_crowd_single_domain_sources():
     # Regression: Changzhou has many department subdomains while Enshi/Jiujiang/Guangzhou/Lianyungang use 1 domain each.
     # Source-level recent fairness must give each of the 5 equal-supplied sources a balanced share.
