@@ -1215,6 +1215,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     detail_urls = []
     prio_detail_tag_urls: list[str] = []
     src_det_yield: dict[str, tuple[int, int]] = {}
+    src_histdup_dead: set[str] = set()
     try:
         _d_yield_acc: dict[str, list[int]] = {}
         for sk_dy, note_dy in conn.execute(
@@ -1225,17 +1226,22 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             if not sk_dy:
                 continue
             nc_dy = 0
+            hd_dy = 0
             try:
                 jd = json.loads(note_dy or "{}")
                 if isinstance(jd, dict):
                     nc_dy = int(jd.get("new_clean") or 0)
+                    hd_dy = int(jd.get("hist_dup") or 0)
             except Exception:
                 mn_dy = re.search(r"new_clean[+=](\d+)", str(note_dy or ""))
                 nc_dy = int(mn_dy.group(1)) if mn_dy else 0
-            ent = _d_yield_acc.setdefault(sk_dy, [0, 0])
+            ent = _d_yield_acc.setdefault(sk_dy, [0, 0, 0])
             ent[0] += 1
             ent[1] += nc_dy
+            ent[2] += hd_dy
         src_det_yield = {k: (int(v[0]), int(v[1])) for k, v in _d_yield_acc.items()}
+        # True historical-duplicate dominated sources (not mere updated_existing re-fetch pollution): exclude even explicit-2026.
+        src_histdup_dead = {k for k, v in _d_yield_acc.items() if v[0] >= 10 and v[2] * 2 >= v[0] and v[1] * 10 < v[0]}
     except Exception:
         src_det_yield = {}
 
@@ -1382,11 +1388,11 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             prio_src_sel = []
         prio_src_u = {r[0] for r in prio_src_sel}
         used_sel_u = cand_set_u | prio_src_u
-        rest_fresh = [r for r in fresh_drows if r[0] not in used_sel_u]
-        # Exclude proven dead/zero-new detail sources (24h tier 2) from fresh promotion; keep untested & productive sources.
-        fresh_non_t2 = [r for r in rest_fresh if _det_yield_tier(r[1] or '') != 2]
-        fresh_2026_only = [r for r in fresh_non_t2 if _row_date_rank(r) >= 1]
-        fresh_unk_only = [r for r in fresh_non_t2 if _row_date_rank(r) < 1]
+        rest_fresh = [r for r in fresh_drows if r[0] not in used_sel_u and (r[1] or '') not in src_histdup_dead]
+        # Unknown-date exploration excludes proven dead/zero-new tier-2 sources; explicit-2026 fallback.post_date rows
+        # are NOT excluded by tier-2 labels caused only by updated_existing re-fetch pollution.
+        fresh_2026_only = [r for r in rest_fresh if _row_date_rank(r) >= 1]
+        fresh_unk_only = [r for r in rest_fresh if _row_date_rank(r) < 1 and _det_yield_tier(r[1] or '') != 2]
         try:
             import p10_source_health_and_ledger as _H2
             _use_swrr = True
@@ -1395,7 +1401,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             _use_swrr = False
         _perf_src_cache = None
 
-        def _build_t01_stream(rows_pool: list) -> list:
+        def _build_t01_stream(rows_pool: list, allow_t2: bool = False) -> list:
             nonlocal _perf_src_cache
             by_sk_fresh: dict[str, list] = {}
             for r in rows_pool:
@@ -1409,12 +1415,19 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                         _perf_src_cache = _H2.compute_source_window_perf(conn, now)
                     for sk_p in by_sk_fresh:
                         bt_p = _det_yield_tier(sk_p)
+                        if allow_t2 and bt_p == 2:
+                            bt_p = 1
                         prof_by_sk[sk_p] = _H2.source_weight_profile(sk_p, _perf_src_cache.get(sk_p), bt_p)
+                        if allow_t2 and prof_by_sk[sk_p][0] == 2:
+                            prof_by_sk[sk_p] = (1, 1)
                 except Exception:
                     prof_by_sk = {}
             interleaved_by_tier: dict[int, list] = {0: [], 1: []}
             for yt in (0, 1):
-                sks_yt = sorted([s for s in by_sk_fresh if (prof_by_sk.get(s, (_det_yield_tier(s), 1))[0] if prof_by_sk else _det_yield_tier(s)) == yt])
+                if allow_t2:
+                    sks_yt = [s for s in sorted(by_sk_fresh.keys()) if (prof_by_sk.get(s, (1, 1))[0] == 0) == (yt == 0)]
+                else:
+                    sks_yt = sorted([s for s in by_sk_fresh if (prof_by_sk.get(s, (_det_yield_tier(s), 1))[0] if prof_by_sk else _det_yield_tier(s)) == yt])
                 rows_yt = {s: by_sk_fresh[s] for s in sks_yt}
                 if _use_swrr and rows_yt:
                     w_yt = {s: (prof_by_sk.get(s, (yt, 1))[1] or 1) for s in sks_yt}
@@ -1434,8 +1447,8 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                     ib += 1
             return out_s
 
-        mixed_2026 = _build_t01_stream(fresh_2026_only)
-        mixed_unk = _build_t01_stream(fresh_unk_only)
+        mixed_2026 = _build_t01_stream(fresh_2026_only, allow_t2=True)
+        mixed_unk = _build_t01_stream(fresh_unk_only, allow_t2=False)
         # 5:1 explicit-2026 to unknown-date exploration mix (exploration quota preserved; if one stream empty, other fills all)
         mixed_t01: list = []
         ia, ib = 0, 0
@@ -1462,9 +1475,29 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
                     sel_urls.append(r[0])
                     have.add(r[0])
         detail_urls = sel_urls
-        # Source-diverse fresh detail tag pool (never includes saved_drows or tier-2 dead sources)
+
+        def _rr_by_sk(rows_seq: list) -> list:
+            groups: dict[str, list] = {}
+            for r in rows_seq:
+                groups.setdefault(r[1] or '', []).append(r)
+            out_rr: list = []
+            sks_rr = sorted(groups.keys())
+            idx_rr = 0
+            rem_n = sum(len(v) for v in groups.values())
+            while rem_n > 0 and sks_rr:
+                s_cur = sks_rr[idx_rr % len(sks_rr)]
+                if groups[s_cur]:
+                    out_rr.append(groups[s_cur].pop(0))
+                    rem_n -= 1
+                idx_rr += 1
+            return out_rr
+
+        # Source-balanced tag pool: round-robin across sources for explicit-2026 fresh rows so top SWRR weights cannot
+        # crowd 5 sources into 250/300 tags while smaller fresh backlogs (e.g. IGI 93/68/35/23) get 0 tags.
+        sel_t0_2026 = [r for r in sel_t0 if _row_date_rank(r) >= 1]
+        sel_t0_unk = [r for r in sel_t0 if _row_date_rank(r) < 1]
         prio_detail_tag_urls = list(dict.fromkeys(
-            [r[0] for r in prio_src_sel] + [r[0] for r in sel_t0] + [r[0] for r in cand_sel]
+            [r[0] for r in prio_src_sel] + [r[0] for r in _rr_by_sk(sel_t0_2026)] + [r[0] for r in _rr_by_sk(sel_t0_unk)] + [r[0] for r in cand_sel]
         ))[:300]
 
     band145_urls = list(dict.fromkeys(reply_urls + detail_urls))

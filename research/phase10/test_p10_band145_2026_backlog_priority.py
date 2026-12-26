@@ -196,3 +196,54 @@ def test_prefetch_guard_skips_already_enriched_clean_zero_network():
         M.MessageExtension.run_task(me, gc, row3)
         assert calls["robots"] >= 1 and calls["wire"] == 0, calls
         con.close()
+
+
+def test_explicit_2026_not_excluded_by_polluted_tier2_and_balanced_tags():
+    con = _make_db()
+    now_ts = time.time()
+    now_iso = S.utc_iso(now_ts)
+
+    # Source polluted by prior saved_drows re-fetches (12 DONE new_clean=0 -> base tier 2) but has 40 FRESH explicit-2026 details
+    sk_pol = "src_polluted_igi"
+    con.execute("INSERT INTO msg_source_cfg(source_key,family,city_name,province,city_id,config_json,status) VALUES (?,?,?,?,?,?,?)",
+                (sk_pol, "igi", "某IGI市", "某省", "100020", "{}", "EXHAUSTED_PAGES_DONE"))
+    for i in range(12):
+        u = f"https://pol.gov.cn/done/{i}"
+        con.execute("INSERT INTO queue(url,kind,priority,status,added_at,fetched_at,msg_source_key,req_url,note) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (u, "msg_detail", 700.0, "DONE_MSG_DETAIL", now_iso, now_iso, sk_pol, u, json.dumps({"new_clean": 0, "updated_existing": 1})))
+    pol_fresh_urls = set()
+    for i in range(40):
+        u = f"https://pol.gov.cn/fresh/{i}"
+        pol_fresh_urls.add(u)
+        con.execute("INSERT INTO queue(url,kind,priority,status,added_at,msg_source_key,req_url,msg_extra) VALUES (?,?,?,?,?,?,?,?)",
+                    (u, "msg_detail", 700.0, "PENDING", f"2026-12-25T02:{i:02d}:00", sk_pol, u, json.dumps({"detail_key_url": u, "fallback": {"post_date": "2026-09-15"}})))
+
+    # 7 other productive sources with 60 fresh H2 details each to test tag round-robin balance
+    for s in range(7):
+        sk = f"src_big_{s}"
+        con.execute("INSERT INTO msg_source_cfg(source_key,family,city_name,province,city_id,config_json,status) VALUES (?,?,?,?,?,?,?)",
+                    (sk, "json_mapped", sk, "某省", "100010", "{}", "PAGINATING"))
+        for i in range(12):
+            u = f"https://big{s}.gov.cn/done/{i}"
+            con.execute("INSERT INTO queue(url,kind,priority,status,added_at,fetched_at,msg_source_key,req_url,note) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (u, "msg_detail", 700.0, "DONE_MSG_DETAIL", now_iso, now_iso, sk, u, json.dumps({"new_clean": 1})))
+        for i in range(60):
+            u = f"https://big{s}.gov.cn/fresh/{i}"
+            con.execute("INSERT INTO queue(url,kind,priority,status,added_at,msg_source_key,req_url,msg_extra) VALUES (?,?,?,?,?,?,?,?)",
+                        (u, "msg_detail", 700.0, "PENDING", f"2026-12-25T03:{i:02d}:00", sk, u, json.dumps({"detail_key_url": u, "fallback": {"post_date": "2026-10-20"}})))
+    con.commit()
+
+    S.maintain_band_balance(con, now=now_ts)
+    tags = [r[0] for r in con.execute("SELECT queue_url FROM p94_band_members WHERE band_no=145 AND category='prio_2026_detail'").fetchall()]
+    tag_set = set(tags)
+    n_pol_tagged = len(tag_set & pol_fresh_urls)
+    assert n_pol_tagged >= 10, f"polluted tier-2 source with fresh explicit-2026 rows got too few tags: {n_pol_tagged}"
+
+    per_src = {}
+    for u in tag_set:
+        sk_q = con.execute("SELECT msg_source_key FROM queue WHERE url=?", (u,)).fetchone()[0]
+        per_src[sk_q] = per_src.get(sk_q, 0) + 1
+    vals = list(per_src.values())
+    assert min(per_src.get(f"src_big_{s}", 0) for s in range(7)) >= 15, f"some sources crowded out of tags: {per_src}"
+    assert max(vals) / max(1, min(vals)) <= 2.5, f"tags too unbalanced across sources: {per_src}"
+    con.close()
