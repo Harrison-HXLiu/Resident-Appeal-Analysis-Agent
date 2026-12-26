@@ -14,14 +14,14 @@ from p10_1230_new_annex_sheets import (
 
 def main():
     base = Path(__file__).resolve().parent.parent
-    anom_sum = _load_json(base / "data_ref" / "anomaly_screen" / "anomaly_screen_summary.json")
+    anom_sum = _load_json(base / "data_ref" / "anomaly_screen_aligned" / "anomaly_screen_summary.json")
     bridge_sum = _load_json(base / "data_ref" / "online_cross_source_bridge" / "online_cross_source_bridge_summary.json")
     ds_man = _load_json(base / "outputs" / "post_round2_expansion_20261226" / "ds_consumption_prep_readiness_manifest.json")
 
-    s1 = build_anomaly_compare_sheet(anom_sum)
+    s1 = build_anomaly_compare_sheet(anom_sum, require_message_id_alignment=True)
     s2 = build_anomaly_top_concentration_sheet([
-        ("原始统计资格289", base / "data_ref" / "anomaly_screen" / "city_year_flags_raw_elig_289.csv"),
-        ("V2代表289", base / "data_ref" / "anomaly_screen" / "city_year_flags_v2_rep_289.csv"),
+        ("原始统计资格289", base / "data_ref" / "anomaly_screen_aligned" / "city_year_flags_raw_elig_289.csv"),
+        ("V2代表289对齐修正", base / "data_ref" / "anomaly_screen_aligned" / "city_year_flags_v2_rep_289.csv"),
     ], limit=150)
     l1, l2 = build_ledger_sheets(
         base / "data_ref" / "ledger_export_snapshot" / "daily_summary.csv",

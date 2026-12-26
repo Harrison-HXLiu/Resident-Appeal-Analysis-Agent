@@ -44,7 +44,11 @@ def _to_num(s):
         return s
 
 
-def build_anomaly_compare_sheet(summary: dict) -> tuple[str, list, list]:
+def build_anomaly_compare_sheet(summary: dict, require_message_id_alignment: bool = False) -> tuple[str, list, list]:
+    if require_message_id_alignment:
+        meta = summary.get("meta") or {}
+        if meta.get("alignment_verified_by_message_id") is not True:
+            raise ValueError("anomaly summary is not verified as message_id-aligned; refuse legacy misaligned V2 columns")
     cals = summary.get("calibers")
     if not isinstance(cals, dict) or not cals:
         raise ValueError("anomaly summary missing calibers")
