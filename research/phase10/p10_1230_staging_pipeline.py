@@ -264,6 +264,60 @@ def write_manifest_csv(deliv: Path) -> Path:
     return mpath
 
 
+def convert_docx_batch_to_pdf(docx_paths: list[str], pdf_dir: str | Path, timeout_per_pass: int = 300) -> tuple[list[dict], list[dict]]:
+    """Convert DOCX list to PDFs via LibreOffice with ASCII-only pre-initialized profile and one retry pass.
+
+    LibreOffice returns rc=81 on first profile initialization; non-ASCII -env:UserInstallation URL paths can stall the
+    Windows launcher. Use pure-ASCII temp profile, run --terminate_after_init bootstrap first (accept rc 0/81), then convert.
+    """
+    import tempfile
+    import time as _time
+
+    pdf_dir = Path(pdf_dir)
+    pdf_dir.mkdir(parents=True, exist_ok=True)
+    lo_profile = Path(tempfile.gettempdir()) / f"p10_lo_prof_ascii_{os.getpid()}"
+    if lo_profile.exists():
+        shutil.rmtree(lo_profile, ignore_errors=True)
+    uri = lo_profile.as_uri()
+    logs = []
+    t0 = _time.time()
+    env = dict(os.environ, PYTHONNOUSERSITE="1")
+    try:
+        # Bootstrap profile (creates user profile without document load; rc 0 or 81 both acceptable)
+        pre_cmd = [SOFFICE, f"-env:UserInstallation={uri}", "--headless", "--norestore", "--terminate_after_init"]
+        try:
+            pr0 = subprocess.run(pre_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90, env=env)
+            logs.append({"step": "soffice_bootstrap", "rc": pr0.returncode, "elapsed_s": round(_time.time() - t0, 1)})
+        except subprocess.TimeoutExpired:
+            logs.append({"step": "soffice_bootstrap_timeout_ignored", "elapsed_s": round(_time.time() - t0, 1)})
+
+        expected_pdfs = [pdf_dir / Path(d).with_suffix(".pdf").name for d in docx_paths]
+        for pass_no in (1, 2):
+            for p in expected_pdfs:
+                if p.exists():
+                    p.unlink()
+            cmd = [SOFFICE, f"-env:UserInstallation={uri}", "--headless", "--norestore",
+                   "--convert-to", "pdf", "--outdir", str(pdf_dir)] + list(docx_paths)
+            try:
+                pr = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout_per_pass, env=env)
+                rc = pr.returncode
+                err_s = pr.stderr[-500:]
+            except subprocess.TimeoutExpired:
+                rc = -9
+                err_s = "timeout_expired"
+            missing_or_bad = []
+            for ep in expected_pdfs:
+                if not ep.is_file() or ep.stat().st_size < 5000:
+                    missing_or_bad.append(ep.name)
+            logs.append({"step": f"soffice_convert_pass_{pass_no}", "rc": rc, "missing_count": len(missing_or_bad), "elapsed_s": round(_time.time() - t0, 1), "stderr_tail": err_s})
+            if rc == 0 and not missing_or_bad:
+                break
+        pdf_summary = [VER.check_pdf_file(str(ep)) for ep in expected_pdfs]
+        return pdf_summary, logs
+    finally:
+        shutil.rmtree(lo_profile, ignore_errors=True)
+
+
 def run_py(script_path: Path, cwd: Path, log_lines: list, timeout: int = 600) -> str:
     env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
     p = subprocess.run([PY, "-s", "-B", str(script_path)], cwd=str(cwd), capture_output=True, text=True,
@@ -476,17 +530,9 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
     if run_pdfs:
         pdf_dir = s_deliv / "PDF版报告"
         pdf_dir.mkdir(parents=True, exist_ok=True)
-        lo_profile = s_qa / "lo_profile"
         docx_paths = [str(s_deliv / b[1]) for b in builders]
-        cmd = [SOFFICE, f"-env:UserInstallation={lo_profile.as_uri()}", "--headless", "--norestore",
-               "--convert-to", "pdf", "--outdir", str(pdf_dir)] + docx_paths
-        env = dict(os.environ, PYTHONNOUSERSITE="1")
-        pr = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900, env=env)
-        logs.append({"script": "soffice_pdf", "rc": pr.returncode, "stdout_tail": pr.stdout[-400:], "stderr_tail": pr.stderr[-600:]})
-        assert pr.returncode == 0, f"LibreOffice PDF conversion failed rc={pr.returncode}: {pr.stderr[-500:]}"
-        for _, dn in builders:
-            pp = pdf_dir / dn.replace(".docx", ".pdf")
-            pdf_summary.append(VER.check_pdf_file(pp))
+        pdf_summary, pdf_logs = convert_docx_batch_to_pdf(docx_paths, pdf_dir)
+        logs.extend(pdf_logs)
 
     # 6. Independent candidate datasets into staging subdir (V10 replaces V9, V2.1E included)
     cand_sub = s_deliv / "独立候选数据集(未发布_供验收)"

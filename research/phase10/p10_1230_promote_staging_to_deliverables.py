@@ -54,9 +54,42 @@ def copy_subset_tree(src_root: Path, dst_root: Path, rels: list[str]) -> None:
         shutil.copy2(s, d)
 
 
+WM_MARKERS = ("隔离预演产物", "非正式外发版本")
+
+
+def find_rehearsal_watermarks(staging: Path) -> list[str]:
+    """Return relative filenames in staging deliverables that carry rehearsal-only watermarks (must never promote)."""
+    import docx as _docx
+    st = Path(staging)
+    hits = []
+    for dp, _, fns in os.walk(st):
+        for fn in fns:
+            p = Path(dp) / fn
+            rel = p.relative_to(st).as_posix()
+            ext = p.suffix.lower()
+            if ext == ".docx":
+                d = _docx.Document(str(p))
+                texts = [pa.text for pa in d.paragraphs]
+                for t in d.tables:
+                    for r in t.rows:
+                        for c in r.cells:
+                            texts.append(c.text)
+                joined = "\n".join(texts)
+                if any(m in joined for m in WM_MARKERS):
+                    hits.append(rel)
+            elif ext == ".md":
+                txt = p.read_text(encoding="utf-8", errors="replace")
+                if any(m in txt for m in WM_MARKERS):
+                    hits.append(rel)
+    return sorted(set(hits))
+
+
 def validate_staging(staging: Path, kpis: dict | None = None, kpi_targets: dict[str, str] | None = None) -> dict:
     staging = Path(staging).resolve()
     assert staging.is_dir(), f"staging deliverables dir missing: {staging}"
+    wm = find_rehearsal_watermarks(staging)
+    if wm:
+        raise RuntimeError(f"refuse promotion: rehearsal watermark found in staging files {wm}; rebuild via staging pipeline with --formal-day (rehearsal=False)")
     return VER.run_full_acceptance(staging, unified_kpis=kpis, kpi_targets=kpi_targets)
 
 
@@ -77,6 +110,8 @@ def dry_run_plan(staging: Path, target: Path) -> dict:
         "staging_acceptance_ok": True,
         "files_to_add": added, "files_to_replace": changed, "files_to_remove": removed, "files_unchanged": unchanged,
         "planned_total_files_excluding_manifest": len(st_manifest),
+        "rehearsal_watermark_present": bool(find_rehearsal_watermarks(st)),
+        "rehearsal_watermark_files": find_rehearsal_watermarks(st),
         "executed": False,
     }
 
