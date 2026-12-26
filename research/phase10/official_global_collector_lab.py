@@ -865,15 +865,24 @@ class GlobalCollector:
                 ).fetchall()}
             except Exception:
                 prio_detail_urls = set()
-        if prio_detail_urls and chosen_band == 145:
-            prio_band_cands = [r for r in band_cands if r["url"] in prio_detail_urls]
-            if prio_band_cands:
-                # Source-level fairness within band 145 first (a source with many department subdomains cannot crowd out
-                # single-domain sources), then host-level fairness (rotate subdomains within source), then FIFO added_at.
-                # Band 144 list picks are counted separately so forward list pagination does not starve band 145 details.
-                r_band = min(prio_band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), str(r["added_at"] or ""), r["url"]))
+        if chosen_band == 145:
+            # Reply-refresh jobs in band 145 must not be starved forever by non-empty prio_2026_detail tag pool:
+            # allow at most 1 in 10 band-145 picks for due msg_reply_refresh (all updates still count updated_existing, never new_clean).
+            detail_streak = int(getattr(self, "_band145_detail_streak", 0) or 0)
+            rr_cands_145 = [r for r in band_cands if r["kind"] == "msg_reply_refresh"]
+            if rr_cands_145 and detail_streak >= 9:
+                r_band = min(rr_cands_145, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), str(r["added_at"] or ""), r["url"]))
+                self._band145_detail_streak = 0
+            elif prio_detail_urls:
+                prio_band_cands = [r for r in band_cands if r["url"] in prio_detail_urls]
+                if prio_band_cands:
+                    r_band = min(prio_band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), str(r["added_at"] or ""), r["url"]))
+                else:
+                    r_band = min(band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), host_done.get(_host_of(r), 0), str(r["added_at"] or ""), r["url"]))
+                self._band145_detail_streak = detail_streak + 1
             else:
                 r_band = min(band_cands, key=lambda r: (recent_src_cnt(_src_of(r), 145), recent_cnt(_host_of(r)), host_done.get(_host_of(r), 0), str(r["added_at"] or ""), r["url"]))
+                self._band145_detail_streak = detail_streak + 1
         elif chosen_band == 144:
             prio_list_urls = set()
             try:
