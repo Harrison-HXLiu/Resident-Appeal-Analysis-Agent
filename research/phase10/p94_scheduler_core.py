@@ -1321,9 +1321,17 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             return dk_q
 
         def _is_fresh_q(row_q):
-            # Never re-fetch rows already saved in msg_records as initial msg_detail tasks:
-            # re-fetches only produce updated_existing (0 net-new), while reply checks use msg_reply_refresh.
-            return _detail_key_of_q(row_q) not in rec_info and (row_q[3] or '') not in rec_info
+            # Match only item-level identities (detail_key_url, task queue url, fallback.detail_url).
+            # NEVER match bare req_url: for POST detail APIs req_url is a shared static endpoint URL.
+            cand_keys = [k for k in (_detail_key_of_q(row_q), row_q[0]) if k]
+            if row_q[4]:
+                try:
+                    fdu = str((json.loads(row_q[4]).get('fallback') or {}).get('detail_url') or '').strip()
+                    if fdu:
+                        cand_keys.append(fdu)
+                except Exception:
+                    pass
+            return not any(k in rec_info for k in cand_keys)
 
         fresh_drows = [r for r in drows if _is_fresh_q(r)]
         saved_drows = [r for r in drows if not _is_fresh_q(r)]
