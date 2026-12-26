@@ -1916,6 +1916,12 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     except Exception:
         pass
 
+    # Multi-worker stale RUNNING sweep: workers write fetched_at at atomic claim time; only >15min stale claims recycled.
+    try:
+        conn.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING' AND fetched_at IS NOT NULL AND fetched_at < ?", (utc_iso(now - 900.0),))
+    except Exception:
+        pass
+
     try:
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_key', ?)", (wkey,))
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_used', ?)", (json.dumps(sorted(cur_used_set)),))

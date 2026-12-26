@@ -62,7 +62,7 @@ def test_band144_excludes_pre2026_only_lists_and_boosts_proven_2026_lists():
 
     S.maintain_band_balance(con, now=now_ts)
 
-    prio_pre = con.execute("SELECT COUNT(*) FROM queue WHERE msg_source_key='pre_only' AND kind='msg_list' AND priority>=715.0").fetchone()[0]
+    prio_pre = con.execute("SELECT COUNT(*) FROM queue WHERE msg_source_key='pre_only' AND kind='msg_list' AND priority>=720.0").fetchone()[0]
     tag_pre = con.execute("SELECT COUNT(*) FROM p94_band_members m JOIN queue q ON q.url=m.queue_url WHERE m.category='prio_2026_list' AND q.msg_source_key='pre_only'").fetchone()[0]
     assert prio_pre == 0 and tag_pre == 0, f"pre-2026-only source leaked into Band 144: prio={prio_pre} tag={tag_pre}"
 

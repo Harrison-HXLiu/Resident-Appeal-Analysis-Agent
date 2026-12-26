@@ -1,13 +1,11 @@
-"""Phase 9.2 single global official + public resident-message collector on lab (CPU, detached, resumable).
+"""Official + public resident-message collector (CPU, detached, resumable, multi-worker capable).
 
-Hard guarantees:
-- Single global task: one process holding exclusive flock; strict single-threaded serial HTTP.
-- Global minimum interval >=12.5s between START of EVERY outbound HTTP request (robots, redirects, pages).
-- No auto-retries (HTTPAdapter(max_retries=0)), no auto-redirects (manual <=2 hops, each rate-gated & audited).
-- robots.txt checked per host via global rate gate; fail-closed when unreachable; 401/403 disallows host.
-- Only .gov.cn HTTPS/HTTP URLs, never people.com.cn, never login/signature/captcha endpoints.
-- 401/403/429/captcha-visible => host blocked (24h or Retry-After), never bypassed.
-- SQLite resumable queue + audit log, heartbeat JSON, incremental candidates JSONL, raw files kept on /ssd.
+Default (P10_MULTI_WORKER != '1'): single process holding GLOBAL_COLLECTOR.lock, strict >=12.5s global spacing.
+Multi-worker mode (P10_MULTI_WORKER == '1', explicitly enabled per user authorization):
+- Per-worker lock files; hostname MD5 sharding + atomic SQLite PENDING->RUNNING claim so two workers never fetch same URL.
+- Hot-reloadable policy file p10_concurrency_policy.json: per-process min_interval_s + cross-process per-host slot reservation
+  (BEGIN IMMEDIATE slot reservation in meta, sleep outside DB lock; works across redirects too).
+- Unchanged safety: TLS verify=True, robots fail-closed, 401/403/412/429/WAF host_block fail-closed, PII sanitization, no IP switching.
 """
 from __future__ import annotations
 
@@ -150,11 +148,32 @@ def url_allowed(u: str) -> bool:
     return True
 
 
+CONC_POLICY_PATH = "/ssd/rads_phase91/deep_code/p10_concurrency_policy.json"
+_CONC_POLICY_CACHE = {"mtime": None, "val": None, "checked_at": 0.0}
+
+
+def load_conc_policy() -> dict:
+    now_m = time.time()
+    if now_m - _CONC_POLICY_CACHE["checked_at"] < 3.0 and _CONC_POLICY_CACHE["val"] is not None:
+        return _CONC_POLICY_CACHE["val"]
+    _CONC_POLICY_CACHE["checked_at"] = now_m
+    try:
+        mt = os.stat(CONC_POLICY_PATH).st_mtime
+        if mt != _CONC_POLICY_CACHE["mtime"] or _CONC_POLICY_CACHE["val"] is None:
+            _CONC_POLICY_CACHE["val"] = json.loads(open(CONC_POLICY_PATH, encoding="utf-8").read())
+            _CONC_POLICY_CACHE["mtime"] = mt
+    except Exception:
+        if _CONC_POLICY_CACHE["val"] is None:
+            _CONC_POLICY_CACHE["val"] = {}
+    return _CONC_POLICY_CACHE["val"]
+
+
 class StateDB:
     def __init__(self, path: Path):
-        self.con = sqlite3.connect(str(path), timeout=30)
+        self.con = sqlite3.connect(str(path), timeout=60)
         self.con.row_factory = sqlite3.Row
         self.con.execute("PRAGMA journal_mode=WAL")
+        self.con.execute("PRAGMA busy_timeout=60000")
         self.con.execute("PRAGMA synchronous=FULL")
         self.con.executescript(
             """
@@ -194,9 +213,10 @@ class StateDB:
         except sqlite3.OperationalError:
             pass
         self._https_hosts = set(json.loads(self.get_meta('https_upgrade_hosts', '[]') or '[]'))
-        # Reset orphaned RUNNING rows from prior crash to PENDING (attempts already preserved; still fetch once)
-        self.con.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING'")
-        self.con.commit()
+        # Single-worker mode resets orphaned RUNNING rows on startup; multi-worker must never reset peers' live claims
+        if os.environ.get("P10_MULTI_WORKER") != "1":
+            self.con.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING'")
+            self.con.commit()
 
     def get_meta(self, k: str, default=None):
         r = self.con.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
@@ -251,6 +271,10 @@ class GlobalCollector:
     def __init__(self, db: StateDB, min_interval_s: float = MIN_INTERVAL_S):
         self.db = db
         self.min_interval_s = float(min_interval_s)
+        self.multi_worker = os.environ.get("P10_MULTI_WORKER", "0") == "1"
+        self.shard_count = int(os.environ.get("P10_SHARD_COUNT", "1") or "1")
+        self.shard_idx = int(os.environ.get("P10_SHARD_IDX", "0") or "0")
+        self._last_claim_url = None
         self.stop_file = WORK / "STOP"
         self.session = requests.Session()
         adapter = HTTPAdapter(max_retries=0, pool_connections=1, pool_maxsize=1)
@@ -330,7 +354,68 @@ class GlobalCollector:
         )
         self.db.con.commit()
 
-    def _enforce_global_rate(self, is_robots: bool) -> bool:
+    def _enforce_global_rate(self, is_robots: bool, req_url: str = "") -> bool:
+        if getattr(self, "multi_worker", False):
+            pol = load_conc_policy()
+            min_int = max(0.05, float(pol.get("min_interval_s", 0.5)))
+            now_m = time.monotonic()
+            wall_wait = 0.0
+            if self.last_wire_wall is not None:
+                wall_gap = time.time() - self.last_wire_wall
+                if wall_gap < min_int:
+                    wall_wait = min_int - wall_gap
+            mono_wait = 0.0
+            if self.last_wire_mono is not None:
+                mono_gap = now_m - self.last_wire_mono
+                if mono_gap < min_int:
+                    mono_wait = min_int - mono_gap
+            wait_s = max(wall_wait, mono_wait)
+
+            host_key = ""
+            try:
+                host_key = (urllib.parse.urlparse(req_url).hostname or "").lower() if req_url else ""
+            except Exception:
+                host_key = ""
+            wait_host = 0.0
+            if host_key:
+                host_gap = max(0.5, float(pol.get("per_host_min_gap_s", 4.0)))
+                mkey = "host_slot_" + hashlib.sha256(host_key.encode("utf-8")).hexdigest()[:16]
+                try:
+                    if self.db.con.in_transaction:
+                        self.db.con.commit()
+                    cur_t = self.db.con.cursor()
+                    cur_t.execute("BEGIN IMMEDIATE")
+                    r_prev = cur_t.execute("SELECT v FROM meta WHERE k=?", (mkey,)).fetchone()
+                    prev_next = float(r_prev[0]) if r_prev and r_prev[0] is not None else 0.0
+                    now_w0 = time.time()
+                    start_at = max(now_w0, prev_next)
+                    next_start = start_at + host_gap
+                    cur_t.execute("INSERT OR REPLACE INTO meta(k,v) VALUES (?,?)", (mkey, repr(next_start)))
+                    self.db.con.commit()
+                    wait_host = max(0.0, start_at - time.time())
+                except Exception:
+                    try:
+                        self.db.con.rollback()
+                    except Exception:
+                        pass
+            total_wait = max(wait_s, wait_host)
+            if total_wait > 0:
+                if not self._sleep_interruptible(total_wait):
+                    return False
+            if self.stop_file.exists():
+                return False
+            _persist_wall = time.time()
+            try:
+                self.db.set_meta("last_wire_wall", repr(_persist_wall))
+            except Exception:
+                try:
+                    self.db.con.rollback()
+                except Exception:
+                    pass
+            self.last_wire_mono = time.monotonic()
+            self.last_wire_wall = _persist_wall
+            return True
+
         now_m = time.monotonic()
         # Also enforce across process restarts via wall clock
         wall_wait = 0.0
@@ -364,7 +449,7 @@ class GlobalCollector:
                               session_cookies: dict | None = None, return_cookies: bool = False) -> dict:
         """One single wire HTTP request, global >=12.5s rate-gated, no redirects, no retries, verify=True, cookies cleared after each call."""
         method = (method or "GET").upper()
-        if not self._enforce_global_rate(is_robots):
+        if not self._enforce_global_rate(is_robots, url):
             raise InterruptedError("stopped by STOP file during rate wait")
         p = urllib.parse.urlparse(url)
         host = p.hostname or ""
@@ -784,9 +869,15 @@ class GlobalCollector:
         Guarantees online messages, six-dim priority seeds and legacy stats queue all make steady progress
         without starving any active band (single process, >=12.5s global rate gate unchanged).
         """
+        lim_c = 6000 if int(getattr(self, "shard_count", 1) or 1) > 1 else 1200
         cands = self.db.con.execute(
-            "SELECT * FROM queue WHERE status='PENDING' ORDER BY priority DESC, added_at ASC LIMIT 1200"
+            "SELECT * FROM queue WHERE status='PENDING' ORDER BY priority DESC, added_at ASC LIMIT ?",
+            (lim_c,),
         ).fetchall()
+        if int(getattr(self, "shard_count", 1) or 1) > 1:
+            sc = int(self.shard_count)
+            si = int(self.shard_idx)
+            cands = [r for r in cands if (int(hashlib.md5(((urllib.parse.urlparse(r["url"]).hostname or "").lower()).encode("utf-8")).hexdigest()[:8], 16) % sc) == si]
         if not cands:
             return None
         self._sched_turn = getattr(self, "_sched_turn", 0) + 1
@@ -911,6 +1002,22 @@ class GlobalCollector:
         row = self._next_task_row()
         if row is None:
             return False
+        url_cl = row["url"]
+        if getattr(self, "multi_worker", False):
+            try:
+                if self.db.con.in_transaction:
+                    self.db.con.commit()
+                cur_cl = self.db.con.execute("UPDATE queue SET status='RUNNING', fetched_at=? WHERE url=? AND status='PENDING'", (utc_iso(), url_cl))
+                self.db.con.commit()
+                if int(cur_cl.rowcount or 0) != 1:
+                    return True
+                self._last_claim_url = url_cl
+            except Exception:
+                try:
+                    self.db.con.rollback()
+                except Exception:
+                    pass
+                return False
         if "msg_source_key" in row.keys() and row["msg_source_key"]:
             return self.msg_ext.run_task(self, row)
         url = row["url"]
@@ -1359,8 +1466,10 @@ def main() -> None:
             print(json.dumps({"clean_rows_total_all_sources": out_sum["clean_rows_total_all_sources"], "unified_canonical_deduped_rows": out_sum["unified_canonical_deduped_rows"], "manifest": str(Path(sys.argv[i_a + 1]) / "manifest.json")}, ensure_ascii=False), flush=True)
             db_pre.con.close()
             return
-    # Single global lock
-    lock_fd = open(WORK / "GLOBAL_COLLECTOR.lock", "w")
+    # Per-worker lock (w00/default keeps legacy GLOBAL_COLLECTOR.lock filename)
+    wid = os.environ.get("P10_WORKER_ID", "").strip()
+    lock_name = "GLOBAL_COLLECTOR.lock" if wid in ("", "w00") else f"GLOBAL_COLLECTOR_{wid}.lock"
+    lock_fd = open(WORK / lock_name, "w")
     try:
         fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -1416,12 +1525,19 @@ def main() -> None:
             err_txt = f"{type(exc).__name__}: {str(exc)[:200]}"
             print(f"[LOOP GUARD] {err_txt}", flush=True)
             try:
-                db.con.execute("UPDATE queue SET status='FAILED_INTERNAL', note=? WHERE status='RUNNING'", (err_txt[:250],))
+                db.con.rollback()
+            except Exception:
+                pass
+            try:
+                if getattr(gc, "multi_worker", False):
+                    db.con.execute("UPDATE queue SET status='PENDING', note=? WHERE status='RUNNING' AND url=?", (err_txt[:250], getattr(gc, "_last_claim_url", None) or ""))
+                else:
+                    db.con.execute("UPDATE queue SET status='FAILED_INTERNAL', note=? WHERE status='RUNNING'", (err_txt[:250],))
                 db.con.commit()
                 gc.heartbeat("RUNNING_AFTER_GUARD_ERROR", last_error=err_txt)
             except Exception:
                 pass
-            if not gc._sleep_interruptible(15.0):
+            if not gc._sleep_interruptible(1.0 if getattr(gc, "multi_worker", False) else 15.0):
                 break
             continue
         if getattr(gc, "graceful_stop", False):
@@ -1441,7 +1557,12 @@ def main() -> None:
                 break
             continue
     if getattr(gc, "graceful_stop", False):
-        db.con.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING'")
+        if getattr(gc, "multi_worker", False):
+            lu = getattr(gc, "_last_claim_url", None)
+            if lu:
+                db.con.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING' AND url=?", (lu,))
+        else:
+            db.con.execute("UPDATE queue SET status='PENDING' WHERE status='RUNNING'")
         db.con.commit()
         gc.heartbeat("STOPPED_SIGTERM_CLEAN")
         db.con.close()
