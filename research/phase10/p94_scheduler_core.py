@@ -1820,6 +1820,24 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         except Exception:
             pass
 
+    # Candidate probe conveyor: native SX enqueues candidate list tasks at 715.0, but Step 2 demotes non-desired_map
+    # rows to HOLD 700 outside core bands 143-145, starving CANDIDATE_QUEUED sources (measured 68/79 at 700, 1 fetch/1h).
+    # Collector Band 143 selects by queue.priority in [715,720), so lifting a bounded <=60 least-recently-evaluated set
+    # back to 715.0 restores native candidate probing without touching p94_band_members or slot_owner latches.
+    try:
+        cq_rows = conn.execute(
+            "SELECT q.url FROM queue q JOIN p95_source_candidates c ON c.source_key=q.msg_source_key "
+            "WHERE q.status='PENDING' AND q.kind='msg_list' AND q.priority < 715.0 "
+            "AND c.status IN ('CANDIDATE_QUEUED','CANDIDATE_DETAIL_PROBE') "
+            "ORDER BY COALESCE(c.last_eval_epoch, 0) ASC, COALESCE(c.first_enqueued_epoch, 0) ASC, q.added_at ASC LIMIT 60"
+        ).fetchall()
+        cq_urls = [r[0] for r in cq_rows]
+        if cq_urls:
+            ph_cq = ",".join("?" * len(cq_urls))
+            conn.execute(f"UPDATE queue SET priority=715.0 WHERE status='PENDING' AND kind='msg_list' AND url IN ({ph_cq})", cq_urls)
+    except Exception:
+        pass
+
     try:
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_key', ?)", (wkey,))
         conn.execute("INSERT OR REPLACE INTO p94_meta_kv(k, v) VALUES ('band143_window_used', ?)", (json.dumps(sorted(cur_used_set)),))
