@@ -758,18 +758,25 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                     cursor_page_to_save = None
                     interval_override = INTERVAL_EXHAUSTED_NEW_S
             elif nc == 0 and int(nd.get("detail_enqueued") or 0) == 0:
-                # Uncertain zero-clean page ONLY when no detail tasks were enqueued to supply bodies/replies.
-                # never declare known boundary immediately; continue up to 3 pages before saving cursor for later recheck.
+                # Inline-empty list pages with detail tasks already DONE in queue yield new_clean=0/detail_enqueued=0
+                # and updated_existing=0 (skipped_tiny on inline body). Do not stop after 3 pages before unfetched
+                # frontier; walk up to MAX_PAGES_PER_CHAIN then save next-page cursor and resume in 10 min.
+                # Pages with real hist_dup/page_hist_dup hits still stop immediately as boundary/slow-walk.
                 chain_local_pg = pnum - int(start_pg or 1) + 1
-                unc_streak_new = int(unc_streak or 0) + 1
-                if unc_streak_new < 3 and chain_local_pg < MAX_PAGES_PER_CHAIN and not (tp_hint and pnum >= int(tp_hint)):
+                has_hist_hit = (int(nd.get("hist_dup") or 0) > 0 or int(nd.get("page_hist_dup") or 0) > 0)
+                if not has_hist_hit and chain_local_pg < MAX_PAGES_PER_CHAIN and not (tp_hint and pnum >= int(tp_hint)):
                     stop_reason = None
                     uncertain_continue_count += 1
+                elif not has_hist_hit and chain_local_pg >= MAX_PAGES_PER_CHAIN:
+                    stop_reason = "ONLINE_DETAIL_DONE_WALK_CAP_SAVE_CURSOR"
+                    if not (tp_hint and pnum + 1 > int(tp_hint)):
+                        cursor_page_to_save = pnum + 1
+                    interval_override = 600.0
                 else:
                     stop_reason = "UNCERTAIN_ZERO_CLEAN_PAGES_SAVE_CURSOR"
                     if not (tp_hint and pnum + 1 > int(tp_hint)):
                         cursor_page_to_save = pnum + 1
-                        interval_override = 3600.0
+                        interval_override = 1800.0
             elif (pnum - int(start_pg or 1) + 1) >= MAX_PAGES_PER_CHAIN:
                 stop_reason = f"CAPPED_AT_MAX_PAGES_{MAX_PAGES_PER_CHAIN}"
                 if not (tp_hint and pnum + 1 > int(tp_hint)):
@@ -919,8 +926,9 @@ def plan_new_frontier_chains(conn, build_spec_fn, now: float | None = None) -> d
             continue
         cfg = json.loads(cj)
         chain_id = f"p94inc_{sha256_hex(sk + str(now))[:16]}"
+        set_meta(conn, f"p94_zero_new_walk_{sk}", "0")
         cur_row = conn.execute("SELECT resume_page FROM p95_frontier_resume_cursor WHERE source_key=?", (sk,)).fetchone()
-        start_page = 1 if sk in recent_h2_srcs else (int(cur_row[0]) if cur_row and cur_row[0] else 1)
+        start_page = int(cur_row[0]) if cur_row and cur_row[0] else 1
         prov_clean_n = int(prov_clean.get(_src_prov(conn, sk), 0) or 0)
         next_due_reserved = now + _chain_next_due_delay(sk, st, prov_clean_n, int(nes or 0), bool(cur_row), recent_h2_srcs)
         conn.execute(
