@@ -375,6 +375,20 @@ def parse_date_loose_ymd(val) -> str:
     return ""
 
 
+def is_placeholder_id_body(body_c: str, external_id: str = "") -> bool:
+    """True when mapped 'body' is an identifier token (hex UUID / long numeric order code), never appeal prose."""
+    s = str(body_c or "").strip()
+    if not s:
+        return False
+    if external_id and s == str(external_id).strip() and len(s) >= 12:
+        return True
+    if re.fullmatch(r"[0-9a-fA-F]{16,64}", s):
+        return True
+    if re.fullmatch(r"\d{15,}", s):
+        return True
+    return False
+
+
 def is_pre2026_date_str(val) -> bool:
     """True only when val confidently parses to a calendar date strictly before 2026-01-01."""
     d = parse_date_loose_ymd(val)
@@ -1531,8 +1545,10 @@ class MessageExtension:
             external_id = str(it.get("external_id") or "")
             src_url = it.get("source_url") or detail_url or ""
 
-            if len(body_c) < 4 or not pd_s:
+            if len(body_c) < 4 or not pd_s or is_placeholder_id_body(body_c, external_id):
                 stats["skipped_tiny_or_nodate"] += 1
+                if is_placeholder_id_body(body_c, external_id):
+                    stats["page_id_placeholder_body_skip"] = int(stats.get("page_id_placeholder_body_skip") or 0) + 1
                 continue
 
             cd_hex, ch_hex = hash_cache.get(idx, (None, None))
