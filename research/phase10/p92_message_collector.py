@@ -2013,6 +2013,10 @@ class MessageExtension:
                     self.con.commit()
                     finish_queue("SKIPPED_NETWORK_MAX_RETRY", {"status": status, "bounded_retries_exhausted": True, "net_retry_count": net_rc, "page": page_num})
                     return True
+                if fam == "igi" and status == 400:
+                    self.con.commit()
+                    finish_queue("HTTP_400", {"status": 400, "transient_igi_400_source_preserved": True, "page": page_num})
+                    return True
                 # Deep-page 404/400 is end-of-pages (frontier kept via EXHAUSTED_PAGES_DONE); transient 5xx / backfill net error never kills source.
                 if status in (404, 400) and page_num > 1:
                     self.set_source_status(source_key, "EXHAUSTED_PAGES_DONE", note=f"HTTP {status} at deep page {page_num} treated as end of pages; forward frontier retained")

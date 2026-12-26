@@ -723,7 +723,11 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
 
             if qst != "DONE_MSG_LIST":
                 stop_reason = f"STOP_ON_TASK_STATUS_{qst}"
-                if src_st == "STOPPED_NETWORK_ERROR" or qst == "NETWORK_ERROR" or str(qst).startswith("HTTP_5"):
+                if qst == "HTTP_400" and nd.get("transient_igi_400_source_preserved"):
+                    stop_reason = "IGI_TRANSIENT_400_RETRY_SAME_PAGE"
+                    cursor_page_to_save = pnum
+                    interval_override = 600.0
+                elif src_st == "STOPPED_NETWORK_ERROR" or qst == "NETWORK_ERROR" or str(qst).startswith("HTTP_5"):
                     ns_row = conn.execute("SELECT COALESCE(net_error_streak,0) FROM p94_source_cycle_state WHERE source_key=?", (sk,)).fetchone()
                     nes = (int(ns_row[0]) if ns_row and ns_row[0] is not None else 0) + 1
                     conn.execute(
