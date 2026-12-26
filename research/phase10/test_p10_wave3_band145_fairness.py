@@ -139,9 +139,10 @@ def test_collector_band145_no_starvation_of_high_lifetime_host_and_no_consecutiv
     con.close()
 
 
-def test_band144_noninline_high_detail_yield_list_exempt_from_inline_zero_penalty():
+def test_band144_noninline_zero_inline_lists_stay_out_and_details_fed_via_band145():
     con = _make_db()
-    # non-inline source still PAGINATING with 20 detail fetches and 18 new_clean in last 24h, last 4 lists inline new_clean=0
+    # non-inline source with 20 detail tasks and 18 new_clean (proven detail yield!) but list inline new_clean=0:
+    # its non-inline list pages must NOT hog Band 144 fast lane, while its fresh details DO get Band 145 slots.
     con.execute("INSERT INTO msg_source_cfg(source_key,family,city_name,config_json,status) VALUES ('ni_src','json_mapped','宁源','{}','PAGINATING')")
     iso_now = S.utc_iso(time.time() - 1800.0)
     for i in range(20):
@@ -152,9 +153,13 @@ def test_band144_noninline_high_detail_yield_list_exempt_from_inline_zero_penalt
         u = f"https://ni.gov.cn/done_list/{i}"
         con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,note,fetched_at) VALUES (?,?, 'DONE_MSG_LIST',700.0,?,?,?,?)",
                     (u, "msg_list", str(i), "ni_src", json.dumps({"new_clean": 0, "page": i + 1, "detail_enqueued": 10}), iso_now))
-    for i in range(12):
-        con.execute("INSERT INTO msg_records(record_id,msg_source_key,in_clean_candidates,in_historical,post_date) VALUES (?,?,1,0,?)",
-                    (f"r{i}", "ni_src", "2026-11-01"))
+    det_urls = []
+    for i in range(20):
+        du = f"https://ni.gov.cn/fresh/{i}"
+        det_urls.append(du)
+        ex = json.dumps({"fallback": {"post_date": "2026-11-15"}, "detail_key_url": du})
+        con.execute("INSERT INTO queue(url,kind,status,priority,added_at,msg_source_key,msg_extra,req_url) VALUES (?,'msg_detail','PENDING',700.0,?,?,?,?)",
+                    (du, f"d{i}", "ni_src", ex, du))
     list_urls = []
     for i in range(4):
         u = f"https://ni.gov.cn/pl/{i}"
@@ -165,7 +170,9 @@ def test_band144_noninline_high_detail_yield_list_exempt_from_inline_zero_penalt
     S.maintain_band_balance(con, time.time())
     for u in list_urls:
         r = con.execute("SELECT q.priority, m.category FROM queue q LEFT JOIN p94_band_members m ON m.queue_url=q.url WHERE q.url=?", (u,)).fetchone()
-        assert r is not None and float(r[0]) == 722.0 and r[1] == "prio_2026_list", f"non-inline high detail-yield list wrongly excluded: {u} {r}"
+        assert r is not None and r[1] != "prio_2026_list" and float(r[0]) not in (722.0, 723.0, 724.0), f"non-inline zero-inline list leaked into fast 722 lane: {u} {r}"
+    b145_urls = {r[0] for r in con.execute("SELECT queue_url FROM p94_band_members WHERE band_no=145").fetchall()}
+    assert all(u in b145_urls for u in det_urls), "fresh non-inline details missing from Band 145 direct supply pool"
     con.close()
 
 
@@ -246,8 +253,8 @@ if __name__ == "__main__":
     print("PASS test_band145_excludes_already_saved_rows_and_demotes_zero_detail_yield_sources")
     test_collector_band145_no_starvation_of_high_lifetime_host_and_no_consecutive_host_hammering()
     print("PASS test_collector_band145_no_starvation_of_high_lifetime_host_and_no_consecutive_host_hammering")
-    test_band144_noninline_high_detail_yield_list_exempt_from_inline_zero_penalty()
-    print("PASS test_band144_noninline_high_detail_yield_list_exempt_from_inline_zero_penalty")
+    test_band144_noninline_zero_inline_lists_stay_out_and_details_fed_via_band145()
+    print("PASS test_band144_noninline_zero_inline_lists_stay_out_and_details_fed_via_band145")
     test_collector_band145_multi_subdomain_source_does_not_crowd_single_domain_sources()
     print("PASS test_collector_band145_multi_subdomain_source_does_not_crowd_single_domain_sources")
     print("ALL WAVE3 TESTS PASSED")

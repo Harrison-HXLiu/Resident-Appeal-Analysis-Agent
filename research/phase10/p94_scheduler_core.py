@@ -1505,12 +1505,9 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             return 724.0
         rec_l = recent_nc.get(sk_l) or []
         if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
-            # Non-inline lists legitimately have list inline new_clean==0 while their detail tasks produce net-new rows;
-            # exempt only still-forward-paginating sources with proven >=30% detail new_clean over >=5 tasks.
-            dt_st = src_det_yield.get(sk_l)
-            dt_t, dt_nc = dt_st if dt_st else (0, 0)
-            if src_status_map.get(sk_l, "") != "PAGINATING" or dt_t < 5 or dt_nc * 10 < dt_t * 3:
-                return 0.0
+            # Band 144 fast list lane is reserved for inline-bearing lists; non-inline detail-only sources
+            # are fed directly through Band 145 fresh-detail pool instead of burning list requests here.
+            return 0.0
         return 722.0
 
     # Explicit high-yield inline list sources (priority_new_msg) -> tier 724.0 (sz_hdjlpt inline or verified inline sources)
