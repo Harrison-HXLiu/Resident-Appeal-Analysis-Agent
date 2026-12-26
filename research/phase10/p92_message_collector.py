@@ -1925,6 +1925,29 @@ class MessageExtension:
                 return True
             self.con.execute("UPDATE msg_source_cfg SET last_list_epoch=? WHERE source_key=?", (time.time(), source_key))
             if kind != "msg_detail" and not probe_iso:
+                if status == 0 and page_num == 1:
+                    # Page-1 transport timeout/connection error must not kill source or cancel sibling PENDING lists:
+                    # bounded 2 backoff retries (3 attempts total) at low priority 705, then skip only this single page.
+                    net_rc = 0
+                    try:
+                        net_rc = int(extra.get("net_retry_count") or 0)
+                    except Exception:
+                        net_rc = 0
+                    if net_rc < 2:
+                        extra_next = dict(extra) if isinstance(extra, dict) else {}
+                        extra_next["net_retry_count"] = net_rc + 1
+                        self.set_source_status(source_key, "PAGINATING", note=f"transient page-1 network timeout; backoff retry {net_rc + 1}/2 queued")
+                        self.con.execute(
+                            "UPDATE queue SET status='PENDING', priority=705.0, msg_extra=?, note=?, fetched_at=NULL WHERE url=?",
+                            (json.dumps(extra_next, ensure_ascii=False), f"transient_timeout_backoff_retry_{net_rc + 1}_of_2", qurl),
+                        )
+                        self.con.commit()
+                        gc.heartbeat("RUNNING", last_url=req_url, last_status="BACKOFF_RETRY_PENDING", last_note=f"net_retry_{net_rc + 1}_of_2")
+                        return True
+                    self.set_source_status(source_key, "PAGINATING", note="page-1 network timeout after 3 attempts; single page skipped, source kept paginating")
+                    self.con.commit()
+                    finish_queue("SKIPPED_NETWORK_MAX_RETRY", {"status": status, "bounded_retries_exhausted": True, "net_retry_count": net_rc, "page": page_num})
+                    return True
                 # Deep-page 404/400 is end-of-pages (frontier kept via EXHAUSTED_PAGES_DONE); transient 5xx / backfill net error never kills source.
                 if status in (404, 400) and page_num > 1:
                     self.set_source_status(source_key, "EXHAUSTED_PAGES_DONE", note=f"HTTP {status} at deep page {page_num} treated as end of pages; forward frontier retained")

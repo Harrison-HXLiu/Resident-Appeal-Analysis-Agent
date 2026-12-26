@@ -50,6 +50,7 @@ def main() -> None:
     WORK.mkdir(parents=True, exist_ok=True)
     db_path = WORK / "crawl_state.sqlite"
     last_prune = 0.0
+    last_ds_prep = 0.0
 
     while not stop_flag["stop"] and not STOP_FILE.exists():
         t0 = time.time()
@@ -80,6 +81,24 @@ def main() -> None:
                 r_heal = _HL.run_self_healing_checks(con, t0)
             except Exception as _ex_hl:
                 r_heal = {"error": f"{type(_ex_hl).__name__}: {str(_ex_hl)[:180]}"}
+            r_ds_prep = None
+            if t0 - last_ds_prep >= 1800.0:
+                try:
+                    import p10_ds_consumption_prep as _DS
+                    snap_root = Path("/root/autodl-tmp/p93_persistent/phase9_final_snapshot_20261223T181727Z")
+                    prep_root = Path("/root/autodl-tmp/p93_persistent/phase10_runtime/p10_consumption_prep/batches")
+                    st_path = Path("/root/autodl-tmp/p93_persistent/phase10_runtime/p10_consumption_prep_state.json")
+                    prep_root.parent.mkdir(parents=True, exist_ok=True)
+                    today_bj_s = time.strftime("%Y-%m-%d", time.gmtime(t0 + 8 * 3600))
+                    _raw_ds = _DS.package_new_online_candidates_once(
+                        str(db_path), str(st_path), str(prep_root),
+                        batch_size=100, today_bj=today_bj_s, max_rows=300, snapshot_root=str(snap_root),
+                    ) or {}
+                    r_ds_prep = {k: v for k, v in _raw_ds.items() if not isinstance(v, (list, dict)) or len(str(v)) < 200}
+                    last_ds_prep = t0
+                except Exception as _ex_ds:
+                    r_ds_prep = {"error": f"{type(_ex_ds).__name__}: {str(_ex_ds)[:180]}"}
+                    last_ds_prep = t0
             if t0 - last_prune > 3600.0:
                 S.prune_scheduler_tables(con, t0)
                 con.commit()
@@ -92,7 +111,7 @@ def main() -> None:
                 "at": S.utc_iso(t0), "state": "RUNNING", "loop_s": LOOP_S,
                 "finished_reply_jobs": r_fin, "frontier_progress": r_front,
                 "reply_enqueued": r_rep_enq, "frontier_planned": r_plan,
-                "oneoff": r_one, "band_balance": r_bal, "source_expansion": r_sx, "ledger": r_ledger, "self_healing": r_heal, "counters": counters,
+                "oneoff": r_one, "band_balance": r_bal, "source_expansion": r_sx, "ledger": r_ledger, "self_healing": r_heal, "ds_consumption_prep": r_ds_prep, "counters": counters,
             }
             tmp = WORK / "REPLY_REFRESH_HEARTBEAT.json.tmp"
             tmp.write_text(json.dumps(hb, ensure_ascii=False, indent=2), encoding="utf-8")
