@@ -641,9 +641,11 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
             src_st = sst[0] if sst else "MISSING"
             tp_hint = sst[1] if sst else None
 
-            # Sufficient known-boundary criterion for new_clean==0: empty page, repeat page, or genuine historical duplicates
-            # with NO items skipped for missing body/date and NO PII quarantine on the page.
-            known_dup_n = hist_dup_n + int(nd.get("updated_existing") or 0)
+            # Only genuine historical-corpus duplicates prove a historical boundary. updated_existing rows are
+            # online-pool items already collected on page 1, NOT proof that deeper pages are collected.
+            if nc > 0:
+                set_meta(conn, f"p94_zero_new_walk_{sk}", "0")
+            known_dup_n = hist_dup_n
             is_known_boundary = bool(nc == 0 and (it_cnt == 0 or rep or (known_dup_n > 0 and skip_n == 0 and piiq_n == 0)))
             stop_reason = None
             cursor_page_to_save = None
@@ -668,8 +670,25 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                 stop_reason = "BOUNDARY_REACHED_CONFIRMED_HISTORICAL_PAGE"
             elif tp_hint and pnum >= int(tp_hint):
                 stop_reason = "REACHED_TOTAL_PAGES_HINT"
+                set_meta(conn, f"p94_zero_new_walk_{sk}", "0")
             elif src_st in ("BLOCKED_REFUSED", "STOPPED_PARSER_MISMATCH") or str(src_st).startswith("BLOCKED"):
                 stop_reason = f"SOURCE_STATUS_STOP_{src_st}"
+            elif nc == 0 and int(nd.get("updated_existing") or 0) > 0 and hist_dup_n == 0:
+                chain_local_pg = pnum - int(start_pg or 1) + 1
+                zero_walk = int(get_meta(conn, f"p94_zero_new_walk_{sk}") or "0") + 1
+                set_meta(conn, f"p94_zero_new_walk_{sk}", str(zero_walk))
+                if chain_local_pg < MAX_PAGES_PER_CHAIN and zero_walk < 32:
+                    stop_reason = None
+                    uncertain_continue_count += 1
+                elif chain_local_pg >= MAX_PAGES_PER_CHAIN and zero_walk < 32:
+                    stop_reason = "ONLINE_ALREADY_COLLECTED_CAP_SAVE_CURSOR"
+                    cursor_page_to_save = pnum + 1
+                    interval_override = 120.0
+                else:
+                    stop_reason = "ONLINE_ALREADY_COLLECTED_32P_ZERO_NEW_BACKOFF"
+                    set_meta(conn, f"p94_zero_new_walk_{sk}", "0")
+                    cursor_page_to_save = None
+                    interval_override = INTERVAL_EXHAUSTED_NEW_S
             elif nc == 0:
                 # Uncertain zero-clean page (items skipped for tiny/no-date or PII quarantine or zero hist_dup proof):
                 # never declare known boundary immediately; continue up to 3 pages before saving cursor for later recheck.
@@ -723,7 +742,7 @@ def process_frontier_jobs(conn, build_spec_fn, now: float) -> dict:
                     "VALUES (?, ?, ?, ?, ?) ON CONFLICT(source_key) DO UPDATE SET next_new_due_epoch=excluded.next_new_due_epoch, "
                     "last_new_cycle_finished_epoch=excluded.last_new_cycle_finished_epoch, net_error_streak=excluded.net_error_streak, "
                     "cycles_completed=excluded.cycles_completed",
-                    (sk, now + interval_s, now, nes_cur, (conn.execute("SELECT COALESCE(cycles_completed,0) FROM p94_source_cycle_state WHERE source_key=?", (sk,)).fetchone()[0] + 1)),
+                    (sk, now + interval_s, now, nes_cur, (int((conn.execute("SELECT COALESCE(cycles_completed,0) FROM p94_source_cycle_state WHERE source_key=?", (sk,)).fetchone() or [0])[0] or 0) + 1)),
                 )
                 # Clean any remaining queued frontier job rows of this chain
                 for u_clean in [x[0] for x in conn.execute(
