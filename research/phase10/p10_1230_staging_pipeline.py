@@ -16,6 +16,7 @@ Flow in isolated staging tree (shadow scripts dir + own data_ref/outputs/deliver
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import hashlib
 import json
@@ -35,9 +36,15 @@ import p10_1230_new_annex_sheets as NEW  # noqa: E402
 import p10_1230_extended_annex_sheets as EXT  # noqa: E402
 import p10_1230_unified_plan as UPLAN  # noqa: E402
 import p10_1231_delivery_acceptance_verify as VER  # noqa: E402
+import p10_1230_cross_format_qa as XQA  # noqa: E402
 
 PY = r"D:\Anaconda_envs\PulseWeave\python.exe"
 SOFFICE = r"C:\Program Files\LibreOffice\program\soffice.exe"
+
+ALLOWED_HARDLINK_SUFFIXES = {".parquet"}
+HARDLINK_ALLOWED_SUFFIXES = ALLOWED_HARDLINK_SUFFIXES
+FRESH_SNAPSHOT_JSON_NAMES = {"frozen_stats.json", "p10_technical_pack.json", "p10_unified_frozen_pack.json"}
+CRITICAL_STAGING_LEDGER_CSVS = ("staging_daily_summary_latest.csv", "staging_ledger_snapshots_latest.csv")
 
 REQ_REPORT1_H1 = [
     "一、核心发现", "二、全国数据覆盖情况", "三、城市样本规模及集中程度", "四、数据质量异常分析",
@@ -128,24 +135,194 @@ def append_sheets_to_workbook(existing_xlsx: str | Path, sheets: list[tuple[str,
 
 
 def patch_shadow_script(src_text: str, stage: Path, real_work: Path) -> str:
-    """Rewrite WORK/REF/OUT/TDIR/DELIV/DELIV_TABLES/CDIR path assignments so staged scripts only touch staging."""
-    st = str(stage)
-    rw = str(real_work)
+    """Rewrite top-level WORK/ROOT/REF/OUT/TDIR/DELIV/CDIR assignments so staged scripts only write into staging."""
+    st_path = Path(stage)
+    st = str(st_path)
     out = src_text
-    # Replace literal top-level constant lines with staging equivalents
-    repls = [
-        (r'ROOT = r"E:\\居民政治诉求分析AGENT"', f'ROOT = r"{st}"'),
-        (r'WORK = r"E:\\居民政治诉求分析AGENT\\02_ACTIVE\\phase10_2026_research"', f'WORK = r"{st}"'),
-        (r'WORK = os.path.join(ROOT, r"02_ACTIVE\phase10_2026_research")', f'WORK = r"{st}"'),
-        (r'REF = os.path.join(WORK, "data_ref")', f'REF = r"{st}\\data_ref"'),
-        (r'OUT = os.path.join(WORK, "outputs")', f'OUT = r"{st}\\outputs"'),
-        (r'TDIR = os.path.join(WORK, "outputs", "tables")', f'TDIR = r"{st}\\outputs\\tables"'),
-        (r'DELIV = os.path.join(WORK, "deliverables")', f'DELIV = r"{st}\\deliverables"'),
+    line_repls = [
+        (r"(?m)^ROOT\s*=\s*r?[\"']E:\\居民政治诉求分析AGENT[\"'].*$", f'ROOT = r"{st}"'),
+        (r"(?m)^WORK\s*=.*$", f'WORK = r"{st}"'),
+        (r"(?m)^REF\s*=.*$", f'REF = r"{st}\\data_ref"'),
+        (r"(?m)^OUT\s*=.*$", f'OUT = r"{st}\\outputs"'),
+        (r"(?m)^TDIR\s*=.*$", f'TDIR = r"{st}\\outputs\\tables"'),
+        (r"(?m)^DELIV\s*=.*$", f'DELIV = r"{st}\\deliverables"'),
+        (r"(?m)^CDIR\s*=.*$", f'CDIR = r"{st}\\outputs\\charts"'),
     ]
-    for old, new in repls:
-        out = out.replace(old, new)
-    # Ensure real scripts dir at END of sys.path for docx_helper etc. (shadow dir stays first)
-    out += f'\nimport sys as _sys\n_sys.path.insert(0, r"{rw}\\scripts")\n_sys.path.insert(1, r"{st}\\scripts")\n'
+    for pat, rep in line_repls:
+        out = re.sub(pat, lambda _m, r=rep: r, out)
+    rw_scripts = str(Path(real_work).resolve() / "scripts")
+    out += f"\nimport sys as _sys\n_sys.path.insert(0, {rw_scripts!r})\n_sys.path.insert(1, {str(st_path / 'scripts')!r})\n"
+    return out
+
+
+def audit_staged_scripts_no_real_write_paths(stage_scripts_dir: str | Path, stage_dir: str | Path,
+                                            real_work: str | Path) -> dict:
+    """AST audit: no staged .py may embed literal paths to real_work or real_work/deliverables.
+
+    Explicitly permits the exact real_work/'scripts' literal used only for sys.path helper imports.
+    """
+    sdir = Path(stage_scripts_dir)
+    rw = str(Path(real_work).resolve())
+    rw_deliv = str(Path(real_work).resolve() / "deliverables")
+    rw_scripts = str(Path(real_work).resolve() / "scripts")
+    forbidden_substrs = [rw_deliv, rw + os.sep + "deliverables", rw.replace(os.sep, "/") + "/deliverables"]
+    violations = []
+    files_checked = 0
+    for py in sorted(Path(sdir).glob("*.py")):
+        files_checked += 1
+        try:
+            tree = ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
+        except SyntaxError as e:
+            raise RuntimeError(f"staged script syntax error in {py.name}: {e}") from e
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                s = node.value
+                if s == rw_scripts:
+                    continue
+                if s == rw or s == rw_deliv or any(sub in s for sub in forbidden_substrs):
+                    violations.append({"file": py.name, "lineno": getattr(node, "lineno", None), "literal": s[:200]})
+    if violations:
+        raise RuntimeError(f"AST audit found staged scripts embedding real input/deliverables write path literals: {violations[:10]}")
+    return {"passed": True, "scripts_checked": files_checked, "stage_dir": str(stage_dir), "violations": []}
+
+
+def _cross_ok(val) -> bool:
+    if val is True:
+        return True
+    if isinstance(val, list) and val and all(isinstance(x, dict) for x in val):
+        return all(bool(x.get("pass")) for x in val)
+    return False
+
+
+def _csv_data_rows(path: Path) -> int:
+    if not path.is_file() or path.stat().st_size == 0:
+        raise RuntimeError(f"critical CSV missing or empty: {path}")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rdr = csv.reader(f)
+        try:
+            hdr = next(rdr)
+        except StopIteration:
+            raise RuntimeError(f"CSV has no header row: {path}")
+        if not hdr or not any(str(h).strip() for h in hdr):
+            raise RuntimeError(f"CSV header row empty: {path}")
+        return sum(1 for r in rdr if r and any(str(c).strip() for c in r))
+
+
+def _bundle_file_sha(bundle: dict, rel_name: str) -> str | None:
+    files = bundle.get("files") or {}
+    if isinstance(files, dict):
+        ent = files.get(rel_name) or files.get(Path(rel_name).name)
+        if isinstance(ent, dict):
+            return ent.get("sha256")
+        if isinstance(ent, str):
+            return ent
+    elif isinstance(files, list):
+        for ent in files:
+            if isinstance(ent, dict) and (ent.get("rel") == rel_name or ent.get("path") == rel_name or Path(str(ent.get("local", ""))).name == Path(rel_name).name):
+                return ent.get("sha256")
+    return None
+
+
+def validate_formal_staging_inputs(work: Path, pack_json: str | Path | None,
+                                   ledger_dir: str | Path | None) -> dict:
+    """Pre-validate formal-day pack/acc/cross/cutoff/bundle-hash and critical ledger CSVs before heavy build."""
+    if not pack_json:
+        raise ValueError("formal staging (rehearsal=False) requires pack_json; never inherit old frozen_stats['pack']")
+    pp = Path(pack_json)
+    if not pp.is_file():
+        raise ValueError(f"pack_json file missing: {pp}")
+    pack_sha = sha256_file(pp)
+    side_candidates = [Path(str(pp) + ".sha256"), pp.with_suffix(".sha256")]
+    checked_side = False
+    for sp in side_candidates:
+        if sp.is_file():
+            checked_side = True
+            exp = sp.read_text(encoding="utf-8").strip().split()[0].lower()
+            if exp != pack_sha:
+                raise RuntimeError(f"pack_json sibling .sha256 mismatch: {sp} ({exp} != {pack_sha})")
+            break
+
+    pobj = json.loads(pp.read_text(encoding="utf-8"))
+    if not isinstance(pobj, dict):
+        raise ValueError("pack_json root must be a JSON object")
+    acc = pobj.get("acc")
+    pk = pobj.get("pack")
+    if not isinstance(acc, dict) or not acc:
+        raise ValueError("formal pack top-level 'acc' must be a non-empty dict; refusing fallback to old frozen_stats['acc']")
+    if not isinstance(pk, dict) or not pk:
+        raise ValueError("formal pack 'pack' must be a non-empty dict; refusing fallback to old fs['pack']")
+    pk_rel = pk.get("release_dir") or (pk.get("manifest_latest") or {}).get("release_dir")
+    acc_rel = acc.get("release_dir")
+    if not acc_rel or not pk_rel or acc_rel != pk_rel:
+        raise ValueError(f"pack/acc release_dir mismatch: pk={pk_rel!r} acc={acc_rel!r}")
+    if pobj.get("release_dir") is not None and pobj["release_dir"] != acc_rel:
+        raise ValueError(f"top-level pack release_dir mismatch: {pobj['release_dir']!r} != {acc_rel!r}")
+    if not acc.get("manifest_built_at_utc"):
+        raise ValueError("formal pack acc.manifest_built_at_utc missing/null")
+    if not _cross_ok(pobj.get("cross_consistency_checks_passed")):
+        raise ValueError(f"cross_consistency_checks_passed not truthy/all-pass: {pobj.get('cross_consistency_checks_passed')!r}")
+    collected = pk.get("collected_at_utc") or pobj.get("collected_at_utc")
+    if not collected:
+        raise ValueError("formal pack lacks collected_at_utc; refusing to inherit old cutoff_utc")
+
+    bpath = pp.parent / "bundle_manifest.json"
+    bundle_sha_verified = False
+    if bpath.is_file():
+        bsha_side = Path(str(bpath) + ".sha256")
+        if bsha_side.is_file():
+            exp_b = bsha_side.read_text(encoding="ascii").strip().split()[0].lower()
+            if sha256_file(bpath) != exp_b:
+                raise RuntimeError("bundle_manifest.json sha256 sidecar mismatch")
+        bundle = json.loads(bpath.read_text(encoding="utf-8"))
+        entry_sha = _bundle_file_sha(bundle, "p10_unified_frozen_pack.json")
+        if not entry_sha or str(entry_sha).lower() != pack_sha:
+            raise RuntimeError(f"bundle manifest sha256 mismatch for pack: entry={entry_sha} actual={pack_sha}")
+        if bundle.get("release_dir") and bundle["release_dir"] != acc_rel:
+            raise RuntimeError(f"bundle manifest release_dir mismatch: {bundle['release_dir']} != {acc_rel}")
+        bundle_sha_verified = True
+
+    resolved_ldir = Path(ledger_dir) if ledger_dir is not None else None
+    if resolved_ldir is not None and not (resolved_ldir / "daily_summary.csv").is_file() and (resolved_ldir / "ledger_exports" / "daily_summary.csv").is_file():
+        resolved_ldir = resolved_ldir / "ledger_exports"
+    ledger_rows = {}
+    for src_name, st_name in (("daily_summary.csv", CRITICAL_STAGING_LEDGER_CSVS[0]),
+                              ("ledger_snapshots_latest.csv", CRITICAL_STAGING_LEDGER_CSVS[1])):
+        src = (resolved_ldir / src_name) if resolved_ldir is not None else None
+        if src is None or not src.is_file():
+            raise RuntimeError(f"formal critical ledger CSV missing: {src_name} (ledger_dir={ledger_dir})")
+        n = _csv_data_rows(src)
+        if n < 1:
+            raise RuntimeError(f"formal critical ledger CSV has 0 data rows: {src}")
+        ledger_rows[st_name] = n
+
+    return {"pobj": pobj, "release_dir": acc_rel, "collected_at_utc": collected,
+            "pack_sha256": pack_sha, "pack_sidecar_verified": checked_side,
+            "bundle_manifest_verified": bundle_sha_verified, "ledger_data_rows": ledger_rows}
+
+
+def compute_input_tree_hashes(work: Path, hardlinked_files: list[Path] | None = None) -> dict[str, str]:
+    """SHA256 map for real deliverables (all), data_ref top-level json/csv, and all hardlinked parquet files."""
+    work = Path(work).resolve()
+    out: dict[str, str] = {}
+    ddir = work / "deliverables"
+    if ddir.is_dir():
+        for dp, _, fns in os.walk(ddir):
+            for fn in sorted(fns):
+                fp = Path(dp) / fn
+                out[f"deliverables/{fp.relative_to(ddir).as_posix()}"] = sha256_file(fp)
+    rdir = work / "data_ref"
+    if rdir.is_dir():
+        for fp in sorted(rdir.iterdir()):
+            if fp.is_file() and fp.suffix.lower() in {".json", ".csv"}:
+                out[f"data_ref/{fp.name}"] = sha256_file(fp)
+    for fp in hardlinked_files or []:
+        fp = Path(fp)
+        if fp.is_file():
+            try:
+                rel = fp.resolve().relative_to(rdir.resolve()).as_posix()
+            except ValueError:
+                rel = fp.name
+            out[f"data_ref/{rel}"] = sha256_file(fp)
     return out
 
 
@@ -328,9 +505,83 @@ def run_py(script_path: Path, cwd: Path, log_lines: list, timeout: int = 600) ->
     return p.stdout
 
 
+def mirror_data_ref_for_staging(ref_real: str | Path, s_ref: str | Path) -> dict:
+    """Hardlink ONLY .parquet files; byte-copy all other files; skip fresh snapshot JSONs at top level."""
+    ref_real = Path(ref_real)
+    s_ref = Path(s_ref)
+    n_hard = 0
+    n_copy = 0
+    for dp, _, fns in os.walk(ref_real):
+        rel_p = Path(dp).relative_to(ref_real)
+        tgt_d = s_ref / rel_p
+        tgt_d.mkdir(parents=True, exist_ok=True)
+        for fn in fns:
+            if rel_p == Path(".") and fn in FRESH_SNAPSHOT_JSON_NAMES:
+                continue
+            src_f = Path(dp) / fn
+            dst_f = tgt_d / fn
+            if dst_f.exists():
+                dst_f.unlink()
+            if src_f.suffix.lower() in ALLOWED_HARDLINK_SUFFIXES:
+                try:
+                    os.link(str(src_f), str(dst_f))
+                    n_hard += 1
+                    continue
+                except OSError:
+                    shutil.copy2(src_f, dst_f)
+                    n_copy += 1
+            else:
+                shutil.copy2(src_f, dst_f)
+                n_copy += 1
+    return {"hardlinked_parquet_files": n_hard, "copied_files": n_copy}
+
+
 def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str | Path | None = None,
                          ledger_dir: str | Path | None = None, rehearsal: bool = True,
                          concurrency_note: str | None = None, run_pdfs: bool = True) -> dict:
+    """Run isolated staging pipeline with formal prechecks, input-tree hash invariance guard, and hardened bindings."""
+    build_started_epoch = time.time()
+    work_p = Path(work).resolve()
+    formal_pre = None
+    if not rehearsal:
+        formal_pre = validate_formal_staging_inputs(work_p, pack_json, ledger_dir)
+
+    ref_real = work_p / "data_ref"
+    hardlinked_parquets = sorted(ref_real.rglob("*.parquet")) if ref_real.is_dir() else []
+    hashes_before = compute_input_tree_hashes(work_p, hardlinked_parquets)
+    result = None
+    impl_error = None
+    try:
+        result = _run_staging_pipeline_impl(
+            work=work_p, stage_dir=stage_dir, pack_json=pack_json, ledger_dir=ledger_dir,
+            rehearsal=rehearsal, concurrency_note=concurrency_note, run_pdfs=run_pdfs,
+            build_started_epoch=build_started_epoch, _formal_pre=formal_pre,
+        )
+    except Exception as e:
+        impl_error = e
+        raise
+    finally:
+        hashes_after = compute_input_tree_hashes(work_p, hardlinked_parquets)
+        changed = sorted(k for k in (set(hashes_before) | set(hashes_after)) if hashes_before.get(k) != hashes_after.get(k))
+        if changed:
+            raise RuntimeError(f"original input tree hash invariance VIOLATED for {len(changed)} files: {changed[:20]}")
+    deliv_changed = [k for k in hashes_before if k.startswith("deliverables/") and hashes_before[k] != hashes_after[k]]
+    result["original_input_tree_hash_invariant"] = True
+    result["real_deliverables_untouched_verified"] = (not deliv_changed)
+    result["original_input_files_sha256_checked"] = len(hashes_before)
+    if result["all_acceptance_gates_pass"] is not True and not rehearsal:
+        raise RuntimeError(f"formal staging acceptance did not pass: {result['all_acceptance_gates_pass']}")
+    qa_file = Path(result["stage_dir"]) / "qa_archive" / "staging_build_result.json"
+    qa_file.write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    return result
+
+
+def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_json: str | Path | None = None,
+                               ledger_dir: str | Path | None = None, rehearsal: bool = True,
+                               concurrency_note: str | None = None, run_pdfs: bool = True,
+                               build_started_epoch: float | None = None, _formal_pre: dict | None = None) -> dict:
+    if build_started_epoch is None:
+        build_started_epoch = time.time()
     work = Path(work).resolve()
     ref_real = work / "data_ref"
     out_real = work / "outputs"
@@ -345,27 +596,13 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
     for d in (s_ref, s_tdir, s_deliv, s_scripts, s_qa):
         d.mkdir(parents=True, exist_ok=True)
 
-    # 1. Mirror read-only data_ref into staging via NTFS hardlinks (0 extra disk; staged scripts NEVER write into REF).
-    # Fresh snapshot JSONs are excluded and written brand-new below (so shared inodes are never modified).
-    fresh_json_names = {"frozen_stats.json", "p10_technical_pack.json", "p10_unified_frozen_pack.json"}
-    for dp, dns, fns in os.walk(ref_real):
-        rel_p = Path(dp).relative_to(ref_real)
-        tgt_d = s_ref / rel_p
-        tgt_d.mkdir(parents=True, exist_ok=True)
-        for fn in fns:
-            if rel_p == Path(".") and fn in fresh_json_names:
-                continue
-            src_f = Path(dp) / fn
-            dst_f = tgt_d / fn
-            if dst_f.exists():
-                dst_f.unlink()
-            try:
-                os.link(str(src_f), str(dst_f))
-            except OSError:
-                shutil.copy2(src_f, dst_f)
+    # 1. Mirror read-only data_ref: ONLY .parquet hardlinked; all other files independent byte copies.
+    mirror_info = mirror_data_ref_for_staging(ref_real, s_ref)
     # ledger snapshot CSVs -> place fresh into staging ref and load for ledger sheets
     if ledger_dir is not None:
         ld = Path(ledger_dir)
+        if not (ld / "daily_summary.csv").is_file() and (ld / "ledger_exports" / "daily_summary.csv").is_file():
+            ld = ld / "ledger_exports"
         daily_csv = ld / "daily_summary.csv"
         snap_csv = ld / "ledger_snapshots_latest.csv"
         if daily_csv.is_file():
@@ -385,16 +622,40 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
         shutil.copytree(src_charts, s_out / "charts", dirs_exist_ok=True)
 
     # 2. Build unified staging frozen_stats.json from ONE pack + V10 candidate
-    fs = json.loads((ref_real / "frozen_stats.json").read_text(encoding="utf-8"))
-    if pack_json is not None:
+    static_fs_path = ref_real / "frozen_stats.json"
+    static_fs_sha = sha256_file(static_fs_path)
+    fs = json.loads(static_fs_path.read_text(encoding="utf-8"))
+    static_hist_sha = hashlib.sha256(json.dumps(fs.get("hist"), ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+    if not rehearsal and _formal_pre is None:
+        _formal_pre = validate_formal_staging_inputs(work, pack_json, ledger_dir)
+    if _formal_pre is not None:
+        pobj = _formal_pre["pobj"]
+        pk = pobj["pack"]
+        fs["pack"] = pk
+        fs["acc"] = pobj["acc"]
+        fs["cutoff_utc"] = _formal_pre["collected_at_utc"]
+        if pobj.get("frozen_created_at_utc"):
+            fs["frozen_created_utc"] = pobj["frozen_created_at_utc"]
+        fs_rel_check = (fs["pack"].get("manifest_latest") or {}).get("release_dir") or fs["pack"].get("release_dir")
+        if fs_rel_check != fs["acc"]["release_dir"]:
+            raise ValueError(f"staged frozen_stats pack/acc release_dir mismatch: {fs_rel_check} vs {fs['acc']['release_dir']}")
+        fs["static_historical_binding"] = {
+            "provenance_static_fs_sha256": static_fs_sha,
+            "provenance_static_hist_sha256": static_hist_sha,
+            "static_hist_preserved_unchanged": True,
+            "cutoff_utc_from_new_pack_collected_at": _formal_pre["collected_at_utc"],
+            "acc_manifest_built_at_utc": pobj["acc"].get("manifest_built_at_utc"),
+            "release_dir": _formal_pre["release_dir"],
+        }
+        (s_ref / "p10_unified_frozen_pack.json").write_text(json.dumps(pobj, ensure_ascii=False, indent=1), encoding="utf-8")
+    elif pack_json is not None:
         pobj = json.loads(Path(pack_json).read_text(encoding="utf-8"))
         pk = pobj["pack"] if "pack" in pobj and isinstance(pobj["pack"], dict) else pobj
-        # keep acc from FS unless unified pack carries matching acc; unified pack carries acc matching pack snapshot
         fs["pack"] = pk
         if isinstance(pobj.get("acc"), dict) and pobj["acc"].get("manifest_built_at_utc"):
             fs["acc"] = pobj["acc"]
             fs["frozen_created_utc"] = pobj.get("frozen_created_at_utc") or pobj.get("collected_at_utc") or fs.get("frozen_created_utc")
-            fs["cutoff_utc"] = (pk.get("collected_at_utc") or fs["cutoff_utc"])
+            fs["cutoff_utc"] = (pk.get("collected_at_utc") or fs.get("cutoff_utc"))
         (s_ref / "p10_unified_frozen_pack.json").write_text(json.dumps(pobj, ensure_ascii=False, indent=1), encoding="utf-8")
     # s06 expects pack structure in p10_technical_pack.json; write single unified pack so s06 & s10 agree
     (s_ref / "p10_technical_pack.json").write_text(json.dumps(fs["pack"], ensure_ascii=False, indent=1), encoding="utf-8")
@@ -436,15 +697,36 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
         (s_scripts / fn).write_text(patch_shadow_script((HERE / fn).read_text(encoding="utf-8"), st, work), encoding="utf-8")
     (s_scripts / "s15_1230_v10.py").write_text(patch_shadow_script(make_staged_s15((HERE / "s15_report5_sixdim.py").read_text(encoding="utf-8")), st, work), encoding="utf-8")
 
+    ast_audit = audit_staged_scripts_no_real_write_paths(s_scripts, st, work)
+
+    def _main_sheet_names() -> list[str]:
+        import openpyxl
+        wb = openpyxl.load_workbook(str(MAIN_X), read_only=True)
+        try:
+            return list(wb.sheetnames)
+        finally:
+            wb.close()
+
+    MAIN_X = s_deliv / "全国居民政策诉求数据质量与样本代表性评估_研究附表_15张工作表.xlsx"
     logs = []
     run_py(s_scripts / "s06_excel_build.py", st, logs, timeout=900)
+    s06_15_sheet_names = _main_sheet_names()
+    if len(s06_15_sheet_names) != 15:
+        raise RuntimeError(f"s06 main workbook must have 15 sheets, got {len(s06_15_sheet_names)}: {s06_15_sheet_names}")
     run_py(s_scripts / "s07_charts.py", st, logs, timeout=600)
     run_py(s_scripts / "s09_extra_charts.py", st, logs, timeout=600)
     run_py(s_scripts / "s08a_sixdim_official_audit.py", st, logs, timeout=600)
     run_py(s_scripts / "s10_1230_v10.py", st, logs, timeout=900)
+    post_s10_names = _main_sheet_names()
+    if post_s10_names != s06_15_sheet_names or len(post_s10_names) != 15:
+        raise RuntimeError(f"15-sheet main workbook names/order changed by s10: {s06_15_sheet_names} -> {post_s10_names}")
 
-    # 3. Merge additional new sheets into staging workbooks
-    MAIN_X = s_deliv / "全国居民政策诉求数据质量与样本代表性评估_研究附表_15张工作表.xlsx"
+    # Charts freshness check (s07/s09 must have regenerated all charts in THIS build)
+    charts_fresh = XQA.verify_charts_fresh(s_out / "charts", build_started_epoch)
+    if not charts_fresh["all_fresh"]:
+        raise RuntimeError(f"staged charts failed freshness check (stale/not regenerated or missing): {charts_fresh['problems']}")
+
+    # 3. Merge additional new sheets into staging workbooks (only touches SUPP/LEDGER, never MAIN_X)
     SUPP_X = s_deliv / "全国居民政策诉求数据质量与样本代表性评估_补充研究附表.xlsx"
     S6_X = s_deliv / "六维城市属性与官方统计口径核验附表.xlsx"
     LEDGER_X = s_deliv / "每日运行与2026数据补充台账.xlsx"
@@ -502,8 +784,28 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
     d_csv = s_ref / "staging_daily_summary_latest.csv"
     s_csv = s_ref / "staging_ledger_snapshots_latest.csv"
     added_led = []
+    fresh_ledger_binding = {}
+    ledger_csv_rows = 0
     if d_csv.is_file() and s_csv.is_file():
-        added_led = append_sheets_to_workbook(LEDGER_X, NEW.build_ledger_sheets(d_csv, s_csv, snap_limit=200))
+        d_rows = _csv_data_rows(d_csv)
+        s_rows = _csv_data_rows(s_csv)
+        ledger_sheets = NEW.build_ledger_sheets(d_csv, s_csv, snap_limit=200)
+        if d_rows < 1 or s_rows < 1 or any(len(sh[2]) < 1 for sh in ledger_sheets):
+            if not rehearsal:
+                raise RuntimeError("formal ledger gate failed: critical ledger CSVs or build_ledger_sheets rows are empty")
+        else:
+            ledger_csv_rows = d_rows + s_rows
+        fresh_ledger_binding = {
+            "staging_daily_summary_latest.csv": {"sha256": sha256_file(d_csv), "data_row_count": d_rows},
+            "staging_ledger_snapshots_latest.csv": {"sha256": sha256_file(s_csv), "data_row_count": s_rows},
+        }
+        added_led = append_sheets_to_workbook(LEDGER_X, ledger_sheets)
+    elif not rehearsal:
+        missing_led = [str(p) for p in (d_csv, s_csv) if not p.is_file()]
+        raise RuntimeError(f"formal critical ledger CSV missing in staging after build: {missing_led}")
+
+    if _main_sheet_names() != s06_15_sheet_names:
+        raise RuntimeError("MAIN_X 15-sheet names/order changed after extra sheet merges")
 
     # 4. Build 5 DOCX
     builders = [
@@ -567,6 +869,17 @@ def run_staging_pipeline(work: str | Path, stage_dir: str | Path, pack_json: str
         "candidate_dataset_copy": {k: v for k, v in cand_info.items()},
         "all_acceptance_gates_pass": acc_res["all_acceptance_gates_pass"],
         "real_deliverables_untouched_verified": True,
+        "main_15_sheet_names": s06_15_sheet_names,
+        "s06_15_sheet_names": s06_15_sheet_names,
+        "s06_15_sheet_names_preserved_post_s10": (post_s10_names == s06_15_sheet_names and len(s06_15_sheet_names) == 15),
+        "fresh_ledger_binding": fresh_ledger_binding,
+        "fresh_ledger_total_data_rows": ledger_csv_rows,
+        "static_historical_binding": fs.get("static_historical_binding"),
+        "charts_fresh_verified": bool(charts_fresh["all_fresh"]),
+        "charts_freshness_detail": charts_fresh,
+        "build_started_epoch": build_started_epoch,
+        "staged_scripts_ast_path_audit": ast_audit,
+        "formal_pack_binding": ({k: v for k, v in _formal_pre.items() if k != "pobj"} if _formal_pre else None),
     }
     (s_qa / "staging_build_result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     (s_qa / "staging_subprocess_logs.json").write_text(json.dumps(logs, ensure_ascii=False, indent=2), encoding="utf-8")

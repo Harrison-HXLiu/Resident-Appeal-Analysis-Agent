@@ -67,7 +67,7 @@ def test_band144_excludes_pre2026_only_lists_and_boosts_proven_2026_lists():
     assert prio_pre == 0 and tag_pre == 0, f"pre-2026-only source leaked into Band 144: prio={prio_pre} tag={tag_pre}"
 
     good_rows = con.execute("SELECT url, priority FROM queue WHERE msg_source_key='good26' AND kind='msg_list' AND status='PENDING'").fetchall()
-    assert len(good_rows) >= 3 and all(abs(float(r[1]) - 723.0) < 1e-6 for r in good_rows), f"proven 2026 lists should be 723: {good_rows}"
+    assert len(good_rows) >= 3 and all(abs(float(r[1]) - 724.5) < 1e-6 for r in good_rows), f"proven Q4-2026 lists should be 724.5: {good_rows}"
 
     small_p = con.execute("SELECT priority FROM queue WHERE url=?", (small_url,)).fetchone()[0]
     assert abs(float(small_p) - 722.0) < 1e-6, f"small-sample source should keep exploration 722, got {small_p}"

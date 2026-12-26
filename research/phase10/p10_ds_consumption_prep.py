@@ -507,25 +507,66 @@ def privacy_precheck_rows(
     return ok_rows, hold_rows
 
 
+def _read_record_id_file_both_levels(prep_root: Path | str, filename: str) -> set[str]:
+    base = Path(prep_root)
+    out: set[str] = set()
+    for p in (base / filename, base.parent / filename):
+        if not p.is_file():
+            continue
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if isinstance(doc, list):
+            out.update(str(x) for x in doc)
+        elif isinstance(doc, dict) and isinstance(doc.get("record_ids"), list):
+            out.update(str(x) for x in doc["record_ids"])
+    return out
+
+
 def load_extra_privacy_hold_ids(prep_root: Path | str) -> set[str]:
-    p = Path(prep_root) / "privacy_hold_extra_record_ids.json"
-    if not p.is_file():
+    return _read_record_id_file_both_levels(prep_root, "privacy_hold_extra_record_ids.json")
+
+
+def load_extra_quality_hold_ids(prep_root: Path | str) -> set[str]:
+    return _read_record_id_file_both_levels(prep_root, "quality_hold_record_ids.json")
+
+
+def load_live_nonclean_record_ids(
+    db_path: Path | str | None,
+    candidate_record_ids: Sequence[str] | None = None,
+) -> set[str]:
+    if db_path is None or not Path(db_path).is_file():
         return set()
+    uri = f"file:{Path(db_path).as_posix()}?mode=ro"
+    con = sqlite3.connect(uri, uri=True, timeout=30)
     try:
-        doc = json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return set()
-    if isinstance(doc, list):
-        return {str(x) for x in doc}
-    if isinstance(doc, dict) and isinstance(doc.get("record_ids"), list):
-        return {str(x) for x in doc["record_ids"]}
-    return set()
+        con.execute("PRAGMA query_only=ON")
+        if candidate_record_ids is None:
+            rows = con.execute("SELECT record_id FROM msg_records WHERE COALESCE(in_clean_candidates,0)<>1 OR COALESCE(in_historical,0)<>0").fetchall()
+            return {str(r[0]) for r in rows}
+        out: set[str] = set()
+        ids = [str(x) for x in candidate_record_ids]
+        for i in range(0, len(ids), 400):
+            chunk = ids[i : i + 400]
+            if not chunk:
+                continue
+            ph = ",".join("?" for _ in chunk)
+            rows = con.execute(
+                f"SELECT record_id FROM msg_records WHERE record_id IN ({ph}) AND (COALESCE(in_clean_candidates,0)<>1 OR COALESCE(in_historical,0)<>0)",
+                chunk,
+            ).fetchall()
+            out.update(str(r[0]) for r in rows)
+        return out
+    finally:
+        con.close()
 
 
 def filter_rows_for_dispatch(
     rows: Sequence[Mapping[str, Any]],
     snapshot_root: Path | str | None = DEFAULT_SNAPSHOT_ROOT,
     prep_root: Path | str | None = None,
+    db_path: Path | str | None = DEFAULT_ONLINE_DB,
 ) -> dict:
     """Hard pre-dispatch gate (0 network): REFUSES dispatch unless phase2_privacy full scanner is active.
 
@@ -537,7 +578,13 @@ def filter_rows_for_dispatch(
         raise RuntimeError(f"refuse external dispatch: strong privacy scanner not active (backend={backend})")
     hold_set = load_privacy_hold_ids(snapshot_root) if snapshot_root is not None else set()
     if prep_root is not None:
-        hold_set = set(hold_set) | load_extra_privacy_hold_ids(prep_root)
+        hold_set = (
+            set(hold_set)
+            | load_extra_privacy_hold_ids(prep_root)
+            | load_extra_quality_hold_ids(prep_root)
+        )
+    rids_in_rows = [str(r.get("record_id")) for r in rows if r.get("record_id") is not None]
+    hold_set = set(hold_set) | load_live_nonclean_record_ids(db_path, rids_in_rows)
     ok_rows, held = privacy_precheck_rows(rows, hold_set)
     return {
         "ok_rows": ok_rows,
@@ -1805,7 +1852,7 @@ def package_new_online_candidates_once(
         hold_set = load_privacy_hold_ids(snapshot_root)
     else:
         hold_set = set()
-    hold_set = set(hold_set) | load_extra_privacy_hold_ids(prep)
+    hold_set = set(hold_set) | load_extra_privacy_hold_ids(prep) | load_extra_quality_hold_ids(prep)
 
     tb = today_bj if today_bj is not None else today_bj_iso()
     col_sql = ", ".join(MSG_SELECT_COLUMNS)

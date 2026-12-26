@@ -124,13 +124,45 @@ def _row_post_date_from_extra(msg_extra_s) -> str:
 
 
 def _row_date_rank(row) -> int:
-    """2 = explicit H2 2026 (>=2026-07-01), 1 = explicit H1 2026 (2026-01-01..06-30), 0 = unknown/non-2026 date."""
+    """4 = Dec 2026, 3 = Q4 2026 Oct-Nov, 2 = H2 2026 Jul-Sep, 1 = H1 2026, 0 = unknown/non-2026. All explicit-2026 ranks >= 1."""
     pd = _row_post_date_from_extra(row[4] if len(row) > 4 else None)
+    if pd >= "2026-12-01":
+        return 4
+    if pd >= "2026-10-01":
+        return 3
     if pd >= "2026-07-01":
         return 2
     if pd >= "2026-01-01":
         return 1
     return 0
+
+
+def _list_priority_from_signals(fam_l: str, cfg_l: dict, paused: bool, fs45: tuple, rec_nc_len: int, rec_nc_sum4: int, rec_de_sum4: int, status_l: str) -> float:
+    """Band 144 list promotion priority: prefer proven 12月 > Q4 > H2 recent producers; downweight H1-only producers."""
+    if paused:
+        return 0.0
+    if fam_l == "sz_hdjlpt":
+        return 724.0
+    n26, npre, nh2, nq4, ndec = (tuple(fs45) + (0, 0, 0, 0, 0))[:5]
+    if n26 + npre >= 15 and n26 * 10 < (n26 + npre):
+        return 0.0
+    if ndec >= 2:
+        return 724.8
+    if nq4 >= 4:
+        return 724.5
+    if nh2 >= 4:
+        return 723.5
+    if cfg_l.get("priority_new_msg") is True:
+        return 724.0
+    if n26 >= 4 and n26 * 2 >= npre and nh2 >= 1:
+        return 723.0
+    if rec_nc_len >= 2 and rec_nc_sum4 == 0:
+        if rec_de_sum4 >= 8 and status_l in ("PAGINATING", "EXHAUSTED_PAGES_DONE"):
+            return 721.0
+        return 0.0
+    if n26 >= 8 and nh2 == 0:
+        return 721.5
+    return 722.0
 
 
 def _keep_detail_row_2026(row) -> bool:
@@ -1584,16 +1616,18 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
 
     # Immutable first_saved_at 45m breakdown by post_date year: separates sources currently producing pre-2026-dominated
     # inline pages (e.g. activity-sorted JSON APIs deep in 2021 pages) from sources currently producing 2026 rows.
-    src_fs45: dict[str, tuple[int, int]] = {}
+    src_fs45: dict[str, tuple[int, int, int, int, int]] = {}
     try:
         cut_fs45 = utc_iso(now - 45 * 60.0)
-        for sk_f, n26_f, npre_f in conn.execute(
-            "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-01-01' THEN 1 ELSE 0 END), SUM(CASE WHEN post_date<'2026-01-01' THEN 1 ELSE 0 END) "
+        for sk_f, n26_f, npre_f, nh2_f, nq4_f, ndec_f in conn.execute(
+            "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-01-01' THEN 1 ELSE 0 END), SUM(CASE WHEN post_date<'2026-01-01' THEN 1 ELSE 0 END), "
+            "SUM(CASE WHEN post_date>='2026-07-01' THEN 1 ELSE 0 END), SUM(CASE WHEN post_date>='2026-10-01' THEN 1 ELSE 0 END), "
+            "SUM(CASE WHEN post_date>='2026-12-01' THEN 1 ELSE 0 END) "
             "FROM msg_records WHERE first_saved_at >= ? AND in_clean_candidates=1 AND in_historical=0 GROUP BY msg_source_key",
             (cut_fs45,),
         ).fetchall():
             if sk_f:
-                src_fs45[str(sk_f)] = (int(n26_f or 0), int(npre_f or 0))
+                src_fs45[str(sk_f)] = (int(n26_f or 0), int(npre_f or 0), int(nh2_f or 0), int(nq4_f or 0), int(ndec_f or 0))
     except Exception:
         src_fs45 = {}
 
@@ -1605,29 +1639,13 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         paused_list_sks = set()
 
     def _list_tier_priority(sk_l: str) -> float:
-        if sk_l in paused_list_sks:
-            return 0.0
         fam_l, cfg_l = src_cfg_map.get(sk_l, ("", {}))
-        if fam_l == "sz_hdjlpt":
-            return 724.0
-        fs26_l, fspre_l = src_fs45.get(sk_l, (0, 0))
-        if fs26_l + fspre_l >= 15 and fs26_l * 10 < (fs26_l + fspre_l):
-            # Recent 45m window has >=15 clean first-saved rows but <10% are 2026 -> list pages currently pre-2026 dominated.
-            return 0.0
-        if cfg_l.get("priority_new_msg") is True:
-            return 724.0
-        if fs26_l >= 4 and fs26_l * 2 >= fspre_l:
-            # Recently proven >=50% 2026 list production (>=4 rows in last 45m)
-            return 723.0
         rec_l = recent_nc.get(sk_l) or []
-        if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
-            # Non-inline list with zero inline body yield: allow into Band 144 ONLY as low 721 backfill tier when it is
-            # still discovering NEW detail tasks (detail_enqueued sum >= 8 over last 4 lists); otherwise Band 145 feeds details directly.
-            de_l = recent_det_enq.get(sk_l) or []
-            if sum(de_l[:4]) >= 8 and src_status_map.get(sk_l, "") in ("PAGINATING", "EXHAUSTED_PAGES_DONE"):
-                return 721.0
-            return 0.0
-        return 722.0
+        de_l = recent_det_enq.get(sk_l) or []
+        return _list_priority_from_signals(
+            fam_l, cfg_l, sk_l in paused_list_sks, src_fs45.get(sk_l, (0, 0, 0, 0, 0)),
+            len(rec_l), sum(rec_l[:4]), sum(de_l[:4]), src_status_map.get(sk_l, ""),
+        )
 
     # Explicit high-yield inline list sources (priority_new_msg) -> tier 724.0 (sz_hdjlpt inline or verified inline sources)
     try:
@@ -1652,14 +1670,15 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
     try:
         b144_set1 = set(band144_urls)
         src_2026_yield = {}
-        for sk_y, h2c, yc in conn.execute(
-            "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-07-01' THEN 1 ELSE 0 END), COUNT(*) FROM msg_records "
+        for sk_y, h2c, yc, q4c, decc in conn.execute(
+            "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-07-01' THEN 1 ELSE 0 END), COUNT(*), "
+            "SUM(CASE WHEN post_date>='2026-10-01' THEN 1 ELSE 0 END), SUM(CASE WHEN post_date>='2026-12-01' THEN 1 ELSE 0 END) FROM msg_records "
             "WHERE in_clean_candidates=1 AND in_historical=0 AND post_date>='2026-01-01' GROUP BY msg_source_key HAVING COUNT(*)>=10"
         ).fetchall():
-            src_2026_yield[sk_y] = (int(h2c or 0), int(yc or 0))
+            src_2026_yield[sk_y] = (int(h2c or 0), int(yc or 0), int(q4c or 0), int(decc or 0))
         extra_flag_sk = {sk for sk in src_cfg_map if src_cfg_map[sk][0] == "sz_hdjlpt" or src_cfg_map[sk][1].get("priority_new_msg") or src_cfg_map[sk][1].get("priority_2026_source")}
         for sk_y in extra_flag_sk:
-            src_2026_yield.setdefault(sk_y, (0, 0))
+            src_2026_yield.setdefault(sk_y, (0, 0, 0, 0))
         # Drop candidates whose recent pages show zero net-new (unless sz_hdjlpt)
         src_2026_yield = {sk: v for sk, v in src_2026_yield.items() if _list_tier_priority(sk) > 0}
         if src_2026_yield:
@@ -1674,7 +1693,7 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
             per_src_rows = {}
             for u_y, sk_y, pg_y, ad_y in lrows_26:
                 per_src_rows.setdefault(sk_y, []).append((int(pg_y or 1), str(ad_y or ''), u_y))
-            src_order = sorted(src_2026_yield.keys(), key=lambda s: (-int(_list_tier_priority(s)), -src_2026_yield[s][0], -src_2026_yield[s][1], s))
+            src_order = sorted(src_2026_yield.keys(), key=lambda s: (-_list_tier_priority(s), -src_2026_yield[s][2], -src_2026_yield[s][0], -src_2026_yield[s][1], s))
             for s in src_order:
                 per_src_rows.get(s, []).sort()
             idx_round = 0
