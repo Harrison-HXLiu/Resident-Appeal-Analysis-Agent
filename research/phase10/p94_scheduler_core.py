@@ -1555,31 +1555,33 @@ def maintain_band_balance(conn, now: float | None = None) -> dict:
         src_cfg_map = {}
         src_status_map = {}
 
-    # Immutable first_saved_at 6h breakdown by post_date year: separates sources producing pre-2026 new_clean from 2026 producers.
-    src_fs6: dict[str, tuple[int, int]] = {}
+    # Immutable first_saved_at 45m breakdown by post_date year: separates sources currently producing pre-2026-dominated
+    # inline pages (e.g. activity-sorted JSON APIs deep in 2021 pages) from sources currently producing 2026 rows.
+    src_fs45: dict[str, tuple[int, int]] = {}
     try:
-        cut_fs6 = utc_iso(now - 6 * 3600.0)
+        cut_fs45 = utc_iso(now - 45 * 60.0)
         for sk_f, n26_f, npre_f in conn.execute(
             "SELECT msg_source_key, SUM(CASE WHEN post_date>='2026-01-01' THEN 1 ELSE 0 END), SUM(CASE WHEN post_date<'2026-01-01' THEN 1 ELSE 0 END) "
             "FROM msg_records WHERE first_saved_at >= ? AND in_clean_candidates=1 AND in_historical=0 GROUP BY msg_source_key",
-            (cut_fs6,),
+            (cut_fs45,),
         ).fetchall():
             if sk_f:
-                src_fs6[str(sk_f)] = (int(n26_f or 0), int(npre_f or 0))
+                src_fs45[str(sk_f)] = (int(n26_f or 0), int(npre_f or 0))
     except Exception:
-        src_fs6 = {}
+        src_fs45 = {}
 
     def _list_tier_priority(sk_l: str) -> float:
         fam_l, cfg_l = src_cfg_map.get(sk_l, ("", {}))
         if fam_l == "sz_hdjlpt":
             return 724.0
-        fs26_l, fspre_l = src_fs6.get(sk_l, (0, 0))
-        if fs26_l + fspre_l >= 20 and fs26_l == 0:
-            # Proven pre-2026-only list production over a 6h window (>=20 clean first-saved, zero 2026): stop promoting in Band 144.
+        fs26_l, fspre_l = src_fs45.get(sk_l, (0, 0))
+        if fs26_l + fspre_l >= 15 and fs26_l * 10 < (fs26_l + fspre_l):
+            # Recent 45m window has >=15 clean first-saved rows but <10% are 2026 -> list pages currently pre-2026 dominated.
             return 0.0
         if cfg_l.get("priority_new_msg") is True:
             return 724.0
-        if fs26_l >= 10:
+        if fs26_l >= 4 and fs26_l * 2 >= fspre_l:
+            # Recently proven >=50% 2026 list production (>=4 rows in last 45m)
             return 723.0
         rec_l = recent_nc.get(sk_l) or []
         if len(rec_l) >= 2 and sum(rec_l[:4]) == 0:
