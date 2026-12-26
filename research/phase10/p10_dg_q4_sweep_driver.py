@@ -70,8 +70,12 @@ while time.time() - t0 < MAX_LIFETIME_S:
                 con.close()
                 STATUS_P.write_text(json.dumps({"state": "COMPLETED_ALL_Q4_PAGES_1_TO_90", "tick": tick, "ts_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "page_idx": idx, "dg_pend_details": pend_d, "dg_status": src_st, "pushed_pages_count": len(pushed_pages)}), encoding="utf-8")
                 break
-            # drain mode: keep lists paused
+            # drain mode: keep lists paused and mark pre2026_stop_at_page to block self-heal cursor top-ups
             con.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, '1')", (PAUSE_KEY,))
+            cfg_p = json.loads(st_row[1] or "{}")
+            if not cfg_p.get("pre2026_stop_at_page"):
+                cfg_p["pre2026_stop_at_page"] = True
+                con.execute("UPDATE msg_source_cfg SET config_json=? WHERE source_key=?", (json.dumps(cfg_p, ensure_ascii=False), DG_SK))
             con.execute("UPDATE queue SET status='CANCELLED_DG_Q4_REORDER' WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING'", (DG_SK,))
             con.commit()
             con.close()
@@ -81,13 +85,21 @@ while time.time() - t0 < MAX_LIFETIME_S:
 
         paused_now = False
         pushed_this_page = None
-        if pend_d >= 200:
+        if pend_d >= 90:
             con.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, '1')", (PAUSE_KEY,))
+            cfg_p = json.loads(st_row[1] or "{}")
+            if not cfg_p.get("pre2026_stop_at_page"):
+                cfg_p["pre2026_stop_at_page"] = True
+                con.execute("UPDATE msg_source_cfg SET config_json=? WHERE source_key=?", (json.dumps(cfg_p, ensure_ascii=False), DG_SK))
             con.execute("UPDATE queue SET status='CANCELLED_DG_Q4_REORDER', note='dg_q4_thermostat_pause' WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING'", (DG_SK,))
             paused_now = True
             con.execute("INSERT INTO p94_source_cycle_state(source_key, next_new_due_epoch, net_error_streak, cycles_completed) VALUES (?, ?, 0, 0) ON CONFLICT(source_key) DO UPDATE SET next_new_due_epoch=excluded.next_new_due_epoch", (DG_SK, now + 1800.0))
-        elif pend_d < 100:
+        elif pend_d < 60:
             con.execute("DELETE FROM meta WHERE k=?", (PAUSE_KEY,))
+            cfg_p = json.loads(st_row[1] or "{}")
+            if "pre2026_stop_at_page" in cfg_p:
+                cfg_p.pop("pre2026_stop_at_page", None)
+                con.execute("UPDATE msg_source_cfg SET config_json=? WHERE source_key=?", (json.dumps(cfg_p, ensure_ascii=False), DG_SK))
             # Ensure strict sequential page order: cancel any pending list rows not matching planned page
             nxt_p = pages_plan[idx]
             con.execute("UPDATE queue SET status='CANCELLED_DG_Q4_REORDER' WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING' AND COALESCE(CAST(json_extract(msg_extra,'$.page'),0) AS INTEGER) != ?", (DG_SK, nxt_p))
@@ -110,8 +122,13 @@ while time.time() - t0 < MAX_LIFETIME_S:
                 pushed_pages.append(nxt_p)
                 STATE_P.write_text(json.dumps({"page_idx": idx, "last_pushed_page": nxt_p, "ts": now}), encoding="utf-8")
         else:
-            # 100 <= pend_d < 200: hysteresis hold zone — clear pause so existing in-flight chain finishes gently, no new push
-            con.execute("DELETE FROM meta WHERE k=?", (PAUSE_KEY,))
+            # 60 <= pend_d < 90: hold zone — keep meta pause active and cancel stray PENDING lists (incl. self-heal pushed ones)
+            con.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, '1')", (PAUSE_KEY,))
+            con.execute("UPDATE queue SET status='CANCELLED_DG_Q4_HOLD' WHERE msg_source_key=? AND kind='msg_list' AND status='PENDING'", (DG_SK,))
+            cfg_p = json.loads(st_row[1] or "{}")
+            if not cfg_p.get("pre2026_stop_at_page"):
+                cfg_p["pre2026_stop_at_page"] = True
+                con.execute("UPDATE msg_source_cfg SET config_json=? WHERE source_key=?", (json.dumps(cfg_p, ensure_ascii=False), DG_SK))
 
         con.commit()
         con.close()
