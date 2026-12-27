@@ -23,7 +23,10 @@ readme_rows = [
     ("对齐与分母纪律", "全部映射与筛选均按稳定 message_id 进行（V2.1E 映射 4,582,548 行 message_id 唯一性断言通过），绝不在跨文件间按 rid_idx 位置套布尔掩码；主题份额只在 l1/l2 非空记录内部计算，各列分子分母同口径；月度求和=年度求和全部硬断言通过；同比仅使用同年匹配窗口（2024→2025 完整年、2025 M1–M4→2026 M1–M4 共同覆盖窗、2025 M1–M5→2026 M1–M5 同比匹配窗），绝不拿 2026 不完整 H2 数据对比 2025 全年。"),
     ("标签体系说明", "本表主题占比基于历史归档已发布标签 phase41-taxonomy-1.1.0（18 个一级 c01–c18、133 个映射中观测 132 个非空二级，c18s01 为 0 行），与甲方确认的 DeepSeek/正式契约 18 L1 / 158 活跃 L2（T 编码）属于不同体系，不混用。在线新采集候选均为 PENDING_ANNOTATION 未标注记录，未混入本表任何主题份额。"),
     ("基线复现校验", f"住房(c01)四方法基线复现值 {s['baseline_reproduction_check']['repro_values_c01_housing_pct']} vs 既有附表 {s['baseline_reproduction_check']['expected_sheet_values']}，断言通过={s['baseline_reproduction_check']['pass']}"),
-    ("非289 5城的来源文件集中度", json.dumps(sf_sum, ensure_ascii=False)),
+    ("非289 5城的来源文件集中度", "；".join(
+        f"{cn}第一大源文件占 {d.get('top1_source_file_share_pct_stats_elig')}%（共 {d.get('distinct_source_file_ids')} 个源文件）"
+        for cn, d in sf_sum.items()
+    ) + "。口径提示：“源文件”指 source_file_id，与 07 表中 platform_key 平台口径不同（单平台占比可达 100% 但源文件可多至 3 个）；逐城源文件 Top15 明细见 09 表。"),
 ]
 
 with pd.ExcelWriter(OUT_X, engine="openpyxl") as xw:
