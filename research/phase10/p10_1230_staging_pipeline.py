@@ -326,64 +326,70 @@ def compute_input_tree_hashes(work: Path, hardlinked_files: list[Path] | None = 
     return out
 
 
-def build_v10_s10_block() -> str:
-    return '''# ---------------- Workbook 5: V10 official sources & evidence sheets (12-30 V10 replaces V9) ----------------
+def build_v11_s10_block() -> str:
+    return '''# ---------------- Workbook 5: V11 main research candidate sheets (V11 supersedes V10 for 12-30) ----------------
 S6_X = os.path.join(DELIV, "六维城市属性与官方统计口径核验附表.xlsx")
 s6_sheets = pd.read_excel(S6_X, sheet_name=None)
-s9v10 = FS["sixdim_v10_candidate"]
-ev10_df = pd.read_csv(os.path.join(REF, "sixdim_v10", "sixdim_v10_fill_evidence.csv"), dtype={"reporting_city_id": str})
+s9v11 = FS["sixdim_v11_candidate"]
+ev11_df = pd.read_csv(os.path.join(REF, "sixdim_v11", "v11_m_fill_evidence.csv"), dtype={"reporting_city_id": str})
 for _k in list(s6_sheets.keys()):
-    if str(_k).startswith("08 V9") or str(_k).startswith("09 V9"):
+    if str(_k).startswith("08 V9") or str(_k).startswith("09 V9") or str(_k).startswith("08 V10") or str(_k).startswith("09 V10"):
         s6_sheets.pop(_k, None)
-s6_sheets["08 V10候选补录证据(独立候选未改V8)"] = ev10_df
+s6_sheets["08 V11候选补录证据"] = ev11_df
 b8v = FS["sixdim_v9_candidate"]["before_v8"]
-b10v = s9v10["after_v10_candidate"]
-s6_sheets["09 V10零回归硬门禁与覆盖对比"] = pd.DataFrame([
-    {"指标": k, "线上V8生产底表": v, "V10独立候选": b10v.get(k), "V10较V8变化": (b10v[k] - v) if isinstance(v, int) and isinstance(b10v.get(k), int) else None}
-    for k, v in b8v.items() if isinstance(v, int)
+a11 = s9v11["after_v11_289_candidate"]
+s6_sheets["09 V11零回归硬门禁与覆盖对比"] = pd.DataFrame([
+    {"指标": "城市规模缺失(非空/289)", "V8基线": b8v["city_size_missing_frozen42"], "V11主候选": a11["city_size_missing_frozen"], "V11较V8缺失变化": a11["city_size_missing_frozen"] - b8v["city_size_missing_frozen42"]},
+    {"指标": "经济人均GDP缺失(非空277)", "V8基线": b8v["economic_missing"], "V11主候选": a11["economic_missing"], "V11较V8缺失变化": a11["economic_missing"] - b8v["economic_missing"]},
+    {"指标": "居民收入缺失(非空279)", "V8基线": b8v["income_missing"], "V11主候选": a11["income_missing"], "V11较V8缺失变化": a11["income_missing"] - b8v["income_missing"]},
+    {"指标": "产业结构二产占比缺失(非空282)", "V8基线": b8v["industry_missing"], "V11主候选": a11["industry_missing"], "V11较V8缺失变化": a11["industry_missing"] - b8v["industry_missing"]},
+    {"指标": "人口M配对缺失(非空132)", "V8基线": b8v["population_m_missing"], "V11主候选": a11["population_m_missing"], "V11较V8缺失变化": a11["population_m_missing"] - b8v["population_m_missing"]},
+    {"指标": "四大区域缺失(非空289)", "V8基线": b8v["region_missing"], "V11主候选": a11["region_missing"], "V11较V8缺失变化": 0},
+    {"指标": "六维全齐城市数", "V8基线": b8v["all_six_complete_cities"], "V11主候选": a11["all_six_complete_cities"], "V11较V8缺失变化": a11["all_six_complete_cities"] - b8v["all_six_complete_cities"]},
 ] + [
-    {"指标": "硬门禁总通过(全0)", "线上V8生产底表": "基线", "V10独立候选": str(s9v10["hard_gates_all_zero"]), "V10较V8变化": "V8/V9非空值改动=0，既有分组标签变动=0，规模0改动"},
-    {"指标": "打标切点说明", "线上V8生产底表": "样本内动态分位切点", "V10独立候选": "V8冻结切点给新增值打标以保证零回归", "V10较V8变化": "不替换线上V8"},
+    {"指标": "V8既有非空单元格改动数", "V8基线": 0, "V11主候选": s9v11["hard_gates"]["existing_v8_nonnull_cell_changes_289"], "V11较V8缺失变化": 0},
+    {"指标": "V10既有非空单元格改动数", "V8基线": 0, "V11主候选": s9v11["hard_gates"]["existing_v10_nonnull_cell_changes_289"], "V11较V8缺失变化": 0},
+    {"指标": "硬门禁总通过(hard_gates_all_zero)", "V8基线": True, "V11主候选": s9v11["hard_gates_all_zero"], "V11较V8缺失变化": "全部门禁通过"},
 ])
 s6_sheets["00 口径总述与官方标准来源"] = pd.concat([
     pd.DataFrame([
-        ["核验基线版本", "生产线上六维底表版本 CITY-MASTER-V1-2f1ffdd041fe（V8，线上未替换）"],
-        ["本轮V10独立候选补录成果(未改V8)", f"独立候选底表 city_master_v10_candidate（289城52列接口一致）：在V9基础上人均GDP补{ s9v10['delta_vs_v9']['gdp_per_capita_newly_filled_cities'] }城、收入补{ s9v10['delta_vs_v9']['income_newly_filled_cities'] }城、二产补{ s9v10['delta_vs_v9']['industry_newly_filled_cities'] }城、人口M补{ s9v10['delta_vs_v9']['population_m_newly_paired_cities'] }城；六维全齐城市 V8 {b8v['all_six_complete_cities']} → V9 {s9v10['before_v9_baseline']['all_six_complete_cities']} → V10 {b10v['all_six_complete_cities']}。硬门禁全零（见09表），规模42缺口零代理。"],
-        ["扩展329研究候选底表", "同步交付独立329单位六维研究底表（289+40有UNKNOWN可恢复记录的非289单位，329≠289+45=334；扩展40城规模列全留空不代理，reporting_city_id为官方6位adcode）"],
-        ["规则源码与重算验证", f"分组规则版本 {s6['rules_version']}（模式 {s6['rules_mode']}）；线上V8重算差异0（hard_gates_all_zero={s6['hard_gates_all_zero']}）"],
-        ["未改动生产声明", "所有V10与329候选均为独立研究产物；未修改线上 V8 底表、未修改腾讯云前端/容器/数据库"],
+        ["六维基线与研究主候选说明", "V8冻结基线 CITY-MASTER-V1-2f1ffdd041fe 的既有非空值与切点零改动；本轮研究主候选采用 V11（V10不再作为月底最新主候选）"],
+        ["V11补录与覆盖成果", f"V11在V10基础上新增同年官方户籍/常住配对净增{ s9v11['delta_vs_v10_289']['population_m_newly_paired_cities'] }城、六维全齐城市由V10 106增至{ a11['all_six_complete_cities'] }（V8基线93）；非空覆盖：规模247、人均GDP 277、收入279、产业282、人口M 132、区域289。规模42城缺口坚持0代理。"],
+        ["腾讯云数据发布状态(如实更新)", "截至12月27日，经负责人指令授权，六维V11底表及重算事实包已按零重启方式更新至腾讯云数据服务（线上master_version=CITY-MASTER-V1-8fc3aadaaa6e），全程前端文件0改动、可一键回滚，历史4,582,548身份行未动"],
+        ["扩展329研究候选底表", "同步交付独立329单位六维研究底表（289+40个有UNKNOWN可归属记录的非289恢复单位，非289+45；扩展40城规模列保持不代理填充）"],
+        ["规则源码与一致性验证", f"分组规则版本 {s6['rules_version']}（模式 {s6['rules_mode']}）；冻结V8/V10分组切点自洽重算不一致数=0（hard_gates_all_zero={s9v11['hard_gates_all_zero']}）"],
         ["自定义切点与官方标准的界限", "规模、经济、收入、产业、人口M分组切点与标签均为项目研究设计（非国家官方等级标准）；区域位置采用国家统计局四大区域划分"],
     ], columns=["项目", "说明"]),
     pd.DataFrame([[s["标准或文件"], s["要点"], s["参考URL"]] for s in ext["sixdim_official_standards"]], columns=["标准或文件(官方来源)", "口径要点说明", "参考URL"]).rename(columns={"标准或文件(官方来源)": "项目", "要点": "说明", "参考URL": "参考URL"}),
 ], ignore_index=True)
 write_styled_xlsx(S6_X, list(s6_sheets.items()))
-print("Six-dim annex updated with V10 sheets:", S6_X)
+print("Six-dim annex updated with V11 sheets:", S6_X)
 
 
 '''
 
 
-def build_v10_s15_section() -> str:
-    return '''rc.H1(b, "四、缺失补录实际成果（V10独立候选底表与扩展329候选）、收敛门禁与生产保护")
-s9v10 = D["frozen"]["sixdim_v10_candidate"]
+def build_v11_s15_section() -> str:
+    return '''rc.H1(b, "四、缺失补录实际成果（V11主候选底表与扩展329候选）、收敛门禁与生产保护")
+s9v11 = D["frozen"]["sixdim_v11_candidate"]
 b_v8 = D["frozen"]["sixdim_v9_candidate"]["before_v8"]
-b_v9 = s9v10["before_v9_baseline"]
-a_10 = s9v10["after_v10_candidate"]
-dl_10 = s9v10["delta_vs_v9"]
-cs_10 = s9v10["cutpoint_sensitivity_summary"]
-e329_10 = s9v10["extended_329_summary"]
-rc.P(b, f"本轮在V9独立候选基础上进一步构建并验证了V10独立候选底表（289城52列与V8接口完全一致）及扩展329单位六维研究底表：V8线上底表与线上V8分组规则始终未作任何改动。V10补录全部要求官方原始来源（官方公报/统计年鉴表/官方发布页逐字句或原表图像核验），严禁用增速倒推绝对额、严禁拿人口或GDP代理冒充住建部城市规模口径；对年份不同的户籍/常住数据严禁跨年份拼凑M值。所有候选补录均执行“V8与V9既有非空值零覆盖、既有分组标签零翻转”硬断言。")
-v10_tbl = [
-    ["城市规模（冻结口径）", f"缺失{b_v8['city_size_missing_frozen42']}城", f"缺失{a_10['city_size_missing_frozen42']}城（0代理补值）", "城市规模属住建部城区规模固有划分，规模列改动0；严禁拿全市常住/城镇人口冒充"],
-    ["经济发展（人均GDP）", f"缺失{b_v8['economic_missing']}城（V9缺{b_v9['economic_missing']}）", f"缺失{a_10['economic_missing']}城（较V9净补{dl_10['gdp_per_capita_newly_filled_cities']}城）", "阜新2018官方25340元、三亚2025同年官方GDP/常住派生91010.56元，均按同年口径核验并标注年份"],
-    ["居民收入（城镇人均可支配）", f"缺失{b_v8['income_missing']}城（V9缺{b_v9['income_missing']}）", f"缺失{a_10['income_missing']}城（较V9净补{dl_10['income_newly_filled_cities']}城）", "鹰潭2025、宜春2025、日喀则2022、保定2024年鉴官方值"],
-    ["产业结构（二产占比）", f"缺失{b_v8['industry_missing']}城（V9缺{b_v9['industry_missing']}）", f"缺失{a_10['industry_missing']}城（较V9净补{dl_10['industry_newly_filled_cities']}城）", "芜湖、上海、扬州、嘉兴、荆门、日喀则、凉山官方二产比重"],
-    ["人口结构（M同年配对）", f"缺失{b_v8['population_m_missing']}城（V9缺{b_v9['population_m_missing']}）", f"缺失{a_10['population_m_missing']}城（较V9净配对{dl_10['population_m_newly_paired_cities']}城）", "六安2019同年、榆林2025（陕西统计年鉴表4-6常住配表4-7公安户籍同年）"],
-    ["六维全齐城市数（六维均非缺失）", f"V8线上 {b_v8['all_six_complete_cities']}城", f"V9 {b_v9['all_six_complete_cities']}城 → V10 {a_10['all_six_complete_cities']}城（较V9净增{dl_10['all_six_complete_cities_gain']}城）", "独立候选覆盖改善全部来自上述官方补值，未改任何既有非空值"],
+a11 = s9v11["after_v11_289_candidate"]
+b10 = s9v11["before_v10_289_baseline"]
+dl11 = s9v11["delta_vs_v10_289"]
+cs11 = s9v11["cutpoint_sensitivity"]
+rc.P(b, "本轮直接采用V11作为下一轮六维研究主底表，不再把V10作为月底最新主候选：V11在V10基础上仅对V10人口M仍为空的12个候选城市执行同年官方户籍与常住人口配对核验（由主会话下载官方年鉴原图核对哈希并逐行目视核验数值、单位、年份与表注，再用Decimal精确重算），净补10城进入289主表、净补12城进入329扩展表。全程坚持V8与V10既有非空值零覆盖、既有冻结分组切点零改动、规模列0代理填充。")
+v11_tbl = [
+    ["城市规模（冻结口径，非空/289）", f"缺失{b_v8['city_size_missing_frozen42']}城（非空247）", f"缺失{a11['city_size_missing_frozen']}城（非空247，0代理补值）", "城市规模属住建部城区规模固有划分，严禁拿全市常住或城镇人口冒充城区人口"],
+    ["经济发展（人均GDP，非空/289）", f"缺失{b_v8['economic_missing']}城（非空274）", f"缺失{a11['economic_missing']}城（非空277，与V10持平）", "沿用V10官方补录成果，V11阶段未改任何既有非空值"],
+    ["居民收入（城镇人均可支配，非空/289）", f"缺失{b_v8['income_missing']}城（非空273）", f"缺失{a11['income_missing']}城（非空279，与V10持平）", "沿用V10官方补录成果"],
+    ["产业结构（二产占比，非空/289）", f"缺失{b_v8['industry_missing']}城（非空273）", f"缺失{a11['industry_missing']}城（非空282，与V10持平）", "沿用V10官方补录成果"],
+    ["人口结构（M同年配对，非空/289）", f"缺失{b_v8['population_m_missing']}城（非空111）", f"缺失{a11['population_m_missing']}城（非空132，较V10非空增加{dl11['population_m_newly_paired_cities']}城）", "严格同年常住配同年户籍；不同年份不拼凑M值"],
+    ["区域位置与六维全齐城市数", f"区域非空289；V8六维全齐{b_v8['all_six_complete_cities']}城", f"区域非空289；V11六维全齐{a11['all_six_complete_cities']}城（较V8净增{a11['all_six_complete_cities'] - b_v8['all_six_complete_cities']}城）", "六大维度完整度提升全部来自同年官方补值"],
 ]
-rc.T(b, ["维度/指标", "线上V8生产底表基线", "V10独立候选覆盖（附V9对照）", "补录口径说明（官方URL与原句/原表见附表21与扩展附表）"], v10_tbl, widths=[3.2, 3.0, 3.8, 7.4], font_pt=8.2, caption="表V10-1 六维V10独立候选底表与线上V8覆盖对比")
-rc.P(b, f"关于冻结切点与零回归硬门禁：V10新增值打标采用V8冻结切点（经济 {eco['cut1']:,.2f}/{eco['cut2']:,.2f} 元、收入 {inc['cut1']:,.2f}/{inc['cut2']:,.2f} 元、产业非资源Q25/Q75 {ind['q25']:.4f}%/{ind['q75']:.4f}%、人口M ±10%）。实测V10硬门禁（全部真实重算）：V8非空单元格改动 {s9v10['hard_gates']['existing_v8_nonnull_cell_changes_total']}、V9非空单元格改动 {s9v10['hard_gates']['existing_v9_nonnull_cell_changes_total']}、规模列改动 {s9v10['hard_gates']['size_columns_cell_changes_vs_v8']}、既有V8分组标签变动合计 {sum(s9v10['hard_gates']['existing_v8_group_label_changes'].values())}、冻结切点重算不一致（经济/收入/产业/人口）{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['economic']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['income']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['industry']}/{s9v10['hard_gates']['frozen_cutpoint_self_consistency_mismatches']['population']}、四大区域不一致 {s9v10['hard_gates']['nbs_region_mismatches']}，hard_gates_all_zero={s9v10['hard_gates_all_zero']}。同时提供冻结切点vs重算切点敏感性对比（经济 {cs_10['group_label_changes_when_recomputed']['economic']['n_changed']} 城变动、收入 {cs_10['group_label_changes_when_recomputed']['income']['n_changed']} 城变动、产业 {cs_10['group_label_changes_when_recomputed']['industry']['n_changed']} 城变动、人口 {cs_10['group_label_changes_when_recomputed']['population']['n_changed']} 城变动）。")
-rc.P(b, f"扩展329单位六维研究底表（329=289+40个有UNKNOWN可归属记录的非289恢复单位，不采用错误的289+45口径）：全部329行 reporting_city_id 统一为官方6位行政区划代码，原EXT_键保留在配套flags表；扩展40城规模列非空补值数为 {e329_10['size_never_proxy_filled_ext_nonnull_count']}（坚持规模不代理填充），289子集与289单表差异 {e329_10['ext_289_subset_diff_vs_v10_289_cells']} 单元格。V10与扩展329均只作独立研究候选，不自动替换线上V8。")
+rc.T(b, ["维度/指标", "V8冻结基线对照", "V11主候选覆盖（V10基线M非空122、全齐106）", "口径与来源说明"], v11_tbl, widths=[3.2, 3.0, 3.8, 7.4], font_pt=8.2, caption="表V11-1 六维V11主候选底表与V8基线覆盖对比")
+hg11 = s9v11["hard_gates"]
+rc.P(b, f"关于冻结切点与零回归硬门禁：V11分组继续沿用V8/V10固定领域切点（人口M ±10%，经济 {eco['cut1']:,.2f}/{eco['cut2']:,.2f} 元、收入 {inc['cut1']:,.2f}/{inc['cut2']:,.2f} 元、产业非资源Q25/Q75 {ind['q25']:.4f}%/{ind['q75']:.4f}%）。实测V11硬门禁：V8既有非空单元格改动 {hg11['existing_v8_nonnull_cell_changes_289']}、V10既有非空单元格改动(289) {hg11['existing_v10_nonnull_cell_changes_289']}、规模分组变动 {hg11['size_group_cells_changed_vs_v8_289']}、人口M冻结切点自洽重算不一致 {hg11['frozen_cutpoint_population_self_consistency_mismatches_289']}、M配对重算超1e-4误差 {hg11['population_m_pair_recalc_mismatches_over_1e-4']}，hard_gates_all_zero={s9v11['hard_gates_all_zero']}。探索性重算M三分位切点({cs11['exploratory_recomputed_tercile_cutpoints_m_pct']})仅作敏感性对照（{cs11['label_differs_total_evaluated']}个有M值城市中{cs11['label_differs_count_frozen_vs_exploratory_tercile']}城标签不同），绝不替换主底表冻结切点。另核实 pop_struct_perm_wan_alias 为 pop_struct_perm_wan 的完全同义别名列，补全后21个空值城市已消除空值且不影响52列接口。")
+rc.P(b, f"数据发布边界如实说明：扩展329单位六维研究底表全部329行 reporting_city_id 统一为官方6位行政区划代码（扩展40城规模列0代理填充），仍属研究隔离范围；V11底表与重算事实包已于12月27日按可回滚零重启方式更新至腾讯云数据服务供现有平台使用，腾讯云前端文件、历史4,582,548条身份记录与分类体系均未改动。")
 
 '''
 
@@ -394,33 +400,117 @@ def make_staged_s15(src: str) -> str:
     assert src.count(s0) == 1 and src.count(e0) == 1, "s15 V9 section anchors must be unique"
     i0 = src.index(s0)
     i1 = src.index(e0)
-    out = src[:i0] + build_v10_s15_section() + src[i1:]
-    out = out.replace("V9独立候选底表实际补录与硬门禁验证", "V10独立候选底表（含V9基线链）实际补录与硬门禁验证")
-    # Update remaining Q2/Q4 references to reflect V9->V10 chain cleanly
-    out = out.replace("本轮V9独立候选为保证既有城市零回归已采用冻结V8切点给新补值城市打标", "本轮V9/V10独立候选为保证既有城市零回归均采用V8冻结切点给新补值城市打标")
-    out = out.replace("未确认前V9仅作独立候选、不改动生产V8切点计算方式", "未确认前V10仅作独立候选、不改动生产V8切点计算方式")
+    out = src[:i0] + build_v11_s15_section() + src[i1:]
+    out = out.replace("V9独立候选底表实际补录与硬门禁验证", "V11主候选底表（含V9/V10演进链）实际补录与硬门禁验证")
+    out = out.replace("本轮V9独立候选为保证既有城市零回归已采用冻结V8切点给新补值城市打标", "本轮V9/V10/V11独立候选为保证既有城市零回归均沿用冻结V8切点给新补值打标")
+    out = out.replace("未确认前V9仅作独立候选、不改动生产V8切点计算方式", "V11切点计算方式保持冻结V8切点不改动")
     q4_old = "本轮已实际补入9城同年官方户籍/常住配对进入独立V9候选底表（M缺失178→169，C类葫芦岛、荆门已解；"
-    q4_new = "本轮已在V9基础上补入六安2019同年与榆林2025同年（陕西统计年鉴公安户籍表配对）进入独立V10候选底表（累计M缺失178→167，V9阶段曾补9城至169；"
+    q4_new = "本轮V11主候选在V10基础上补入10城同年官方户籍/常住配对（累计M缺失由V8 178经V9 169、V10 167降至V11 157，非空M由111升至132、六维全齐城市升至116城；"
     out = out.replace(q4_old, q4_new)
+    assert "sixdim_v11_candidate" in out
     return out
 
 
 def make_staged_s12(src: str, meta_note: str) -> str:
     out = src
-    out = out.replace("在12.65秒限速下持续运行", "在16并发采集进程与跨进程单主机最小2.5秒发线间隔护栏下持续运行")
-    out = out.replace("AutoDL的8个常驻服务保持7×24小时自主采集", "AutoDL的常驻采集与配套服务（含16并发采集进程）保持7×24小时自主采集")
+    line_map = {
+        'rc.P(b, f"AutoDL是唯一正式网络采集节点。': (
+            'rc.P(b, f"AutoDL是唯一正式网络采集节点，实验室服务器、本地电脑和腾讯云生产服务器均未承担采集任务。截至观测时点，AutoDL监督进程管理下23个supervisor服务保持运行、16个采集worker进程并行工作，配合跨进程单主机最小2.5秒发线间隔护栏、原子任务认领与去重保护。TLS证书严格校验、robots失败关闭与WAF/验证码不绕过策略全部保持开启，不以更换IP或测试封禁极限换取数量。不可变基线快照（Phase 9最终370,601条规范候选快照）哈希校验结果为{pack[\'snapshot_verify\'][\'out\']}，内容未作任何修改。")'
+        ),
+        'rc.P(b, f"观测时点的日均可承载请求量上限由12.65秒': (
+            'rc.P(b, "在吞吐与访问频率关系上，当前已不再适用早期单进程固定间隔口径：16个采集worker并发运行，单主机请求间隔按来源实际响应时延、栏目公开频率与负载情况实施来源级护栏配置，跨进程对同一主机的发线间隔由共享时隙协调保证不低于2.5秒，避免同一站点被多worker叠加冲击。实际净增吞吐主要取决于公开列表的可分页深度、详情可解析比例、去重命中与历史重叠情况，而不是单一限速常数的理论值。")'
+        ),
+        'rc.P(b, "本轮对重点城市队列与候选探针调度做了三项有实证对照的优化': (
+            'rc.P(b, "在队列与来源解析治理方面，本轮针对实测瓶颈做了多轮可验证修复：一是取消大批积压的pre-2026旧详情任务并加入发请求前零网络预检门禁；二是修复静态分页URL模板缺失导致第二页从未真正请求的缺陷（对8个已核实可翻页的来源配置官方页面模板并恢复分页游标），修正分页提示页数误标、西安详情解析xpath与归属城市编码、南京互动平台缺少/IGI/标准前缀导致的404路径；三是将15个曾因平台限流暂停的公开接口来源恢复为定期首屏巡检刷新，使2026新发布留言能够持续增量回流。所有改动均在沙箱离线测试后灰度上线，未触碰受保护的数据库备份与投递守护服务。")'
+        ),
+        'rc.P(b, f"前两轮优先级优化后，12月26日上午又完成了本轮更大规模的调度根因治理': (
+            'rc.P(b, f"持续运行与定向修复共同推动了真实2026数据增长（同一统一快照事务口径）：截至本报告统一冻结事务时点，在线暂存库清洁非历史候选总量达{n0(of[\'clean_nonhist_total\'])}条，其中真实留言日期为2026年的净候选达{n0(of[\'y2026_all_caliber\'])}条（下半年7至12月{n0(of[\'y2026_h2_jul_dec\'])}条，带回复正文率{of[\'with_reply_body_rate_pct\']}%）。这批在线候选为未经正式标注晋升的清洁候选池；与下方已标注并增量入库的平台记录严格分开记账。")'
+        ),
+        'rc.P(b, "可持续增量链路已贯通自动化环节包括：': (
+            'rc.P(b, "可持续增量与发布链路现已打通并经过实批验证：多进程采集与robots门禁→脱敏及强隐私复检门禁（未过者进入隔离hold清单，绝不放宽规则凑数）→正文日期有效性与垃圾过滤、跨批正文去重与历史content_hash零重合核验→严格区分正式报告289城市与扩展/非报告范围单位（不在官方报告289名单内的城市如长沙430100等记录单独隔离，不强行归省或冒充报告城市）→本地GPU约束解码主题模型与属性模型标注（对齐官方18个一级、158个激活二级体系，禁用已退役T149并通过官方本地T161复核脚本生成v3_r17标签版本）→标签置信度与合法闭集质检（AI标签明确标记AI_REFERENCE_NOT_HUMAN_GOLD，不冒充人工金标）→官方Phase 8.3发布构建器合并重算并校验统计行数精确增量、未触及城市零变动、验证器READY→腾讯云隔离PG克隆表事务入库与隔离容器全量API验收→原子切换数据服务（仅重建rads-data，Web与backend不动）与线上8082独立复验及自动回滚保护。12月27日已完成第一批4,271条与第二批2,241条合格2026记录正式增量发布（合计6,512条进入平台统计与全文检索，生产历史4,582,548条身份记录与前端79个静态文件哈希保持不变，发布契约release_id保持rads-product-8.3.0-candidate不变以保证验证器与前端契约一致）。仍需外部授权的环节保持暂停：DeepSeek付费批量API（目前0付费调用，已向负责人提交预算申请）与人民网正式授权数据入库。")'
+        ),
+        'rc.P(b, f"后续至月底的持续运行安排已经就位': (
+            'rc.P(b, f"后续至月底的持续运行与交付安排如下：一是AutoDL保持16个采集worker与23个supervisor服务连续运行，按来源频率护栏持续采集、回复刷新、历史已完成源定期巡检与自动备份，433条候选来源当前核验状态为“{pending_desc_433}”；二是并发保护窗口由独立watcher在北京时间12月27日16:36（24h）与12月29日16:36（72h）满窗后自动归档核验，未满窗一律不提前判定；三是合格新增2026记录继续按小批量标注、质检、隔离验收、可回滚增量发布的闭环滚动入库腾讯云（线上进入统计的准确数以各批次验收凭据与统一快照时点线上查询为准），未合格记录继续留在隔离池；四是12月30日按同一新鲜统一快照生成正式报告、附表与候选包（六维主候选采用V11，补充附表并入四方法11张工作表），12月31日完成最终验收交付。")'
+        ),
+    }
+    new_lines = []
+    for ln in out.splitlines():
+        replaced = False
+        for pref, new_ln in line_map.items():
+            if ln.startswith(pref):
+                new_lines.append(new_ln)
+                replaced = True
+                break
+        if not replaced:
+            new_lines.append(ln)
+    out = "\n".join(new_lines) + "\n"
+    out = out.replace("在12.65秒限速下持续运行", "在16进程并发与跨进程单主机2.5秒护栏下持续运行")
+    out = out.replace("所有新增与恢复候选均保持 PENDING_ANNOTATION（待标注）和 statistics_eligible=False（不具备生产统计资格），未混入任何正式生产统计，腾讯云前端与在审数据未作改动。",
+                      "未标注与未过质检的在线候选均保持待标注隔离状态（默认 statistics_eligible=False），不混入正式统计；经本地模型标注且质检、隐私复检合格并属官方报告289范围的批次记录，已按可回滚流程完成增量入库并进入平台统计（腾讯云前端文件与历史4,582,548条身份记录保持不变）。")
     out = out.replace("本轮已生成独立V9候选底表（人口M补9城、全齐城市93→100，既有非空值与既有分组标签零改动）",
-                      "本轮已生成独立V10候选底表（在V9基础上全齐城市100→106、人口M 169→167，既有V8/V9非空值与既有分组标签零改动）")
+                      "本轮采用V11独立候选作为研究主底表（人口M非空升至132、六维全齐城市升至116，既有V8/V10非空值零改动）")
     out = out.replace("六维V9候选补录与本轮大规模2026在线扩量调度治理（本批5份更新报告与附表即体现上述修正）",
-                      "六维V10独立候选补录与本轮大规模2026在线多进程并发扩量及质量治理（本批正式报告与附表即按12-30统一快照体现上述成果）")
+                      "六维V11主候选补录、本轮大规模2026在线多进程扩量与首批合格增量腾讯云发布")
     out = out.replace("12月30日形成统一发布候选与正式报告定稿，12月31日完成最终交付准备。",
                       "12月30日按同一统一快照形成正式报告定稿（即本批报告），12月31日完成最终验收交付。")
-    # Insert concurrency & quality governance factual paragraph after chapter III first paragraph (anchor on H1)
     anchor = 'rc.H1(b, "三、持续采集运行保障与调度优化实证")'
     assert out.count(anchor) == 1, "s12 chapter III anchor missing"
     extra_p = anchor + "\nrc.P(b, " + repr(meta_note) + ")\n"
     out = out.replace(anchor, extra_p, 1)
+    for bad in ("在12.65秒限速下持续运行", "全局最小请求间隔配置保持12.65秒未缩短", "采集并发保持单实例", "单实例限速采集", "把49页全部采完", "长期不入库"):
+        assert bad not in out, f"outdated narrative still present in staged s12: {bad}"
     return out
+
+
+FOUR_METHOD_SHEET_NAMES = [
+    "00 口径与方法说明", "01 六版本四方法元信息", "02 一级主题四方法全量", "03 二级主题四方法全量",
+    "04 年度方向四方法对比", "05 年度变化三项分解", "06 五敏感城市跨版本", "07 五扩展城质量与同比",
+    "08 五扩展城年度分布", "09 五扩展城来源文件Top15", "10 337对平与8零单位全表",
+]
+
+
+def merge_four_method_sheets_into_supp(supp_xlsx: str | Path, annex_xlsx: str | Path) -> list[str]:
+    from copy import copy
+    import openpyxl
+    sp, ap = Path(supp_xlsx), Path(annex_xlsx)
+    assert sp.is_file() and ap.is_file(), f"missing workbook for four-method merge: {sp.exists()} {ap.exists()}"
+    wb_a = openpyxl.load_workbook(str(ap), data_only=False)
+    names = list(wb_a.sheetnames)
+    assert names == FOUR_METHOD_SHEET_NAMES, f"four-method sheet names mismatch: {names}"
+    for s in names:
+        for row in wb_a[s].iter_rows(values_only=True):
+            for v in row:
+                assert not (isinstance(v, str) and v.startswith("=")), f"formula found in four-method sheet {s}"
+
+    root = sp.parent
+    for xp in root.glob("*.xlsx"):
+        wb_x = openpyxl.load_workbook(str(xp), read_only=True)
+        overlap = set(wb_x.sheetnames) & set(names)
+        wb_x.close()
+        assert not overlap, f"four-method sheet names collide with {xp.name}: {overlap}"
+
+    wb_dst = openpyxl.load_workbook(str(sp))
+    n_before = len(wb_dst.sheetnames)
+    for s in names:
+        ws_s, ws_d = wb_a[s], wb_dst.create_sheet(title=s)
+        for col_letter, dim in ws_s.column_dimensions.items():
+            if dim.width:
+                ws_d.column_dimensions[col_letter].width = dim.width
+        for row in ws_s.iter_rows():
+            for cell in row:
+                nc = ws_d.cell(row=cell.row, column=cell.column, value=cell.value)
+                if cell.has_style:
+                    nc.font = copy(cell.font); nc.fill = copy(cell.fill); nc.border = copy(cell.border)
+                    nc.alignment = copy(cell.alignment); nc.number_format = cell.number_format
+        if ws_s.freeze_panes:
+            ws_d.freeze_panes = ws_s.freeze_panes
+    wb_a.close()
+    assert len(wb_dst.sheetnames) == n_before + 11
+    tmp = sp.with_suffix(".fourmethod.tmp.xlsx")
+    wb_dst.save(str(tmp))
+    wb_dst.close()
+    os.replace(tmp, sp)
+    return names
 
 
 def write_manifest_csv(deliv: Path) -> Path:
@@ -621,7 +711,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
     if src_charts.is_dir():
         shutil.copytree(src_charts, s_out / "charts", dirs_exist_ok=True)
 
-    # 2. Build unified staging frozen_stats.json from ONE pack + V10 candidate
+    # 2. Build unified staging frozen_stats.json from ONE pack + V11 main candidate
     static_fs_path = ref_real / "frozen_stats.json"
     static_fs_sha = sha256_file(static_fs_path)
     fs = json.loads(static_fs_path.read_text(encoding="utf-8"))
@@ -661,30 +751,32 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
     (s_ref / "p10_technical_pack.json").write_text(json.dumps(fs["pack"], ensure_ascii=False, indent=1), encoding="utf-8")
 
     v10_rep = json.loads((ref_real / "sixdim_v10" / "sixdim_v10_hard_gate_report.json").read_text(encoding="utf-8"))
+    v11_rep = json.loads((ref_real / "sixdim_v11" / "sixdim_v11_hard_gate_report.json").read_text(encoding="utf-8"))
     fs["sixdim_v10_candidate"] = v10_rep
+    fs["sixdim_v11_candidate"] = v11_rep
     (s_ref / "frozen_stats.json").write_text(json.dumps(fs, ensure_ascii=False), encoding="utf-8")
 
+    src_scripts = work / "scripts"
     # shadow report_data.py & report_common.py
     for fn in ("report_data.py", "report_common.py"):
-        txt = (HERE / fn).read_text(encoding="utf-8")
+        txt = (src_scripts / fn).read_text(encoding="utf-8")
         txt = patch_shadow_script(txt, st, work)
         (s_scripts / fn).write_text(txt, encoding="utf-8")
 
     # staged builders
     for fn in ("s06_excel_build.py", "s07_charts.py", "s09_extra_charts.py", "s08a_sixdim_official_audit.py"):
-        txt = (HERE / fn).read_text(encoding="utf-8")
-        # patch_shadow_script replaces WORK constants; s07/s09 use WORK/outputs/tables via os.path.join(WORK,...) -> now staging
+        txt = (src_scripts / fn).read_text(encoding="utf-8")
         txt = patch_shadow_script(txt, st, work)
         (s_scripts / fn).write_text(txt, encoding="utf-8")
 
-    s10_src = (HERE / "s10_build_excel_annexes.py").read_text(encoding="utf-8")
+    s10_src = (src_scripts / "s10_build_excel_annexes.py").read_text(encoding="utf-8")
     b0 = "# ---------------- Workbook 5: append 00 official sources sheet to Six-dim annex ----------------"
     b1 = "# ---------------- Standalone Daily Ledger Excel & CSV exports ----------------"
     assert s10_src.count(b0) == 1 and s10_src.count(b1) == 1, "s10 V9 block anchors must be unique"
     i0, i1 = s10_src.index(b0), s10_src.index(b1)
-    s10_v10 = s10_src[:i0] + build_v10_s10_block() + s10_src[i1:]
-    s10_v10 = patch_shadow_script(s10_v10, st, work)
-    (s_scripts / "s10_1230_v10.py").write_text(s10_v10, encoding="utf-8")
+    s10_v11 = s10_src[:i0] + build_v11_s10_block() + s10_src[i1:]
+    s10_v11 = patch_shadow_script(s10_v11, st, work)
+    (s_scripts / "s10_1230_v11.py").write_text(s10_v11, encoding="utf-8")
 
     note = concurrency_note or (
         "【本报告快照说明】本批数据与文字统一基于同一冻结快照时点生成；在线2026年留言指 post_date≥2026-01-01 且未命中历史库（4,582,548身份行）"
@@ -692,10 +784,10 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
         "全程TLS验证开启、robots失败关闭、不绕过WAF或验证码；并已对987条以工单ID充当正文的占位记录做质量隔离（原始行0删除），严格执行不拿ID或历史数据冒充2026净增。"
         + ("（注：本目录为构建器隔离预演产物，非正式外发版本。）" if rehearsal else "")
     )
-    (s_scripts / "s12_1230.py").write_text(patch_shadow_script(make_staged_s12((HERE / "s12_report2_2026supp.py").read_text(encoding="utf-8"), note), st, work), encoding="utf-8")
+    (s_scripts / "s12_1230.py").write_text(patch_shadow_script(make_staged_s12((src_scripts / "s12_report2_2026supp.py").read_text(encoding="utf-8"), note), st, work), encoding="utf-8")
     for fn in ("s11_report1_main.py", "s13_report3_keycities.py", "s14_report4_people.py"):
-        (s_scripts / fn).write_text(patch_shadow_script((HERE / fn).read_text(encoding="utf-8"), st, work), encoding="utf-8")
-    (s_scripts / "s15_1230_v10.py").write_text(patch_shadow_script(make_staged_s15((HERE / "s15_report5_sixdim.py").read_text(encoding="utf-8")), st, work), encoding="utf-8")
+        (s_scripts / fn).write_text(patch_shadow_script((src_scripts / fn).read_text(encoding="utf-8"), st, work), encoding="utf-8")
+    (s_scripts / "s15_1230_v11.py").write_text(patch_shadow_script(make_staged_s15((src_scripts / "s15_report5_sixdim.py").read_text(encoding="utf-8")), st, work), encoding="utf-8")
 
     ast_audit = audit_staged_scripts_no_real_write_paths(s_scripts, st, work)
 
@@ -716,7 +808,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
     run_py(s_scripts / "s07_charts.py", st, logs, timeout=600)
     run_py(s_scripts / "s09_extra_charts.py", st, logs, timeout=600)
     run_py(s_scripts / "s08a_sixdim_official_audit.py", st, logs, timeout=600)
-    run_py(s_scripts / "s10_1230_v10.py", st, logs, timeout=900)
+    run_py(s_scripts / "s10_1230_v11.py", st, logs, timeout=900)
     post_s10_names = _main_sheet_names()
     if post_s10_names != s06_15_sheet_names or len(post_s10_names) != 15:
         raise RuntimeError(f"15-sheet main workbook names/order changed by s10: {s06_15_sheet_names} -> {post_s10_names}")
@@ -768,6 +860,8 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
                 if (cal / fn).is_file():
                     new_sheets_supp.append(EXT.build_caliber_csv_sheet(cal / fn, title, max_rows=mr))
     added_supp = append_sheets_to_workbook(SUPP_X, new_sheets_supp) if new_sheets_supp else []
+    fm_annex_path = work / "outputs" / "post_round2_expansion_20261226" / "prebuilt_annex_candidates" / "四套统计方法与多版本敏感性扩展附表.xlsx"
+    added_four_method_sheets = merge_four_method_sheets_into_supp(SUPP_X, fm_annex_path)
 
     # Include compact summary caliber CSVs in staging 数据附表_CSV (CSV ext allowed by formal hygiene & hashed in manifest)
     staged_csv_dir = s_deliv / "数据附表_CSV"
@@ -812,7 +906,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
         ("s11_report1_main.py", "全国居民政策诉求数据质量与样本代表性评估报告.docx"),
         ("s12_1230.py", "2026年度居民诉求数据补充与来源覆盖报告.docx"),
         ("s14_report4_people.py", "人民网与地方政府留言数据质量对比报告.docx"),
-        ("s15_1230_v10.py", "六维城市属性定义与官方统计口径说明.docx"),
+        ("s15_1230_v11.py", "六维城市属性定义与官方统计口径说明.docx"),
         ("s13_report3_keycities.py", "重点城市数据质量专项复核报告.docx"),
     ]
     docx_qa = []
@@ -840,8 +934,9 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
     cand_sub = s_deliv / "独立候选数据集(未发布_供验收)"
     plan = UPLAN.build_candidate_dataset_plan(ref_real)
     bnotes = [
-        "线上V8六维底表（CITY-MASTER-V1-2f1ffdd041fe）未替换；V10与扩展329均为独立研究候选。",
-        "V10六维全齐城市106（线上V8为93、V9为100），硬门禁全零；扩展329=289+40（非289+45），扩展40城规模列0代理填充。",
+        "V11为本轮研究主候选六维底表（V10不再作为月底最新主候选）；截至12月27日V11已按可回滚零重启方式更新至腾讯云六维数据服务，V8冻结切点与既有非空值零改动，前端文件0改动。",
+        "V11六维非空覆盖：规模247、人均GDP 277、收入279、产业282、人口M 132、区域289；六维全齐城市116（V8基线93），硬门禁全零；扩展329=289+40（非289+45），扩展40城规模列0代理填充。",
+        "补充研究附表已并入四方法11张工作表；主15张核心工作表名称与顺序及7本根目录xlsx契约保持不变。",
         "历史去重基线仍为V2（代表2,667,222）；V2.1E为独立敏感性候选（代表2,667,277，in_289&elig&2026精确回到129,223）。",
         "异常筛查仅可使用 data_ref/anomaly_screen_aligned 的 message_id 对齐口径（三亚V2约49.3%、杭州约9.2%），旧 data_ref/anomaly_screen 的 V2 列已作废禁止引用。",
         "历史库同比仅适用 M1–M5 匹配窗口（历史归档H2覆盖断崖已核验），在线2026/H2/近三月另列在线台账口径，严禁跨口径混算。",
@@ -864,6 +959,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
         "docx_qa": docx_qa,
         "pdf_pages": [p.get("page_count") for p in pdf_summary],
         "added_supp_sheets": added_supp,
+        "added_four_method_sheets": added_four_method_sheets,
         "added_ledger_sheets": added_led,
         "added_caliber_csvs_in_annex_csv_dir": added_cal_csvs,
         "candidate_dataset_copy": {k: v for k, v in cand_info.items()},

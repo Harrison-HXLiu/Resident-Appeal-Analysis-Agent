@@ -44,7 +44,7 @@ def test_staged_variants_compile_and_patch(tmp_path):
     s15 = SP.make_staged_s15((scripts / "s15_report5_sixdim.py").read_text(encoding="utf-8"))
     s15_p = SP.patch_shadow_script(s15, tmp_path / "stg", work)
     compile(s15_p, "s15_test", "exec")
-    assert "sixdim_v10_candidate" in s15_p and "city_master_v9_candidate（289城" not in s15_p
+    assert "sixdim_v11_candidate" in s15_p and "city_master_v9_candidate（289城" not in s15_p
 
     s12 = SP.make_staged_s12((scripts / "s12_report2_2026supp.py").read_text(encoding="utf-8"), "并发测试说明段落")
     s12_p = SP.patch_shadow_script(s12, tmp_path / "stg", work)
@@ -54,7 +54,7 @@ def test_staged_variants_compile_and_patch(tmp_path):
     s10 = (scripts / "s10_build_excel_annexes.py").read_text(encoding="utf-8")
     b0 = "# ---------------- Workbook 5: append 00 official sources sheet to Six-dim annex ----------------"
     b1 = "# ---------------- Standalone Daily Ledger Excel & CSV exports ----------------"
-    s10_v10 = s10[:s10.index(b0)] + SP.build_v10_s10_block() + s10[s10.index(b1):]
-    s10_p = SP.patch_shadow_script(s10_v10, tmp_path / "stg", work)
+    s10_v11 = s10[:s10.index(b0)] + SP.build_v11_s10_block() + s10[s10.index(b1):]
+    s10_p = SP.patch_shadow_script(s10_v11, tmp_path / "stg", work)
     compile(s10_p, "s10_test", "exec")
-    assert "08 V10候选补录证据(独立候选未改V8)" in s10_p
+    assert "08 V11候选补录证据" in s10_p

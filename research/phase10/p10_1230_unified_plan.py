@@ -113,13 +113,13 @@ def build_candidate_dataset_plan(ref_dir: str | Path) -> list[tuple[str, str, st
         ("geo_candidates_v2/geo_extended_registry_329_candidates.csv", "16_地域_扩展329候选城市名单.csv", "329候选城市名单"),
         ("geo_candidates_v2/geo_unassigned_residual_records.parquet", "17_地域_未归位残余520条记录保留表.parquet", "残余未归位记录保留表"),
         ("geo_candidates_v2/geo_misassigned_city_correction_candidates.parquet", "18_地域_异地归属修正候选与质量标记表.parquet", "异地修正候选（原归属未强改）"),
-        # Six-dim V10 candidate (replaces V9 in 12-30 candidate package)
-        ("sixdim_v10/city_master_v10_candidate.csv", "19_六维_V10独立候选底表_289城52列接口一致.csv", "V10六维候选底表（52列与V8一致，V8非空零改动）"),
-        ("sixdim_v10/city_master_v10_candidate.parquet", "20_六维_V10独立候选底表_289城52列接口一致.parquet", "V10六维候选底表Parquet版"),
-        ("sixdim_v10/sixdim_v10_fill_evidence.csv", "21_六维_V10补录证据明细.csv", "V10 15条字段补录逐项官方URL与原文核验"),
-        ("sixdim_v10/city_master_ext329_sixdim_candidate.csv", "22_六维_扩展329六维研究候选底表.csv", "扩展329单位六维底表（官方6位adcode，规模不代理填充）"),
+        # Six-dim V11 candidate (V11 is main six-dim research candidate for 12-30; V10 retained on disk as intermediate only)
+        ("sixdim_v11/city_master_v11_candidate.csv", "19_六维_V11主候选底表_289城52列接口一致.csv", "V11六维主候选底表（52列与V8一致，V8非空零改动，六维全齐116城）"),
+        ("sixdim_v11/city_master_v11_candidate.parquet", "20_六维_V11主候选底表_289城52列接口一致.parquet", "V11六维主候选底表Parquet版"),
+        ("sixdim_v11/v11_m_fill_evidence.csv", "21_六维_V11补录证据明细.csv", "V11人口M值同年配对补录官方证据明细"),
+        ("sixdim_v11/city_master_ext329_sixdim_candidate.csv", "22_六维_扩展329六维研究候选底表.csv", "扩展329单位六维底表（官方6位adcode，规模不代理填充）"),
         ("sixdim_v10/ext329_city_scope_flags.csv", "23_六维_扩展329城市范围与口径标记.csv", "扩展329原EXT_键与官方adcode对照及覆盖标记"),
-        ("sixdim_v10/sixdim_v10_cutpoint_sensitivity.csv", "24_六维_V10冻结切点与重算切点敏感性对比.csv", "冻结V8切点vs重算切点逐城标签对比"),
+        ("sixdim_v11/v11_m_cutpoint_sensitivity_compare.csv", "24_六维_V11冻结切点与探索性切点敏感性对比.csv", "冻结切点vs探索性切点逐城M标签对比"),
         # V2.1E sensitivity mapping (compact parquet with rid_idx/message_id/unit & 3 flags)
         ("dedupe_v2_1_e_candidate/v2_1e_representation_mapping.parquet", "25_去重V2.1E_代表选择敏感性映射_不变V21单元划分.parquet", "V2.1E同单元elig优先代表映射（2026 elig恢复与V2一致的129,223）"),
     ]
