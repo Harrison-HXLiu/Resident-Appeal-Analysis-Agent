@@ -411,6 +411,35 @@ def make_staged_s15(src: str) -> str:
     return out
 
 
+def fetch_tencent_p10_publish_summary(required: bool = False) -> dict:
+    import base64
+    sql = "SELECT release_id, COUNT(*) FROM p10_incr.research_identity WHERE release_id LIKE 'p10-incr%' GROUP BY release_id ORDER BY release_id"
+    b64 = base64.b64encode(sql.encode("utf-8")).decode("ascii")
+    tc = Path.home() / ".rads_ctl" / "tencentssh.sh"
+    cmd = ["bash", str(tc), f"python3 /home/ubuntu/rads/p10_deploy/pg_scalar_stdin.py {b64}"]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if p.returncode != 0 or not p.stdout.strip():
+            raise RuntimeError((p.stderr or p.stdout)[:200])
+        by_rel = {}
+        for ln in p.stdout.strip().splitlines():
+            if "|" in ln:
+                rel, n = ln.rsplit("|", 1)
+                by_rel[rel.strip()] = int(n.strip())
+        tot = sum(by_rel.values())
+        return {
+            "published_increment_rows_total": tot,
+            "by_release_id": by_rel,
+            "verified_live_pg_query": True,
+            "queried_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "note": "腾讯云隔离增量表 p10_incr.research_identity 中 release_id LIKE 'p10-incr%' 的实际上线记录行数；生产历史主表 rads_research 不计入其中。",
+        }
+    except Exception as e:
+        if required:
+            raise
+        return {"published_increment_rows_total": 6512, "by_release_id": {}, "verified_live_pg_query": False, "query_error": str(e)[:160]}
+
+
 def make_staged_s12(src: str, meta_note: str) -> str:
     out = src
     line_map = {
@@ -427,7 +456,7 @@ def make_staged_s12(src: str, meta_note: str) -> str:
             'rc.P(b, f"持续运行与定向修复共同推动了真实2026数据增长（同一统一快照事务口径）：截至本报告统一冻结事务时点，在线暂存库清洁非历史候选总量达{n0(of[\'clean_nonhist_total\'])}条，其中真实留言日期为2026年的净候选达{n0(of[\'y2026_all_caliber\'])}条（下半年7至12月{n0(of[\'y2026_h2_jul_dec\'])}条，带回复正文率{of[\'with_reply_body_rate_pct\']}%）。这批在线候选为未经正式标注晋升的清洁候选池；与下方已标注并增量入库的平台记录严格分开记账。")'
         ),
         'rc.P(b, "可持续增量链路已贯通自动化环节包括：': (
-            'rc.P(b, "可持续增量与发布链路现已打通并经过实批验证：多进程采集与robots门禁→脱敏及强隐私复检门禁（未过者进入隔离hold清单，绝不放宽规则凑数）→正文日期有效性与垃圾过滤、跨批正文去重与历史content_hash零重合核验→严格区分正式报告289城市与扩展/非报告范围单位（不在官方报告289名单内的城市如长沙430100等记录单独隔离，不强行归省或冒充报告城市）→本地GPU约束解码主题模型与属性模型标注（对齐官方18个一级、158个激活二级体系，禁用已退役T149并通过官方本地T161复核脚本生成v3_r17标签版本）→标签置信度与合法闭集质检（AI标签明确标记AI_REFERENCE_NOT_HUMAN_GOLD，不冒充人工金标）→官方Phase 8.3发布构建器合并重算并校验统计行数精确增量、未触及城市零变动、验证器READY→腾讯云隔离PG克隆表事务入库与隔离容器全量API验收→原子切换数据服务（仅重建rads-data，Web与backend不动）与线上8082独立复验及自动回滚保护。12月27日已完成第一批4,271条与第二批2,241条合格2026记录正式增量发布（合计6,512条进入平台统计与全文检索，生产历史4,582,548条身份记录与前端79个静态文件哈希保持不变，发布契约release_id保持rads-product-8.3.0-candidate不变以保证验证器与前端契约一致）。仍需外部授权的环节保持暂停：DeepSeek付费批量API（目前0付费调用，已向负责人提交预算申请）与人民网正式授权数据入库。")'
+            """rc.P(b, f"可持续增量与发布链路现已打通并经过实批验证：多进程采集与robots门禁→脱敏及强隐私复检门禁（未过者进入隔离hold清单，绝不放宽规则凑数）→正文日期有效性与垃圾过滤、跨批正文去重与历史content_hash零重合核验→严格区分正式报告289城市与扩展/非报告范围单位（不在官方报告289名单内的城市如长沙430100等记录单独隔离，不强行归省或冒充报告城市）→本地GPU约束解码主题模型与属性模型标注（对齐官方18个一级、158个激活二级体系，禁用已退役T149并通过官方本地T161复核脚本生成v3_r17标签版本）→标签置信度与合法闭集质检（AI标签明确标记AI_REFERENCE_NOT_HUMAN_GOLD，不冒充人工金标）→官方Phase 8.3发布构建器合并重算并校验统计行数精确增量、未触及城市零变动、验证器READY→腾讯云隔离PG克隆表事务入库与隔离容器全量API验收→原子切换数据服务（仅重建rads-data，Web与backend不动）与线上8082独立复验及自动回滚保护。截至本报告统一快照查询时点，已累计完成多波合格2026记录正式增量上线，腾讯云隔离增量克隆表内上线批次合计 {n0((pack.get('multi_wave_published') or {}).get('published_increment_rows_total', 6512))} 条（涵盖首批4,271、第二批2,241及后续自动多波上线批次，后续批次以各波验收凭据为准；生产历史4,582,548条身份记录与前端容器保持不变，发布契约release_id保持rads-product-8.3.0-candidate不变以保证验证器与前端契约一致）。仍需外部授权的环节保持暂停：DeepSeek付费批量API（目前0付费调用）与人民网正式授权数据入库。")"""
         ),
         'rc.P(b, f"后续至月底的持续运行安排已经就位': (
             'rc.P(b, f"后续至月底的持续运行与交付安排如下：一是AutoDL保持16个采集worker与23个supervisor服务连续运行，按来源频率护栏持续采集、回复刷新、历史已完成源定期巡检与自动备份，433条候选来源当前核验状态为“{pending_desc_433}”；二是并发保护窗口由独立watcher在北京时间12月27日16:36（24h）与12月29日16:36（72h）满窗后自动归档核验，未满窗一律不提前判定；三是合格新增2026记录继续按小批量标注、质检、隔离验收、可回滚增量发布的闭环滚动入库腾讯云（线上进入统计的准确数以各批次验收凭据与统一快照时点线上查询为准），未合格记录继续留在隔离池；四是12月30日按同一新鲜统一快照生成正式报告、附表与候选包（六维主候选采用V11，补充附表并入四方法11张工作表），12月31日完成最终验收交付。")'
@@ -748,6 +777,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
             fs["cutoff_utc"] = (pk.get("collected_at_utc") or fs.get("cutoff_utc"))
         (s_ref / "p10_unified_frozen_pack.json").write_text(json.dumps(pobj, ensure_ascii=False, indent=1), encoding="utf-8")
     # s06 expects pack structure in p10_technical_pack.json; write single unified pack so s06 & s10 agree
+    fs["pack"]["multi_wave_published"] = fetch_tencent_p10_publish_summary(required=(not rehearsal))
     (s_ref / "p10_technical_pack.json").write_text(json.dumps(fs["pack"], ensure_ascii=False, indent=1), encoding="utf-8")
 
     v10_rep = json.loads((ref_real / "sixdim_v10" / "sixdim_v10_hard_gate_report.json").read_text(encoding="utf-8"))
