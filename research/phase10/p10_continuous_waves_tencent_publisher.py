@@ -117,7 +117,8 @@ def main():
     st.setdefault("expected_data_mount_src", DEFAULT_EXPECTED_DATA_MOUNT)
     save_state(st)
     t0 = time.time()
-    while time.time() - t0 < MAX_LIFE_S:
+    while True:
+      try:
         r_p = run_cmd(["bash", AUTODL, f"cat {POINTER}"], check=False, timeout=60)
         if r_p.returncode != 0 or not r_p.stdout.strip():
             save_status({"state": "IDLE_NO_AWAITING_WAVE", "handled_waves_count": len(st["handled_waves"])})
@@ -320,8 +321,15 @@ print("META_JSON" + json.dumps({{"sample_titles": sample_titles}}, ensure_ascii=
             (WORK / f"wave_{wave_id}_error.log").write_text(traceback.format_exc(), encoding="utf-8")
             save_status({"state": "WAVE_PUBLISHER_EXCEPTION_WILL_RETRY_OR_CHECK_CAS", "wave_id": wave_id, "error": str(e)[:300]})
             time.sleep(180)
-
-    save_status({"state": "LOCAL_PUBLISHER_MAX_LIFETIME_EXIT"})
+      except Exception as e:
+        import traceback
+        with open(WORK / "publisher_loop_errors.log", "a", encoding="utf-8") as _lf:
+            _lf.write("\n=== " + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + " ===\n" + traceback.format_exc() + "\n")
+        try:
+            save_status({"state": "LOOP_TRANSIENT_ERROR_RETRYING", "error_type": type(e).__name__})
+        except Exception:
+            pass
+        time.sleep(30)
 
 
 if __name__ == "__main__":

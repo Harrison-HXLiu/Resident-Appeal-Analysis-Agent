@@ -111,24 +111,79 @@ def main():
     raw_in = pd.read_parquet(WORK / "input_rows.parquet").to_dict("records")
     ok_now, held_now = [], []
     for i in range(0, len(raw_in), 2000):
-        res = DS.filter_rows_for_dispatch(raw_in[i:i + 2000], snapshot_root=DS.DEFAULT_SNAPSHOT_ROOT, prep_root=PREP_ROOT, db_path=DS.DEFAULT_ONLINE_DB)
+        res = DS.filter_rows_for_dispatch(raw_in[i:i + 2000], snapshot_root=DS.DEFAULT_SNAPSHOT_ROOT, prep_root=None, db_path=DS.DEFAULT_ONLINE_DB)
         assert res["scanner_backend"] == "phase2_privacy.scan_text+regex"
-        ok_now.extend(res["ok_rows"])
+        for rok in res["ok_rows"]:
+            if DS._scan_row_privacy_codes(rok.get("title_masked") or "", rok.get("content_masked") or ""):
+                held_now.append(rok["record_id"])
+            else:
+                ok_now.append(rok)
         held_now.extend(res["held_record_ids"])
 
-    prev_rids, prev_nb = set(), set()
-    import glob as _glob
-    for _p in _glob.glob("/root/autodl-tmp/p10_offline_work/p10_waves/wave_*/*_all_labeled.parquet") + _glob.glob("/root/autodl-tmp/p10_offline_work/p10_waves/wave_*/input_selected.parquet") + [
+    # Lock ONLY confirmed published chain waves and currently pending-in-queue wave dirs (never failed/abandoned waves)
+    prev_rids, prev_nb, prev_ch = set(), set(), set()
+    chain_p_lbl = Path(os.environ.get("P10_CHAIN_STATE_JSON", "/root/autodl-tmp/p10_offline_work/p10_waves/chain_state.json"))
+    chain_lbl = json.loads(chain_p_lbl.read_text(encoding="utf-8")) if chain_p_lbl.exists() else {}
+    lock_files = [
         str(LAB1 / "batch1_selected_input_rows.parquet"), str(LAB1 / "remaining_ok_pool_for_batch2.parquet"),
         "/root/autodl-tmp/p10_offline_work/p10_batch2_labels/batch2_input_rows.parquet",
         "/root/autodl-tmp/p10_offline_work/p10_batch2_labels/batch2_all_labeled.parquet",
-    ]:
+    ]
+    for w in chain_lbl.get("tencent_published_waves", []):
+        ppw = Path(w["published_rows_parquet"])
+        if ppw.is_file():
+            lock_files.append(str(ppw))
+    for qdir in chain_lbl.get("pending_tencent_queue", []):
+        qd = Path(qdir)
+        for cand in (qd / "input_selected.parquet", qd / "wave_all_labeled.parquet"):
+            if cand.is_file():
+                lock_files.append(str(cand))
+    for _p in lock_files:
         pp = Path(_p)
         if pp.resolve().parent != WORK.resolve() and pp.exists():
-            _d = pd.read_parquet(pp, columns=["record_id", "norm_body_hash"])
-            prev_rids.update(_d["record_id"]); prev_nb.update(_d["norm_body_hash"])
-    batch_rows = [r for r in ok_now if r["record_id"] not in prev_rids and r["norm_body_hash"] not in prev_nb]
+            cols = pd.read_parquet(pp).columns
+            uc = [c for c in ("record_id", "norm_body_hash", "content_hash") if c in cols]
+            _d = pd.read_parquet(pp, columns=uc)
+            if "record_id" in _d: prev_rids.update(str(x) for x in _d["record_id"].dropna())
+            if "norm_body_hash" in _d: prev_nb.update(str(x) for x in _d["norm_body_hash"].dropna())
+            if "content_hash" in _d: prev_ch.update(str(x) for x in _d["content_hash"].dropna())
+    # Also dedupe within batch_rows by (content_hash) to guarantee release builder pid uniqueness
+    _seen_ch, _seen_dk = set(), set()
+    batch_rows = []
+    rej_cnt = {"rej_rid": 0, "rej_nb": 0, "rej_ch": 0, "rej_dk": 0}
+    ex_rej = {}
+    def _clean_s(v):
+        if v is None or (not isinstance(v, str) and pd.isna(v)):
+            return None
+        s = str(v).strip()
+        return s if s and s.lower() not in ("nan", "none") else None
+    for r in ok_now:
+        nb = _clean_s(r.get("norm_body_hash"))
+        ch = _clean_s(r.get("content_hash"))
+        if str(r["record_id"]) in prev_rids:
+            rej_cnt["rej_rid"] += 1
+            ex_rej.setdefault("rej_rid", (str(r["record_id"])[:20], len(prev_rids)))
+            continue
+        if nb and nb in prev_nb:
+            rej_cnt["rej_nb"] += 1
+            ex_rej.setdefault("rej_nb", (str(nb)[:16], len(prev_nb)))
+            continue
+        if ch and ch in prev_ch:
+            rej_cnt["rej_ch"] += 1
+            ex_rej.setdefault("rej_ch", (str(ch)[:16], len(prev_ch)))
+            continue
+        dk = ("NB:" + str(nb)) if nb else ("CH:" + str(ch))
+        if dk in _seen_dk or (ch and ch in _seen_ch):
+            rej_cnt["rej_dk"] += 1
+            ex_rej.setdefault("rej_dk", (str(ch)[:16], type(ch).__name__))
+            continue
+        _seen_dk.add(dk)
+        if ch: _seen_ch.add(ch)
+        batch_rows.append(r)
     n_excl_overlap = len(ok_now) - len(batch_rows)
+    if "--dry-filter-only" in sys.argv:
+        print("DRY_FILTER_RESULT", json.dumps({"input_raw": len(raw_in), "ds_ok_now": len(ok_now), "ds_held_now": len(held_now), "after_overlap_batch_rows": len(batch_rows), "overlap_excluded": n_excl_overlap, "distinct_content_hash": len({r["content_hash"] for r in batch_rows}), "distinct_dedupe_key": len({((_clean_s(r["norm_body_hash"]) and "NB:" + _clean_s(r["norm_body_hash"])) or "CH:" + str(_clean_s(r["content_hash"]))) for r in batch_rows}), "prev_nb_contains_none": None in prev_nb, "rej_breakdown": rej_cnt, "ex_rej": ex_rej, "ok_now_distinct_ch": len({x.get("content_hash") for x in ok_now}), "ok_now_first3_ch": [str(x.get("content_hash"))[:12] for x in ok_now[:3]]}, ensure_ascii=False))
+        return
     assert len(batch_rows) > 0, "empty batch after re-gate/overlap filter"
 
     # Persist exact selected input for audit and exclusion ledger
