@@ -892,6 +892,11 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
     added_supp = append_sheets_to_workbook(SUPP_X, new_sheets_supp) if new_sheets_supp else []
     fm_annex_path = work / "outputs" / "post_round2_expansion_20261226" / "prebuilt_annex_candidates" / "四套统计方法与多版本敏感性扩展附表.xlsx"
     added_four_method_sheets = merge_four_method_sheets_into_supp(SUPP_X, fm_annex_path)
+    import openpyxl as _ox
+    _supp_names = _ox.load_workbook(SUPP_X, read_only=True).sheetnames
+    assert len(_supp_names) >= 46, f"SUPP_X sheet count regressed below 46: {len(_supp_names)}"
+    assert len(_supp_names) == len(set(_supp_names)), f"duplicate sheet names in SUPP_X: {len(_supp_names)} vs {len(set(_supp_names))}"
+    assert all(s in _supp_names for s in FOUR_METHOD_SHEET_NAMES), "missing four-method sheets in SUPP_X"
 
     # Include compact summary caliber CSVs in staging 数据附表_CSV (CSV ext allowed by formal hygiene & hashed in manifest)
     staged_csv_dir = s_deliv / "数据附表_CSV"
