@@ -389,7 +389,7 @@ v11_tbl = [
 rc.T(b, ["维度/指标", "V8冻结基线对照", "V11主候选覆盖（V10基线M非空122、全齐106）", "口径与来源说明"], v11_tbl, widths=[3.2, 3.0, 3.8, 7.4], font_pt=8.2, caption="表V11-1 六维V11主候选底表与V8基线覆盖对比")
 hg11 = s9v11["hard_gates"]
 rc.P(b, f"关于冻结切点与零回归硬门禁：V11分组继续沿用V8/V10固定领域切点（人口M ±10%，经济 {eco['cut1']:,.2f}/{eco['cut2']:,.2f} 元、收入 {inc['cut1']:,.2f}/{inc['cut2']:,.2f} 元、产业非资源Q25/Q75 {ind['q25']:.4f}%/{ind['q75']:.4f}%）。实测V11硬门禁：V8既有非空单元格改动 {hg11['existing_v8_nonnull_cell_changes_289']}、V10既有非空单元格改动(289) {hg11['existing_v10_nonnull_cell_changes_289']}、规模分组变动 {hg11['size_group_cells_changed_vs_v8_289']}、人口M冻结切点自洽重算不一致 {hg11['frozen_cutpoint_population_self_consistency_mismatches_289']}、M配对重算超1e-4误差 {hg11['population_m_pair_recalc_mismatches_over_1e-4']}，hard_gates_all_zero={s9v11['hard_gates_all_zero']}。探索性重算M三分位切点({cs11['exploratory_recomputed_tercile_cutpoints_m_pct']})仅作敏感性对照（{cs11['label_differs_total_evaluated']}个有M值城市中{cs11['label_differs_count_frozen_vs_exploratory_tercile']}城标签不同），绝不替换主底表冻结切点。另核实 pop_struct_perm_wan_alias 为 pop_struct_perm_wan 的完全同义别名列，补全后21个空值城市已消除空值且不影响52列接口。")
-rc.P(b, f"数据发布边界如实说明：扩展329单位六维研究底表全部329行 reporting_city_id 统一为官方6位行政区划代码（扩展40城规模列0代理填充），仍属研究隔离范围；V11底表与重算事实包已于12月27日按可回滚零重启方式更新至腾讯云数据服务供现有平台使用，腾讯云前端文件、历史4,582,548条身份记录与分类体系均未改动。")
+rc.P(b, f"数据发布边界如实说明：扩展329单位六维研究底表全部329行 reporting_city_id 统一为官方6位行政区划代码（扩展40城规模列0代理填充），仍属研究隔离范围；V11底表与重算事实包已于12月27日按可回滚零重启方式更新至腾讯云数据服务供现有平台使用，实测腾讯云运行中数据服务 city_profile_rules.json 的 master_version 为 CITY-MASTER-V1-8fc3aadaaa6e（与本报告V11主候选一致），腾讯云前端文件、历史4,582,548条身份记录与分类体系均未改动。")
 
 '''
 

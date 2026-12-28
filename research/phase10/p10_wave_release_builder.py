@@ -132,7 +132,7 @@ def main():
     for pdf, ldf in zip(prior_dfs, prior_labs):
         assert pdf.columns == base_pl.columns or True
         pl_parts.append(pl.from_arrow(build_rows(pdf, city_meta, base_schema, cutoff_d)))
-        lab_parts.append(ldf)
+        lab_parts.append(ldf.filter(pl.col('pid').is_in(pdf['pid'].to_list())))
         all_pids_for_pool.extend(pdf["pid"].to_list())
         all_chs_for_pool.extend(pdf["content_hash"].to_list())
     pl_parts.append(pl.from_arrow(build_rows(w_clean, city_meta, base_schema, cutoff_d)))

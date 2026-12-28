@@ -14,6 +14,10 @@ CUTOFF_BJ = D["cutoff_bj"]
 peo_v2 = D["people_v2"]
 peo_c = peo_v2["conservation_and_cross_source_dedupe"]
 peo_p = peo_v2["people_only_profile"]
+ACAD_P = os.path.join(rc.REF, "academic_open", "academic_views_summary_for_reports.json")
+ACAD_SCHEMA_P = os.path.join(rc.REF, "academic_open", "academic_schema_validation_pandera_frictionless.json")
+ACAD = json.load(open(ACAD_P, encoding="utf-8")) if os.path.exists(ACAD_P) else None
+ACAD_SCHEMA = json.load(open(ACAD_SCHEMA_P, encoding="utf-8")) if os.path.exists(ACAD_SCHEMA_P) else None
 
 b = rc.make_builder(
     "人民网与地方政府留言数据质量对比报告",
@@ -64,7 +68,7 @@ comp_rows = [
     ["年份覆盖与2026量", f"全部为2026年样本（{peo_v2['sample_provenance']['post_date_range'][0]}至{peo_v2['sample_provenance']['post_date_range'][1]}）", f"2026年留言{n0(of['y2026_all_caliber'])}条，H2有{n0(of['y2026_h2_jul_dec'])}条", f"2026年含未归属统计资格共{n0(s4['national_2026_elig_eff_rows_all_incl_unknown'])}条，H2历史归档极少"],
     ["城市归属可用性", f"24条中valid_for_city=True为{peo_p['valid_for_city_true_rows']}条（对应{peo_p['distinct_reporting_city_ids_valid_city_only']}个289报告城市ID）；mapping分布={json.dumps(peo_p['mapping_status_counts'], ensure_ascii=False)}", f"含2026留言覆盖{of['y2026_distinct_cities']}个城市名称字段", "289报告城市名单（另有45单位归位候选可处理224,162行UNKNOWN）"],
     ["主题标签来源", "官方自带《网上群众工作数据分类标准体系》，非本项目标签；样本标签字段亦保留待统一体系标注", "待标注（PENDING_ANNOTATION）；已对固定release 17,229条做V3研究性推理", "存量为冻结V3模型标签(phase41-taxonomy-1.1.0)"],
-    ["跨源重复与净增实测", f"24条content_date_hash互异（内部0重复）；与374,888条地方在线池content_date_hash重叠{peo_c['people_rows_matching_any_local_content_date_hash']}条、与4,582,548条历史库重叠0条", "在线暂存已按历史索引去重", "跨文件平行复制严重（V2确认排除1,915,326行非代表重复，99.16%跨文件）"],
+    ["跨源重复与净增实测", f"24条content_date_hash互异（内部0重复）；与{n0(peo_c['local_gov_only_rows'])}条地方独立视图输入按content_date_hash比对重叠{peo_c['people_rows_matching_any_local_content_date_hash']}条、与4,582,548条历史库重叠0条", "在线暂存已按历史索引去重", "跨文件平行复制严重（V2确认排除1,915,326行非代表重复，99.16%跨文件）"],
 ]
 rc.T(b, ["对比维度", "人民网（授权批量0 / 实测样本24条）", "地方政府在线新增暂存（同一冻结事务时点实测）", "地方政府历史基线（现有库）"], comp_rows, widths=[2.6, 3.9, 4.5, 4.6], font_pt=8.2, caption="表4 跨平台数据质量当前对比矩阵（人民网两类资产严格分列，24条样本不作代表性推断）")
 
@@ -73,7 +77,7 @@ rc.P(b, "关于外部官方宏观指标与地方库的体量参照：人民网20
 rc.H1(b, "五、独立数据资产、三视图与授权投递验收契约")
 rc.P(b, "为承接未来人民网正式授权数据，我们在AutoDL持久存储区建立了独立的资产与契约目录（与统一规范候选池逻辑隔离），并构建了与现有58列规范结构完全一致的Schema契约。58列字段的名称、顺序与数据类型直接取自不可变快照的规范参考表并做了全量列名与字段类型比对，保证未来人民网数据一旦入库即可无缝对接既有的脱敏、桥表、导出与隔离验收工具。人民网记录在三类标识列上使用统一专属标记（平台标识、来源组标识与来源族标识均为people_leader_board），地方政府来源保持原有标识，从字段层面可100%机器区分。")
 rc.P(b, f"三视图机制与本轮实测结果如下：①人民网独立视图（people_only_view）——只含人民网来源标识的行，本轮已将24条真实公开实测样本标准化写入独立目录 phase10_people_independent_v2/views/people_only_view.parquet，58列名称与底层Arrow类型与契约参考表100%完全一致（schema equals=True），样本 statistics_eligible=False 强制隔离（原样本在Phase 9内部标记的24个True值未带入正式隔离视图）；②地方政府平台独立视图（local_gov_only_view）——保持{peo_c['local_gov_only_rows']:,}行非人民网地方样本（硬链接自原地方视图不改动字节），混入人民网标识行数为0；③跨来源去重后联合候选视图（joint_cross_source_dedup_view）——本轮联合视图采用比旧版纯正文哈希更严格的高置信键（非空content_date_hash优先，缺失时content_hash，再缺失时record_id），避免把同正文不同日期的同模板留言误并，重复时保留代表并写完整桥表。本轮实测：输入 {peo_c['people_only_rows']}（人民网样本）＋ {peo_c['local_gov_only_rows']:,}（地方）＝ 联合视图 {peo_c['joint_dedup_rows']:,} 行 ＋ 去重桥表 {peo_c['cross_source_bridge_dropped_rows']} 行，守恒恒等式精确成立（True）；24条人民网样本在联合视图中的净增贡献为24条（相对地方独立视图净增24行）。")
-rc.P(b, "跨源重叠实测与正确解读：这24条人民网样本的 content_date_hash 全部互不相同（内部无重复），与374,888条地方政府在线池记录按 content_date_hash 比对重叠为0条、与4,582,548条历史库比对重叠也为0条（Phase 9 历史匹配审计字段 historical_identity_match / historical_content_hash_match / historical_content_date_match 全部为False）——说明这24条样本全部是真实独立的新增留言，没有从地方库重复搬运。但必须强调：24条样本量极小，且来自近两周新留言，0重叠绝不能外推为“人民网与地方政府全量数据重叠率低”；真正可靠的重叠率与净增量比例，必须等正式授权批量数据到位后通过同一联合去重机制测算。同时，旧版三视图（phase10_people_independent目录）作为首轮封存记录原样保留不覆盖，新三视图v2独立保存于 phase10_people_independent_v2 目录，便于审计对比。")
+rc.P(b, f"跨源重叠实测与正确解读：这24条人民网样本的 content_date_hash 全部互不相同（内部无重复），与{n0(peo_c['local_gov_only_rows'])}条地方政府独立视图输入记录按 content_date_hash 比对重叠为{peo_c['people_rows_matching_any_local_content_date_hash']}条、与4,582,548条历史库比对重叠为0条（Phase 9 历史匹配审计字段 historical_identity_match / historical_content_hash_match / historical_content_date_match 全部为False）——说明这24条样本全部是真实独立的新增留言，没有从地方库重复搬运。但必须强调：24条样本量极小，且来自近两周新留言，0重叠绝不能外推为“人民网与地方政府全量数据重叠率低”；真正可靠的重叠率与净增量比例，必须等正式授权批量数据到位后通过同一联合去重机制测算。同时，旧版三视图（phase10_people_independent目录）作为首轮封存记录原样保留不覆盖，新三视图v2独立保存于 phase10_people_independent_v2 目录，便于审计对比。")
 rc.P(b, "授权投递清单安全校验契约与在线守护已就绪：任何送入授权投递目录的数据包必须附带清单文件，包含来源平台标识（必须等于people_leader_board）、正式授权函或合作协议编号（非空）、文件名、逐字节一致的SHA256哈希、记录行数、Schema版本与“已获授权投递”布尔标记；文件哈希篡改、缺授权编号或授权标记不为True的投递包一律拒绝。正式视图强制拒绝任何synthetic=True合成行，所有记录保持PENDING_ANNOTATION与statistics_eligible=False，未经分类标注与质量验收不得进入正式统计。截至观测时点，授权投递目录文件数为0（故授权批量人民网数据为0），投递守护进程在supervisor托管下RUNNING并每60秒轮询目录，一旦甲方取得授权文件连同清单投递即可自动校验入库并触发独立视图重算，无需再开发代码。")
 
 sp = peo["synthetic_test_proof"]
@@ -103,6 +107,38 @@ rc.P(b, "关于市场第三方转售数据的态度：检索中发现网络上�
 rc.P(b, "建议的正式合作落地流程分四步走：第一步，由甲方或社科院出具课题合作公函（说明“居民政策诉求研究”公益学术性质、非商业用途、严格保密与个人信息保护承诺），通过人民数据官方入口或人民网网上群众工作部邮箱对接，并附上本报告提出的字段需求清单（脱敏留言标题与正文、留言提交时间、回复时间、省份与城市归属字段、留言对象类型、公开办理状态、官方回复正文、人民网领域标签与留言类型、公开留言ID或哈希标识，明确不要留言人手机号、真实姓名、详细住址、账号ID等个人标识）。第二步，签订数据使用与保密协议，约定数据交付范围（优先2024—2026年地级市及以上留言，兼顾历史对照）、文件格式（优先Parquet或CSV）、SHA256校验值与数据字典。第三步，数据通过线下介质或加密文件传到服务器后，放入现有授权投递目录并附带授权编号与哈希清单，由投递守护自动校验清单与哈希、执行隐私规则二次脱敏扫描与一致性检查后写入独立存储。第四步，运行本报告已就绪的三视图构建器与质量指标脚本，自动生成人民网独立质量画像与“人民网—地方平台—跨源去重联合”对比结果，经人工抽检质量后按课题审批流程使用。在当前授权批量仍为0条、但24条公开实测样本已完成真实标准化建库与三视图v2验证的状态下，这套契约、投递守护与代码已全部处于实测可用状态，随时承接正式授权数据。")
 
 rc.FIG(b, "fig07_2026_monthly_with_without_sanya_and_shares.png", "图2 地方平台2026年月度样本结构背景（供未来人民网分月分布对照参照）")
+
+rc.H1(b, "七、学术开放来源数据核验、58列独立视图与四类口径分离对比")
+rc.P(b, "为避免把不同来源、不同许可和不同主题范围的数据混为一谈，本章在人民网三视图之外，把全部相关记录严格拆分为四类口径分别报告：第一类是正式授权批量人民网数据（截至本报告核查时点仍为0条，授权离线投递守护持续在线待命）；第二类是原24条公开网页实测样本（已完成58列契约标准化并写入独立人民网视图，统计资格全部置为不具备，仅用于通道与去重机制验证）；第三类是学术开放来源样本（从 Figshare、Mendeley Data 等公开科研数据仓库核验许可后下载的开放研究数据集，按现有58列标准契约另建独立学术来源视图，不与人民网24条样本合并、也不冒充人民网当前官方接口采集记录）；第四类是其他地方政府留言（地方历史库与在线新采集暂存清洁候选，按前文地方政府各自时点与资格口径单独统计）。")
+
+if ACAD:
+    fs_d = ACAD["per_dataset_summary"]["academic_figshare_28120850_v4"]
+    md_d = ACAD["per_dataset_summary"]["academic_mendeley_5rzx2gj766_v1"]
+    fs_cr = fs_d["closed_reconciliation"]
+    md_cr = md_d["closed_reconciliation"]
+    ct = ACAD["combined_totals"]
+    rc.P(b, f"学术开放数据集许可、隐私与主题范围核验结果如下。① Figshare 数据集 Expressions and Responses Dataset（第4版，DOI 10.6084/m9.figshare.28120850，2026年3月8日发布；CSV文件名 Message and Response Dataset.csv）：Figshare 接口许可字段返回空值，已通过 DataCite DOI 注册元数据的权利声明权威核验为 CC BY 4.0。配套论文为 Sun Xiaolei 等发表于 Scientific Data（2025年，第12卷文章号877，DOI 10.1038/s41597-025-05207-1）的《Climate risk expressions of public views and government responses in China》，论文明确底层平台为人民网领导留言板，但样本是按暴雨洪涝、冰雹龙卷、低温冷冻、干旱、高温热浪、雷电、沙尘暴、台风、雾霾九类气候灾害筛选的专题子样本。官方网页描述写280,356条，实测CSV文件含283,056条数据行（相差2,700条），本报告同时披露两个数字并以实测文件行数做对账。注意数据版本发布日期（2026年3月8日）只是数据集更新时间，绝不是留言发生日期。② Mendeley 数据集（DOI 10.17632/5rzx2gj766.1，第1版，2021年12月14日发布）：官方元数据许可为 CC BY 4.0，页面标题实为 E-GOVERNMENT TEXT MINING DATA IN WUHAN，原始来源为武汉城市留言板（长江网域名）“疫情”关键词检索结果，采集截止2021年10月27日，属于单城市历史疫情主题语料，不含任何2026年留言，也不是全国人民网留言语料。压缩包官方 SHA-256 与实测完全一致（4,872,232字节）；主数据表实测{n0(md_d['source_xlsx_primary_sheet_rows'])}行，附表情感分析得分表13,559行（相差39行为源工作簿固有属性，本研究仅以主数据表为留言记录来源）。")
+
+    acad_t_rows = [
+        ["Figshare v4 气候风险专题", f"原始 {n0(fs_cr['raw_records'])}", f"{n0(fs_cr['clean_deduplicated_canonical_view_rows'])}", f"{n0(fs_d['y2026_clean_view_rows'])}（{n0(fs_d['y2026_by_month_in_clean_view'].get('2026-01', 0))}+{n0(fs_d['y2026_by_month_in_clean_view'].get('2026-02', 0))}）", f"{n0(fs_d['h2_2026_rows_in_clean_view'])} / {n0(fs_d['q4_2026_rows_in_clean_view'])} / {n0(fs_d['december_2026_rows_in_clean_view'])}", f"{n0(fs_cr['overlap_historical_db_by_norm_body_hash'])} / {n0(fs_cr['overlap_online_candidate_pool_excluding_hist_by_norm_body_hash'])} / {n0(fs_cr['net_new_canonical_records_not_in_hist_or_online_pool_by_norm_body_hash'])}", f"{fs_d['all_post_dates_min']}至{fs_d['all_post_dates_max']}"],
+        ["Mendeley 武汉历史专题", f"原始 {n0(md_cr['raw_records'])}", f"{n0(md_cr['clean_deduplicated_canonical_view_rows'])}", f"{n0(md_d['y2026_clean_view_rows'])}", f"{n0(md_d['h2_2026_rows_in_clean_view'])} / {n0(md_d['q4_2026_rows_in_clean_view'])} / {n0(md_d['december_2026_rows_in_clean_view'])}", f"{n0(md_cr['overlap_historical_db_by_norm_body_hash'])} / {n0(md_cr['overlap_online_candidate_pool_excluding_hist_by_norm_body_hash'])} / {n0(md_cr['net_new_canonical_records_not_in_hist_or_online_pool_by_norm_body_hash'])}", f"{md_d['all_post_dates_min']}至{md_d['all_post_dates_max']}"],
+        ["学术开放合计", f"原始 {n0(fs_cr['raw_records'] + md_cr['raw_records'])}", f"{n0(ct['academic_clean_canonical_view_rows_all_years'])}", f"{n0(ct['academic_y2026_view_rows_all'])}", f"{n0(ct['academic_h2_2026_view_rows_all'])} / {n0(ct['academic_q4_2026_view_rows_all'])} / {n0(ct['academic_dec_2026_view_rows_all'])}", "各表互斥闭合", "无2026下半年样本"],
+    ]
+    rc.T(b, ["学术独立视图", "原始行数", "干净去重视图行数", "2026年干净视图行数(按月)", "H2/Q4/12月", "历史池重叠/在线池重叠/相对两池新增", "留言日期范围"], acad_t_rows, widths=[2.8, 1.8, 2.2, 2.6, 2.0, 3.6, 2.8], font_pt=7.5, caption="表7 学术开放来源独立58列视图真实数字与闭合对账（全部不具备生产统计资格，不并入全国综合统计）")
+
+    rc.P(b, f"标准化与去重闭合对账（全部按项目现有58列契约生成，字段名、顺序与数据类型经逐项比对完全一致）：Figshare 视图中，原始{n0(fs_cr['raw_records'])}行＝解析失败{n0(fs_cr['parse_failed_or_invalid_date_or_missing_body'])}＋非姓名地址类隐私残留隔离{n0(fs_cr['privacy_non_nameaddr_residual_held_total'])}＋脱敏后正文过短隔离{n0(fs_cr['content_too_short_after_redaction_held'])}＋脱敏通过进入内部去重{n0(fs_cr['parsed_privacy_ok_rows_before_internal_dedupe'])}；内部去重按“规范化标题＋正文＋留言日期”指纹去除同一内容同日期重复{n0(fs_cr['internal_dedupe_removed_same_content_date_hash'])}行后，干净规范视图共{n0(fs_cr['clean_deduplicated_canonical_view_rows'])}行（跨日期同正文留言在项目身份层属不同留言，不跨日期合并）。按生产同口径无标点正文指纹（正文长度达到40字以上才计哈希）统一比对：干净视图中与历史发布池（1,992,550行标注池、1,686,137个独立正文指纹）重叠{n0(fs_cr['overlap_historical_db_by_norm_body_hash'])}行、与当前在线候选池重叠（扣除历史重叠后）{n0(fs_cr['overlap_online_candidate_pool_excluding_hist_by_norm_body_hash'])}行、相对这两个池的真实新增规范记录{n0(fs_cr['net_new_canonical_records_not_in_hist_or_online_pool_by_norm_body_hash'])}行，三者互斥加总精确等于视图行数。历史发布池只是4,582,548历史身份行的标注子集，未标历史正文未建同口径无标点索引，故“历史重叠”按该发布池口径如实报告，不外推为对4,582,548行全量零重叠。")
+    rc.P(b, f"Mendeley 武汉视图中，原始{n0(md_cr['raw_records'])}行经正文与日期有效性门禁全部通过解析，隐私门禁隔离{n0(md_cr['privacy_non_nameaddr_residual_held_total'])}行，内部按内容日期指纹去除同文同日重复{n0(md_cr['internal_dedupe_removed_same_content_date_hash'])}行后干净规范视图共{n0(md_cr['clean_deduplicated_canonical_view_rows'])}行，全部归属武汉市（官方报告城市代码420100），真实留言日期范围{md_d['all_post_dates_min']}至{md_d['all_post_dates_max']}，2026年为{n0(md_d['y2026_clean_view_rows'])}条；按正文无标点指纹对历史发布池与在线候选池重叠均为{n0(md_cr['overlap_historical_db_by_norm_body_hash'])}条，相对两池新增{n0(md_cr['net_new_canonical_records_not_in_hist_or_online_pool_by_norm_body_hash'])}条，加总闭合。")
+
+    fs_m = fs_d["mapping_status_counts"]
+    rc.P(b, f"城市归属与回复时间口径处理纪律：Figshare 原始省市字段经后缀规范化与唯一匹配后，{n0(fs_d['reporting_city_289_matched_rows_in_clean_view'])}行精确挂接官方报告289城市（覆盖全部{fs_d['distinct_reporting_city_289_in_clean_view']}个报告城市，其中直辖市下属区县字段因行政上明确属于该直辖市而挂接该直辖市并单列标记，共{n0(fs_m.get('MATCHED_289_MUNICIPALITY_DISTRICT_ASSUMED', 0))}行）；其余{n0(fs_m.get('UNMAPPED_NON289_OR_DISTRICT_UNVERIFIED', 0))}行因属于非289报告城市或仅有非直辖市下辖区县名称无法确认地级市归属，城市报告代码一律留空，绝不强行归入省会城市。回复时间中源数据以1970年1月1日零时刻哨兵值表示未回复的行已置空回复日期，负间隔或超合理期限间隔不计入回复时长（视图有回复正文行{n0(fs_d['has_reply_true_rows_in_clean_view'])}行，有效回复间隔天数行{n0(fs_d['valid_response_efficiency_rows_in_clean_view'])}行，差额主要来自哨兵日期）。")
+
+    p_note = fs_d["privacy_audit"]
+    rc.P(b, f"隐私核验与身份字段最小化：两个学术数据集源文件本身均不含用户ID或昵称列（Figshare 原表9列、Mendeley 原表2列，仅有序号列），视图中的外部标识全部改为一向哈希派生编码，原始序号不以明文写入视图。文本字段统一经过生产脱敏规则（版本 {p_note and 'phase2-privacy-v0.2.2'} 加项目长数字与链接掩码、以及多遍命中区间替换）处理，标题、正文、回复字段保存的均为脱敏文本；任何残留手机号、身份证、邮箱、固话或长数字编码等非姓名地址类隐私标记的记录一律隔离不进入视图（两数据集该项隔离数分别为{n0(fs_cr['privacy_non_nameaddr_residual_held_total'])}与{n0(md_cr['privacy_non_nameaddr_residual_held_total'])}）。学术离线视图全程不送任何外部付费模型接口：其中除地名或上下文姓名提示外零隐私标记的行分别为{n0(p_note['view_rows_with_zero_phase2_privacy_flags'])}行（Mendeley 视图{n0(md_d['privacy_audit']['view_rows_with_zero_phase2_privacy_flags'])}行），仍带少量上下文地名或姓名软提示但硬身份标识为零的行数也一并如实记录，不隐瞒。所有行统一强制不具备生产统计资格（{n0(fs_d['statistics_eligible_true_rows'])}、{n0(md_d['statistics_eligible_true_rows'])}行统计资格为真），只建立独立学术来源视图供专题对照研究，未经研究口径确认绝不自动并入全国综合统计。")
+    if ACAD_SCHEMA:
+        ok_cnt = sum(1 for v in ACAD_SCHEMA.get("datasets", {}).values() if v.get("pandera_strict_validate_pass") and v.get("frictionless_yearly_csv_valid"))
+        rc.P(b, f"契约与机器校验结果：上述58列学术视图已用 Pandera 严格模式做全字段名称、顺序、类型、唯一性、官方289城市代码范围、脱敏文本一致性与统计资格全假校验，并用 Frictionless 对派生年度表做独立结构校验，两套均通过的学术数据集数量为{ok_cnt}个（共2个学术视图）。")
+
+rc.P(b, "扩展检索但未并入视图的其他候选也如实交代：另检索到 Figshare 上一份福建省2022年12345热线投诉工单数据（DOI 10.6084/m9.figshare.32346993.v1，DataCite 权利声明为 CC BY 4.0，Stata文件1,309,093,234字节），许可核验通过，但跨网文件下载在当前网络下吞吐严重受限（下载约9MB后停滞），未强行获取入库，记为已核许可但获取受阻候选；北京大学开放研究数据平台存档的三亚12345数据集（DOI 10.18170/DVN/XU3Q4W，CC0许可，登记文件大小90,450,442字节），官方元数据接口可核验许可与文件信息，但文件下载接口实测返回服务端HTTP 500错误，网页端另有浏览器验证防护（不破解），故未下载原始表；另外检索到的两份城市面板数据（PPCGR污染关注面板与人才政策城市面板）属年度或月度聚合指数而非逐条留言原始记录，不纳入留言级视图。第三方商业账号与网盘转售的所谓“2011—2026人民网留言数据”来源授权链不清且含用户昵称等个人字段，继续坚持不购买、不使用。")
 
 out_info = rc.save_and_qa(b, "人民网与地方政府留言数据质量对比报告.docx")
 print("REPORT4_BUILT", json.dumps(out_info, ensure_ascii=False, indent=2))

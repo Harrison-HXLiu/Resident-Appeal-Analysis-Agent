@@ -26,9 +26,11 @@ LABELER = Path("/root/autodl-tmp/p10_offline_work/p10_wave_gpu_labels.py")
 REL_BUILDER = Path("/root/autodl-tmp/p10_offline_work/p10_wave_release_builder.py")
 
 TRIGGER_MIN = 120
+TIMEOUT_SMALLBATCH_MIN = 30
+MAX_WAIT_TIMEOUT_S = 2 * 3600
 WAVE_MAX = 1500
 POLL_S = 600
-MAX_LIFE_S = 72 * 3600
+MAX_LIFE_S = 7 * 24 * 3600
 
 
 def atomic_write_json(p: Path, obj):
@@ -136,11 +138,14 @@ def main():
             fresh = [r for r in ok_all if str(r["record_id"]) not in wr and r["norm_body_hash"] not in wnb]
             bc = {"y26": len(fresh), "h2": sum(1 for r in fresh if r["post_date"] >= "2026-07-01"),
                   "q4": sum(1 for r in fresh if r["post_date"] >= "2026-10-01"), "dec": sum(1 for r in fresh if r["post_date"] >= "2026-12-01")}
-            atomic_write_json(POOL_STATUS_P, {"at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fresh_ds_ok_official_289_unselected": len(fresh), "ds_held_now": n_held, "period_counts": bc, "trigger_threshold": TRIGGER_MIN})
-            write_status({"state": "POOL_CHECKED", "fresh_count": len(fresh), "trigger_threshold": TRIGGER_MIN})
-            if len(fresh) < TRIGGER_MIN:
+            last_trig = float(chain.get("last_wave_trigger_epoch") or 0.0)
+            timeout_trigger = len(fresh) >= TIMEOUT_SMALLBATCH_MIN and (time.time() - last_trig) >= MAX_WAIT_TIMEOUT_S
+            atomic_write_json(POOL_STATUS_P, {"at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fresh_ds_ok_official_289_unselected": len(fresh), "ds_held_now": n_held, "period_counts": bc, "trigger_threshold": TRIGGER_MIN, "timeout_smallbatch_min": TIMEOUT_SMALLBATCH_MIN, "timeout_trigger": timeout_trigger})
+            write_status({"state": "POOL_CHECKED", "fresh_count": len(fresh), "trigger_threshold": TRIGGER_MIN, "timeout_trigger": timeout_trigger})
+            if len(fresh) < TRIGGER_MIN and not timeout_trigger:
                 time.sleep(30)
                 continue
+            chain["last_wave_trigger_epoch"] = time.time()
 
             wave_id = int(chain["next_wave_id"])
             wd = ROOT_W / f"wave_{wave_id:03d}"
@@ -169,8 +174,8 @@ def main():
             if rr.returncode != 0 or not rel_done_p.exists():
                 raise RuntimeError(f"wave {wave_id} release builder rc={rr.returncode}")
             rel_done = json.loads(rel_done_p.read_text(encoding="utf-8"))
-            if not rel_done.get("all_hard_checks_pass"):
-                raise RuntimeError(f"wave {wave_id} hard checks failed: {rel_done.get('hard_checks')}")
+            if not rel_done.get("all_hard_checks_pass") or int(rel_done.get("m_wave_published") or 0) <= 0:
+                raise RuntimeError(f"wave {wave_id} hard checks failed or empty batch: {rel_done.get('hard_checks')} m={rel_done.get('m_wave_published')}")
 
             chain["awaiting_tencent_wave"] = wave_id
             chain["awaiting_wave_dir"] = str(wd)

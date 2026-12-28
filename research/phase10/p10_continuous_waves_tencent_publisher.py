@@ -23,8 +23,39 @@ TCSH = str(Path.home() / ".rads_ctl" / "tencentssh.sh")
 
 AUTODL_ROOT = "/root/autodl-tmp/p10_offline_work/p10_waves"
 POINTER = f"{AUTODL_ROOT}/LATEST_AWAITING_TENCENT.json"
-MAX_LIFE_S = 74 * 3600
+MAX_LIFE_S = 7 * 24 * 3600
 MIN_SWITCH_GAP_S = 900  # 15 min min gap between ra-app-data recreations
+EXPECTED_WEB_ID = "83c1954904b8206d33d76a51fdb54c86891689d3c6b65d94e38a260ebb545476"
+EXPECTED_BACKEND_ID = "343862ceb2f5fe143f04bc912d0cd965e1592e5caf09ffa5698cd691e19711ec"
+EXPECTED_WEB_INDEX_SHA256 = "6c975810335a6ec9ff21c9eac8b6144376c391e01320aaeb0abbed5a40cbaefd"
+DEFAULT_EXPECTED_DATA_MOUNT = "/home/ubuntu/rads/releases/rads-product-8.3.0-candidate-p10-b2"
+
+
+def prod_baseline_snapshot():
+    code = r'''
+import subprocess, json
+def ins(name, fmt):
+    return subprocess.run(["sudo","-n","docker","inspect","--format",fmt,name], capture_output=True, text=True, check=True).stdout.strip()
+ms = json.loads(subprocess.run(["sudo","-n","docker","inspect","ra-app-data"], capture_output=True, text=True, check=True).stdout)[0]["Mounts"]
+src = next((m["Source"] for m in ms if m["Destination"]=="/srv/rads/candidate"), None)
+idx_sha = subprocess.run(["sudo","-n","docker","exec","ra-app-web","sha256sum","/usr/share/nginx/html/index.html"], capture_output=True, text=True, check=True).stdout.split()[0]
+print(json.dumps({"web_id": ins("ra-app-web","{{.Id}}"), "backend_id": ins("ra-app-backend","{{.Id}}"), "web_started": ins("ra-app-web","{{.State.StartedAt}}"), "data_mount_src": src, "web_index_sha256": idx_sha}))
+'''
+    return json.loads(run_cmd(["bash", TCSH, "python3 -"], input_bytes=code.encode("utf-8"), timeout=60).stdout.decode("utf-8").strip())
+
+
+def baseline_mismatches(st, snap):
+    exp_mount = st.get("expected_data_mount_src") or DEFAULT_EXPECTED_DATA_MOUNT
+    bad = {}
+    if snap.get("web_id") != EXPECTED_WEB_ID:
+        bad["web_id_changed"] = snap.get("web_id")
+    if snap.get("backend_id") != EXPECTED_BACKEND_ID:
+        bad["backend_id_changed"] = snap.get("backend_id")
+    if snap.get("web_index_sha256") != EXPECTED_WEB_INDEX_SHA256:
+        bad["web_index_sha256_changed"] = snap.get("web_index_sha256")
+    if snap.get("data_mount_src") != exp_mount:
+        bad["data_mount_src_changed"] = {"observed": snap.get("data_mount_src"), "expected": exp_mount}
+    return bad
 
 
 NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
@@ -70,8 +101,21 @@ def write_ack_and_continue(st, wave_id, wave_dir_remote, status_str, extra=None)
     save_state(st)
 
 
+def acquire_single_instance_mutex():
+    import ctypes
+    m = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\RADS_P10_Publisher_Mutex_v1")
+    if ctypes.windll.kernel32.GetLastError() == 183:
+        return None
+    return m
+
+
 def main():
+    mutex_handle = acquire_single_instance_mutex()
+    if mutex_handle is None:
+        return
     st = json.loads(STATE_P.read_text(encoding="utf-8")) if STATE_P.exists() else {"handled_waves": {}, "last_switch_epoch": 0.0}
+    st.setdefault("expected_data_mount_src", DEFAULT_EXPECTED_DATA_MOUNT)
+    save_state(st)
     t0 = time.time()
     while time.time() - t0 < MAX_LIFE_S:
         r_p = run_cmd(["bash", AUTODL, f"cat {POINTER}"], check=False, timeout=60)
@@ -102,6 +146,13 @@ def main():
             continue
 
         try:
+            snap0 = prod_baseline_snapshot()
+            bad0 = baseline_mismatches(st, snap0)
+            if bad0:
+                save_status({"state": "PAUSED_PROD_BASELINE_CHANGED_NO_WRITE", "wave_id": wave_id, "mismatches": bad0, "policy": "paused_before_pg_and_switch; colleague deployment or unexpected data mount protected"})
+                (EVIDENCE_DIR / "publisher_paused_baseline_alert.json").write_text(json.dumps({"wave_id": wave_id, "mismatches": bad0, "snapshot": snap0, "at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, ensure_ascii=False, indent=2), encoding="utf-8")
+                time.sleep(180)
+                continue
             save_status({"state": "STARTING_WAVE_PUBLISH", "wave_id": wave_id, "m_wave": ptr.get("m_wave_published")})
             rel_done = json.loads(run_cmd(["bash", AUTODL, f"cat {wave_dir_remote}/WAVE_RELEASE_DONE.json"], timeout=60).stdout.decode("utf-8"))
             assert rel_done["all_hard_checks_pass"] is True and int(rel_done["m_wave_published"]) == int(ptr["m_wave_published"])
@@ -248,6 +299,9 @@ print("META_JSON" + json.dumps({{"sample_titles": sample_titles}}, ensure_ascii=
 
             live_after = live_8082_state()
             status_str = sw_res.get("status")
+            if int(live_after["stat"]) == new_stat:
+                st["expected_data_mount_src"] = new_rel_dir
+                save_state(st)
             (EVIDENCE_DIR / f"腾讯云第{wave_id}波增量入库与上线验收凭据.json").write_text(json.dumps({
                 "wave_id": wave_id, "status": status_str, "m_wave_published_this_wave": m_wave,
                 "verified_live_stat_rows_before_expected_after": [prev_stat, new_stat, live_after["stat"]],
