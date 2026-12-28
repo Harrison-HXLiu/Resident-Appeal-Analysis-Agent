@@ -1,0 +1,274 @@
+# -*- coding: utf-8 -*-
+"""Continuous local CAS-verified Tencent publisher for AutoDL multi-wave engine (PulseWeave python)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+import jieba
+
+ROOT = Path(r"E:\居民政治诉求分析AGENT\02_ACTIVE\phase10_2026_research")
+TOOLS = ROOT / "_workspaces" / "tools"
+WORK = ROOT / "_workspaces" / "p10_waves_local"
+WORK.mkdir(parents=True, exist_ok=True)
+STATE_P = WORK / "publisher_state.json"
+STATUS_P = WORK / "publisher_status.json"
+EVIDENCE_DIR = ROOT / "outputs" / "post_round2_expansion_20261226"
+AUTODL = str(Path.home() / ".rads_ctl" / "autodlssh.sh")
+TCSH = str(Path.home() / ".rads_ctl" / "tencentssh.sh")
+
+AUTODL_ROOT = "/root/autodl-tmp/p10_offline_work/p10_waves"
+POINTER = f"{AUTODL_ROOT}/LATEST_AWAITING_TENCENT.json"
+MAX_LIFE_S = 74 * 3600
+MIN_SWITCH_GAP_S = 900  # 15 min min gap between ra-app-data recreations
+
+
+NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+
+
+def run_cmd(cmd, input_bytes=None, timeout=900, check=True):
+    p = subprocess.run(cmd, input=input_bytes, capture_output=True, timeout=timeout, creationflags=NO_WIN)
+    if check and p.returncode != 0:
+        raise RuntimeError(f"cmd rc={p.returncode}: {' '.join(map(str, cmd[:5]))}\nout={p.stdout[-600:].decode('utf-8','replace')}\nerr={p.stderr[-600:].decode('utf-8','replace')}")
+    return p
+
+
+def save_state(st):
+    tmp = STATE_P.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, STATE_P)
+
+
+def save_status(obj):
+    obj["ts_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    STATUS_P.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def remote_write_atomic(remote_path: str, text: str):
+    tmp_p = remote_path + ".upload_tmp"
+    run_cmd(["bash", AUTODL, f"cat > {tmp_p}"], input_bytes=text.encode("utf-8"), timeout=60)
+    run_cmd(["bash", AUTODL, f"mv {tmp_p} {remote_path}"], timeout=60)
+
+
+def live_8082_state():
+    code = '''import urllib.request, json
+n = json.loads(urllib.request.urlopen("http://127.0.0.1:8082/api/v1/statistics/national", timeout=15).read().decode())
+v = json.loads(urllib.request.urlopen("http://127.0.0.1:8082/api/v1/data/versions", timeout=15).read().decode())
+print(json.dumps({"stat": n["data"]["overview"]["current_identity_rows"], "rel": (v.get("data") or {}).get("release_id") or v.get("release_id")}))
+'''
+    return json.loads(run_cmd(["bash", TCSH, "python3 -"], input_bytes=code.encode(), timeout=40).stdout.decode().strip())
+
+
+def write_ack_and_continue(st, wave_id, wave_dir_remote, status_str, extra=None):
+    ack = {"wave_id": wave_id, "status": status_str, "verified_live_stat_rows_after": 0, "finished_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **(extra or {})}
+    remote_write_atomic(f"{wave_dir_remote}/TENCENT_PUBLISH_RESULT.json", json.dumps(ack, ensure_ascii=False, indent=2))
+    st["handled_waves"][str(wave_id)] = {"status": status_str, "at_utc": ack["finished_at_utc"]}
+    save_state(st)
+
+
+def main():
+    st = json.loads(STATE_P.read_text(encoding="utf-8")) if STATE_P.exists() else {"handled_waves": {}, "last_switch_epoch": 0.0}
+    t0 = time.time()
+    while time.time() - t0 < MAX_LIFE_S:
+        r_p = run_cmd(["bash", AUTODL, f"cat {POINTER}"], check=False, timeout=60)
+        if r_p.returncode != 0 or not r_p.stdout.strip():
+            save_status({"state": "IDLE_NO_AWAITING_WAVE", "handled_waves_count": len(st["handled_waves"])})
+            time.sleep(60)
+            continue
+        try:
+            ptr = json.loads(r_p.stdout.decode("utf-8"))
+        except Exception:
+            time.sleep(20)
+            continue
+        wave_id = int(ptr["wave_id"])
+        wave_dir_remote = str(ptr["wave_dir"])
+        wkey = str(wave_id)
+
+        # Skip if remote ack already written for this wave (restart idempotency)
+        r_ack = run_cmd(["bash", AUTODL, f"cat {wave_dir_remote}/TENCENT_PUBLISH_RESULT.json"], check=False, timeout=60)
+        if r_ack.returncode == 0 and r_ack.stdout.strip():
+            st["handled_waves"][wkey] = st["handled_waves"].get(wkey) or {"status": "ALREADY_ACKED_ON_REMOTE", "at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            save_state(st)
+            time.sleep(20)
+            continue
+        if wkey in st["handled_waves"]:
+            # Local handled earlier but ack write failed -> re-write ack from local record
+            save_state(st)
+            time.sleep(20)
+            continue
+
+        try:
+            save_status({"state": "STARTING_WAVE_PUBLISH", "wave_id": wave_id, "m_wave": ptr.get("m_wave_published")})
+            rel_done = json.loads(run_cmd(["bash", AUTODL, f"cat {wave_dir_remote}/WAVE_RELEASE_DONE.json"], timeout=60).stdout.decode("utf-8"))
+            assert rel_done["all_hard_checks_pass"] is True and int(rel_done["m_wave_published"]) == int(ptr["m_wave_published"])
+            m_wave = int(rel_done["m_wave_published"])
+            prev_stat, new_stat = int(rel_done["stats_rows_prev_to_new"][0]), int(rel_done["stats_rows_prev_to_new"][1])
+
+            # Enforce min 15 min spacing between data container recreations
+            gap_rem = MIN_SWITCH_GAP_S - (time.time() - float(st.get("last_switch_epoch") or 0))
+            if gap_rem > 0:
+                save_status({"state": "PACING_MIN_15MIN_BETWEEN_SWITCHES", "wave_id": wave_id, "sleep_s": int(gap_rem)})
+                time.sleep(gap_rem)
+
+            live0 = live_8082_state()
+            # Idempotent branch: wave already live from an earlier attempt
+            already_live = (int(live0["stat"]) == new_stat)
+            if not already_live and int(live0["stat"]) != prev_stat:
+                # Live changed by something else -> abort without touching PG or switching
+                write_ack_and_continue(st, wave_id, wave_dir_remote, f"ABORTED_CAS_PRECHECK_LIVE_STAT_MISMATCH({live0['stat']}_EXPECTED_{prev_stat})", {"verified_live_stat_rows_after": int(live0["stat"])})
+                continue
+
+            local_wd = WORK / f"wave_{wave_id:03d}"
+            local_wd.mkdir(parents=True, exist_ok=True)
+            pg_res_p = local_wd / "pg_ingest_result.json"
+            pg_tag = f"p10-incr-wave{wave_id}"
+
+            if not already_live:
+                # PG ingest (or reuse verified local pg result on retry)
+                if pg_res_p.exists():
+                    pg_res = json.loads(pg_res_p.read_text(encoding="utf-8"))
+                    assert int(pg_res["new_rows_inserted"]) == m_wave and pg_res["release_id_for_new_rows"] == pg_tag
+                else:
+                    py_bin = r"D:\Anaconda_envs\PulseWeave\python.exe"
+                    env = dict(os.environ, PYTHONNOUSERSITE="1", PYTHONIOENCODING="utf-8",
+                               P10_INGEST_PARQUET=rel_done["published_rows_for_pg_parquet"],
+                               P10_INGEST_RELEASE_ID=pg_tag,
+                               P10_INGEST_RESULT_JSON=str(pg_res_p))
+                    p2 = subprocess.run([py_bin, "-s", "-X", "utf8", str(TOOLS / "pg_ingest_increment.py")], capture_output=True, text=True, encoding="utf-8", env=env, timeout=1800, creationflags=NO_WIN)
+                    (local_wd / "pg_ingest_stdout.log").write_text(p2.stdout + "\n---STDERR---\n" + p2.stderr, encoding="utf-8")
+                    if p2.returncode != 0 or not pg_res_p.exists():
+                        write_ack_and_continue(st, wave_id, wave_dir_remote, "FAILED_PG_INGEST_ROLLED_BACK_NO_SWITCH", {})
+                        continue
+                    pg_res = json.loads(pg_res_p.read_text(encoding="utf-8"))
+                assert int(pg_res["new_rows_inserted"]) == m_wave and pg_res["production_historical_tables_untouched"] is True
+
+            # Package upload to unique new dir
+            new_rel_dir = f"/home/ubuntu/rads/releases/rads-product-8.3.0-candidate-p10-wave{wave_id}"
+            r_tdir = run_cmd(["bash", TCSH, f"test -f {new_rel_dir}/RELEASE_MANIFEST.json && echo EXIST || echo MISSING"], timeout=30).stdout.decode().strip()
+            if r_tdir != "EXIST":
+                raw = run_cmd(["bash", AUTODL, f"cd {rel_done['package_dir']} && tar -czf - ."], timeout=300).stdout
+                tsha = hashlib.sha256(raw).hexdigest()
+                tmp_tgz = f"/home/ubuntu/rads/releases/.p10_w{wave_id}_pkg_upload.tar.gz"
+                run_cmd(["bash", TCSH, f"cat > {tmp_tgz}"], input_bytes=raw, timeout=300)
+                assert run_cmd(["bash", TCSH, f"sha256sum {tmp_tgz}"], timeout=60).stdout.decode().split()[0] == tsha
+                up_py = f'''
+import tarfile, os, json, shutil
+from pathlib import Path
+target = Path("{new_rel_dir}")
+ext = Path("/home/ubuntu/rads/releases/.p10_w{wave_id}_extract_tmp")
+if ext.exists():
+    shutil.rmtree(ext)
+ext.mkdir()
+with tarfile.open("{tmp_tgz}", "r:gz") as tf:
+    tf.extractall(ext, filter="data")
+m = json.loads((ext / "RELEASE_MANIFEST.json").read_text(encoding="utf-8"))
+assert m.get("release_id") == "rads-product-8.3.0-candidate"
+assert not any(p.name == "research_facts_v3.parquet" for p in ext.rglob("*"))
+os.replace(ext, target)
+Path("{tmp_tgz}").unlink()
+print("INSTALLED")
+'''
+                run_cmd(["bash", TCSH, "python3 -"], input_bytes=up_py.encode("utf-8"), timeout=180)
+
+            # Probes from this wave's published rows
+            meta_py = f'''
+import pandas as pd, json
+df = pd.read_parquet({json.dumps(rel_done["published_rows_for_pg_parquet"])})
+sample_titles, seen_t = [], set()
+for r in df.sort_values("post_date", ascending=False).to_dict("records"):
+    t = r["title_masked"] or ""
+    if len(t) < 6 or t in seen_t:
+        continue
+    seen_t.add(t)
+    sample_titles.append({{"title": t, "city_id": str(r["city_id"])}})
+    if len(sample_titles) >= 20:
+        break
+print("META_JSON" + json.dumps({{"sample_titles": sample_titles}}, ensure_ascii=False))
+'''
+            out_m = run_cmd(["bash", AUTODL, "/root/autodl-tmp/rads/venv/bin/python -"], input_bytes=meta_py.encode("utf-8"), timeout=120).stdout.decode("utf-8")
+            mdata = json.loads(out_m.split("META_JSON")[1].strip())
+            stop_words = {"关于", "请问", "咨询", "反映", "投诉", "建议", "领导", "你好", "您好", "问题", "希望", "请求", "情况", "我们", "本人"}
+            probes, seen_kw = [], set()
+            for item in mdata["sample_titles"]:
+                for w in jieba.lcut(item["title"]):
+                    if w in stop_words or w in seen_kw or len(w) < 2 or len(w) > 6 or not all("\u4e00" <= ch <= "\u9fff" for ch in w):
+                        continue
+                    probes.append({"keyword": w, "city_id": item["city_id"]})
+                    seen_kw.add(w)
+                    break
+                if len(probes) >= 5:
+                    break
+
+            sw_res_name = f"WAVE_{wave_id}_SWITCH_RESULT.json"
+            if already_live:
+                # Already switched in previous attempt -> fetch existing result if present, else verify live QA via remote script skip
+                r_old = run_cmd(["bash", TCSH, f"cat /home/ubuntu/rads/p10_deploy/{sw_res_name}"], check=False, timeout=60)
+                if r_old.returncode == 0 and r_old.stdout.strip():
+                    sw_res = json.loads(r_old.stdout.decode("utf-8"))
+                else:
+                    write_ack_and_continue(st, wave_id, wave_dir_remote, "ABORTED_LIVE_ALREADY_NEW_BUT_NO_SWITCH_RESULT", {"verified_live_stat_rows_after": new_stat})
+                    continue
+            else:
+                # Final CAS check immediately before switch
+                live_pre = live_8082_state()
+                if int(live_pre["stat"]) != prev_stat:
+                    write_ack_and_continue(st, wave_id, wave_dir_remote, f"ABORTED_FINAL_CAS_LIVE_CHANGED({live_pre['stat']})", {"verified_live_stat_rows_after": int(live_pre["stat"])})
+                    continue
+                b64doc = __import__("base64").b64encode(b"SELECT count(*) FROM p10_incr.search_document").decode("ascii")
+                doc_cnt = int(run_cmd(["bash", TCSH, "python3 /home/ubuntu/rads/p10_deploy/pg_scalar_stdin.py " + b64doc], timeout=60).stdout.decode().strip())
+                cfg = {
+                    "new_release_dir": new_rel_dir, "new_release_id": "rads-product-8.3.0-candidate",
+                    "old_release_id": live_pre["rel"], "pg_batch_tag": pg_tag,
+                    "snapshot_id": f"p10-wave{wave_id}", "new_data_updated_at": rel_done["data_updated_at"],
+                    "search_table_envs": {
+                        "RADS_SEARCH_IDENTITY_TABLE": "p10_incr.research_identity",
+                        "RADS_SEARCH_LABELS_TABLE": "p10_incr.research_identity_labels_phase83",
+                        "RADS_SEARCH_INDEX_TABLE": "p10_incr.search_document_index_phase83",
+                        "RADS_SEARCH_DOCUMENT_TABLE": "p10_incr.search_document",
+                        "RADS_SEARCH_COVERAGE_TABLE": "p10_incr.search_coverage_phase83",
+                    },
+                    "expected_search_doc_count": doc_cnt,
+                    "expected_new_release_rows_in_pg": m_wave,
+                    "result_json_name": sw_res_name,
+                    "fulltext_probes": probes[:5],
+                    "prod_ri_count_before": 4582548,
+                }
+                cfg_p_local = local_wd / f"wave_{wave_id}_switch_config.json"
+                cfg_p_local.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+                cfg_remote = f"/home/ubuntu/rads/p10_deploy/wave_{wave_id}_switch_config.json"
+                run_cmd(["bash", TCSH, f"cat > {cfg_remote}"], input_bytes=json.dumps(cfg, ensure_ascii=False).encode("utf-8"), timeout=60)
+                run_cmd(["bash", TCSH, f"python3 /home/ubuntu/rads/p10_deploy/stage_and_switch_batch1.py {cfg_remote} > /home/ubuntu/rads/p10_deploy/switch_wave_{wave_id}_stdout.log 2>&1"], timeout=1500, check=False)
+                sw_res = json.loads(run_cmd(["bash", TCSH, f"cat /home/ubuntu/rads/p10_deploy/{sw_res_name}"], timeout=60).stdout.decode("utf-8"))
+                st["last_switch_epoch"] = time.time()
+                save_state(st)
+
+            live_after = live_8082_state()
+            status_str = sw_res.get("status")
+            (EVIDENCE_DIR / f"腾讯云第{wave_id}波增量入库与上线验收凭据.json").write_text(json.dumps({
+                "wave_id": wave_id, "status": status_str, "m_wave_published_this_wave": m_wave,
+                "verified_live_stat_rows_before_expected_after": [prev_stat, new_stat, live_after["stat"]],
+                "release_build_summary": {k: rel_done[k] for k in ("data_updated_at", "m_wave_published", "stats_rows_prev_to_new", "hard_checks")},
+                "switch_result": sw_res,
+            }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            ack = {"wave_id": wave_id, "status": status_str, "verified_live_stat_rows_after": int(live_after["stat"]), "finished_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            remote_write_atomic(f"{wave_dir_remote}/TENCENT_PUBLISH_RESULT.json", json.dumps(ack, ensure_ascii=False, indent=2))
+            st["handled_waves"][wkey] = {"status": status_str, "at_utc": ack["finished_at_utc"]}
+            save_state(st)
+            save_status({"state": "WAVE_FINISHED", "wave_id": wave_id, "status": status_str, "m_wave": m_wave})
+
+        except Exception as e:
+            import traceback
+            (WORK / f"wave_{wave_id}_error.log").write_text(traceback.format_exc(), encoding="utf-8")
+            save_status({"state": "WAVE_PUBLISHER_EXCEPTION_WILL_RETRY_OR_CHECK_CAS", "wave_id": wave_id, "error": str(e)[:300]})
+            time.sleep(180)
+
+    save_status({"state": "LOCAL_PUBLISHER_MAX_LIFETIME_EXIT"})
+
+
+if __name__ == "__main__":
+    main()
