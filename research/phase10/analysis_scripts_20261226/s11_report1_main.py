@@ -103,7 +103,12 @@ rc.FIG(b, "fig04_city_cumulative_distribution_lorenz.png", "图4 城市累计样
 rc.FIG(b, "fig06_annual_concentration_and_gini.png", "图5 各年度样本集中程度与基尼系数变化")
 rc.P(b, "人均留言匹配同样受公开机制支配。严格使用同年全市常住人口分母（缺同年分母保留缺失）时，289城×10年仅405个单元格可算，2024年仅190城可算，每万人留言量中位数仅0.284条；最高杭州达69.68条/万人，超大城市中位0.57条/万人与小城市0.383条接近但内部离散极大。本库深圳7,302条而上海仅5条，绝非上海市民诉求比深圳少千倍。三亚87天窗口按官方2025年末常住人口113.6万人估算的探索参考强度达每万人月均193.38条（仅作标明口径的参考值，非严格同年指标），更说明全量工单公开流与精选信件一旦共用常住人口分母就会失真。新发现的阿拉善盟（2025-06-07才首次入库，2025年增16,953条居全国当年增量第一，2026年8,112条占289名单4.68%）和新余市（2025年增10,553条居第二）也非跨文件重复膨胀（倍数近1倍），而是一次性接入大流量工单源回捞窗口数据所致，直接扭曲2025—2026年增量结构。")
 
-rc.P(b, "解释人均留言量差异时还必须考虑平台普及程度、人口流动与旅游人口因素。户籍人口或年末常住人口并不包含短期流动人口与过夜游客，旅游城市、商贸枢纽与超大城市的人口实际服务规模明显大于年末统计人口；同时，政务APP、微信与支付宝入口、一网通办渗透率和12345电话渠道的便利度，直接改变居民选择网上留言的意愿。例如上海电话与移动端渠道成熟，网站传统留言选登栏目自然使用率低；反过来，某项政务接口上线集中公示工单，也会在几个月内制造极高的人均留言量。因此，人均指标只宜作为识别“同机制城市间异常偏离”的筛查工具，不宜直接解释为“居民幸福感低”或“政府回应压力大”。")
+rc.P(b, "人均差异还受人口流动、游客及APP/电话渠道分流影响：流动人口不进入年末常住分母，热线与移动端成熟的城市网页选登量自然偏低，故人均指标只宜用于同机制城市间异常筛查。")
+_rep_online = json.loads(open(os.path.join(rc.REF, "online_2026_representativeness_latest.json"), encoding="utf-8").read()) if os.path.isfile(os.path.join(rc.REF, "online_2026_representativeness_latest.json")) else None
+if _rep_online:
+    _t2 = _rep_online["top2"]
+    _sens0 = _rep_online["published_labeled_sensitivity_leave_out_top_cities"]["scenarios"][0]
+    rc.P(b, f"在线新增2026样本存在类似的公开机制集中：单事务快照中官方289范围在线清洁2026为{n0(_rep_online['pool_in_official_289_rows'])}条，覆盖{_rep_online['cities_covered_in_official_289']}城（{_rep_online['official_289_city_coverage_rate_pct']}%），Top1与Top2城市合计占{_t2['share_of_in289_pct']}%，Top5占{_rep_online['top5']['share_of_in289_pct']}%；已上线带标签增量剔除Top1城市后一级主题占比最大变动{_sens0['max_l1_share_abs_change_pp']}个百分点、最大排名移动{_sens0['max_l1_rank_shift']}位，说明新补充样本同样受少数平台公开规模主导，不能仅凭条数增加推断全国代表性改善。")
 
 # 四、数据质量异常分析
 rc.H1(b, "四、数据质量异常分析")

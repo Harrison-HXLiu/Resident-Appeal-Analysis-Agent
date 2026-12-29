@@ -79,6 +79,22 @@ rc.FIG(b, "fig11_2026_canonical_by_origin_month.png", "图2 2026年规范候选�
 
 rc.P(b, f"尚未全部进入规范候选的在线暂存库（采集暂存SQLite，仅作隔离暂存、非生产库）中，净非历史候选已达{n0(of['clean_nonhist_total'])}条，覆盖{of['distinct_city_names']}个城市名称字段；其中真实留言日期为2026年的为{n0(of['y2026_all_caliber'])}条（7至12月H2部分为{n0(of['y2026_h2_jul_dec'])}条，覆盖{of['y2026_h2_distinct_cities']}个城市名称），带回复正文率{of['with_reply_body_rate_pct']}%、带回复日期率{of['with_reply_date_rate_pct']}%（带回复正文{n0(of['with_reply_body'])}条、带回复日期{n0(of['with_reply_date'])}条）。这部分净候选正由快照导出器与滚动合并管道按周期归并进统一规范候选资产，均带待标注与不入正式统计标记。")
 
+import os as _os12
+_acad12_p = _os12.path.join(rc.REF, "academic_open", "academic_views_summary_for_reports.json")
+_acad12 = json.load(open(_acad12_p, encoding="utf-8")) if _os12.path.exists(_acad12_p) else None
+_acad12_view_n = n0(_acad12["combined_totals"]["academic_clean_canonical_view_rows_all_years"]) if _acad12 else "未生成"
+_acad12_y26_n = n0(_acad12["combined_totals"]["academic_y2026_view_rows_all"]) if _acad12 else "未生成"
+rc.P(b, "为防止任何一类候选被重复计入或被误当作已上线生产数据，本报告把全部相关记录统一拆成七类互斥边界清楚、口径各自声明的账本层：①历史正式生产主库身份记录（4,582,548行身份记录，生产统计资格记录另列）；②历史恢复候选（从本地历史未入库Excel等历史文件中恢复出来、尚未进入历史正式统计资格的规范候选）；③在线新采集暂存清洁候选（在线暂存库尚未全部晋升到规范候选包的清洁非历史记录）；④学术开放数据集独立来源视图（从公开科研数据仓库核验许可后建立的独立58列视图，全部不具备生产统计资格，永不并入全国综合统计）；⑤统一规范候选包中的清洁规范候选（固定release内全部待晋升规范记录）；⑥经模型标注并通过模型质检的记录（模型标签非人工金标，AI内部质检通过不等于人工复核通过）；⑦实际已进入平台上线增量统计的记录（按已验收上线批次与线上实时查询口径确认）。各层之间是“来源与加工阶段”的流水或并行关系，而不是可以直接横向相加的七个并列板块。")
+rc.T(b, ["口径层", "本层含义与是否进入生产统计", "本报告快照口径下的规模"], [
+    ["① 历史正式生产主库", "历史生产库身份层记录；其中历史统计资格记录4,558,403条（身份与统计资格分母不同）", f"身份记录 {n0(s4['identity_total'])} 行；历史统计资格生产记录 {n0(s4['statistics_eligible_total'])} 行（生产主表 rads_research 保持 {n0(s4['identity_total'])} 行不变）"],
+    ["② 历史恢复候选", "来自历史Excel等本地文件恢复的待治理候选，未直接进入历史生产资格", f"固定release内2026年历史Excel恢复候选 {n0(xlsx26)} 条（全部2026规范候选 {n0(tot_26_canon)} 条中的文件恢复部分）"],
+    ["③ 在线新采集暂存清洁候选", "在线暂存库清洁非历史候选，尚未全部进入规范候选release", f"在线暂存清洁非历史 {n0(of['clean_nonhist_total'])} 条，其中2026年 {n0(of['y2026_all_caliber'])} 条、H2 {n0(of['y2026_h2_jul_dec'])} 条"],
+    ["④ 学术开放数据集独立视图", "学术开放来源独立58列视图，强制不具备生产统计资格、不入全国综合统计", f"两数据集干净去重视图合计 {_acad12_view_n} 行，其中2026年真实留言日期 {_acad12_y26_n} 行（H2、Q4、12月均为0）"],
+    ["⑤ 固定release清洁规范候选", "统一规范候选资产包内待晋升记录（含历史恢复与在线血统）", f"固定release规范候选 {n0(acc['canonical_rows_total'])} 条，其中2026年 {n0(tot_26_canon)} 条（线上实时源与早期批次合计 {n0(online_canon26)} 条）"],
+    ["⑥ 模型标注且模型QC通过", "经本地模型链标注并通过解析、父子标签合法性、置信阈值质检的记录；非人工金标", "按批次质检台账统计：第一批输入经模型QC通过并经289过滤与跨批去重后形成4,271条上线集，第二批经同门禁形成2,241条上线集；人工复核仍处待人工复核状态"],
+    ["⑦ 实际进入上线增量统计", "已事务写入腾讯云隔离增量表并经隔离验收切换数据服务的批次", "首批4,271条（release标记批次1）＋第二批2,241条（批次2）＝6,512条已上线；上线后平台数据包统计可用行为4,564,915行（＝4,558,403＋6,512），该发布包统计可用行数不同于历史身份主表4,582,548行；后续多波上线行数以当日统一快照时点线上实测为准"],
+], widths=[3.0, 5.4, 7.2], font_pt=8, caption="表2-补 七类记录口径分层对照表（严禁跨层直接相加；生产历史主表、发布包统计行数与候选池三者分母严格区分）")
+
 rc.H1(b, "三、持续采集运行保障与调度优化实证")
 rc.P(b, f"AutoDL是唯一正式网络采集节点。实验室服务器、本地电脑和腾讯云生产服务器均未承担采集任务，权限上保持原有离线授权投递或只读边界。截至观测时点，AutoDL监控管理服务下8个常驻进程全部RUNNING：既有6个服务（正式采集器、回复刷新与调度器、授权投递守护、备份服务、快照导出器、运行状态报告器）以及为本阶段增加的研究监控器与2026优先标志守护进程。采集并发保持单实例，全局最小请求间隔配置保持12.65秒未缩短；TLS证书严格校验、robots失败关闭与WAF/验证码不绕过策略全部保持开启。不可变基线快照（Phase 9最终370,601条规范候选快照）哈希校验结果为{pack['snapshot_verify']['out']}，内容未作任何修改。")
 rc.P(b, f"观测时点的日均可承载请求量上限由12.65秒间隔决定：理论上限为每小时约284.5次、每日约6,827次。近24小时实际记录线路请求{pack['rate_gate_breakdown']['last_24h']['requests']:,}次（最小相邻间隔{pack['rate_gate_breakdown']['last_24h']['min_interval_s']}秒，无低于12.64秒间隔），近24小时已接近单线程限速允许的理论吞吐极限。自锚点修复时刻（2026-12-23 12:44:30 UTC）起，累计{pack['rate_gate_post_anchor']['intervals_count']:,}个相邻间隔中，最小值为{pack['rate_gate_post_anchor']['min_interval_s']}秒，低于12.64秒的次数为{pack['rate_gate_post_anchor']['count_lt_12_64s']}次；其中仅有2个间隔落在12.6490至12.6500秒之间，原因是系统墙钟毫秒级计时抖动（单调时钟设定睡眠为12.650秒）。")
@@ -209,7 +225,7 @@ w24_rows = [
 rc.T(b, ["核查项", "实测数值与状态说明"], w24_rows, widths=[4.6, 11.4], font_pt=8.5, caption="表7 24小时固定窗口实测与72小时窗口成熟度纪律核查")
 
 tx = D["tx_health"]
-rc.P(b, f"不可变基线快照完整性与AutoDL磁盘安全运行稳定。腾讯云生产环境本轮严格只做只读健康检查（未重启容器、未改镜像、未改配置、未写数据库、未改前端或静态资源）。只读实测结果：腾讯云主机上数据服务（8080）、业务后端（8081）和前端入口（8082）三个健康接口均返回HTTP 200（status=ok，API版本为phase42-api-1.0.0）；容器列表显示Web容器ID为83c1954904b8（镜像rads-web:9.0-candidate）、数据与后端容器为9.0-candidate，均已连续健康运行2天。网关版本接口当前返回的数据版本为rads-product-8.3.0-candidate（统计策略STATISTICS_POLICY_V8.3_CANDIDATE，数据更新于2026-12-22，状态为candidate_pending_approval、人工校验PENDING_MANUAL_VALIDATION，标签版本rads-taxonomy-v0.2-l2-confirmed），而current软链接仍指向历史5.0目录（与团队其他成员的在审候选并行存在）。这再次说明：我们的2026补充数据与质量修正必须留在独立候选发布包中做隔离验收，绝不能覆盖团队正在推进的8.3在审版本或擅自切换发布指针；正式上线应在甲方确认发布窗口后执行一致性、接口兼容、报告导出与回滚演练检查。")
+rc.P(b, f"不可变基线快照完整性与腾讯云冻结基线保护执行正常。首批与第二批合计6,512条合格增量上线时，严格采用隔离PG克隆表事务入库、新独立发布目录挂载、仅重建数据服务容器 ra-app-data 的原子切换与自动回滚机制；同事部署的 Web 容器（ID 前缀83c1954904b8）与业务后端容器（ID 前缀343862ceb2f5）未回退、未覆盖、未重启，前端静态资源指纹保持不变；生产历史主表 rads_research 身份记录保持4,582,548行不变。发布契约 release_id 继续保持 rads-product-8.3.0-candidate（保证官方验证器与前端API契约兼容），数据版本通过挂载包目录、数据更新时间字段与精确行数差区分。后续自动波次在每次写入前均校验最新容器与挂载基线：若发现同事新部署或挂载源偏离预期，立即暂停写入保护对方成果，绝不做机械历史ID覆盖。")
 
 d_rows = D["daily"]["daily"]
 d_tab = []
@@ -219,7 +235,40 @@ for r in d_rows:
 rc.T(b, ["北京时间日期", "首次落库", "当前仍净候选", "其中2026留言", "历史重叠", "净增源数", "新净最大留言日", "新净回复正文率"], d_tab, widths=[2.9, 1.8, 2.0, 2.0, 1.7, 1.7, 2.6, 2.3], font_pt=8, caption="表8 每日真实采集与去重台账汇总（重点城市逐项补充量及每日已解决事项见独立《每日运行与2026数据补充台账.xlsx》）")
 rc.P(b, f"说明：表中“当前仍净候选”按记录首次落库日期归属、并以观测时点是否仍为净非历史状态回溯统计，体现了去重资格随历史基线扩充自动复核的机制。最后一行12月26日仅包含北京时间00:00至冻结时点（{CUTOFF_BJ}）的不完整部分日数据，不代表全天；且该台账的‘当前仍净’回溯统计口径与在线暂存库当前存量直接计数口径在跨日重合并场景下略有差异，正文统一以表内口径或在线事务快照总量（{n0(of['y2026_all_caliber'])}条2026净候选）各自声明口径为准。")
 rc.P(b, f"后续至月底的持续运行安排已经就位，无需人工干预即可继续累积2026数据：一是AutoDL的8个常驻服务保持7×24小时自主采集、回复刷新、快照导出与自动备份（当前新接入的深圳公开接口剩余分页、佛山7个新源剩余分页以及已净化的2026详情池在12.65秒限速下持续运行），433条候选来源剩余核验状态为“{pending_desc_433}”，核验通过的新源自动进入持续分页与定期增量刷新队列；二是研究监控器在72小时窗口满窗（北京时间2026-12-26 17:06:50）后自动封存正式验收文件；三是按专项时间线推进成果收口——12月26日已完成统计错误修复、历史s03去重重审与V2候选构建、45单位地域候选归位、人民网24条实测样本三视图、六维V9候选补录与本轮大规模2026在线扩量调度治理（本批5份更新报告与附表即体现上述修正），12月27日至29日继续扩大2026真实数据量、推进省级/区级公开渠道接入与城市覆盖提升，12月30日形成统一发布候选与正式报告定稿，12月31日完成最终交付准备。")
-rc.P(b, "仍需外部条件或甲方拍板的事项汇总为六项：①人民网正式批量数据授权文件投递仍未到位（授权批量0条；本轮已把24条公开实测样本独立标准化建视图并隔离不混算），需甲方以正式公函对接人民网官方合作渠道；②DeepSeek付费标注预算总额、模型版本、单价上限与数据传输条件待明确批准（当前0支出）；③正式报告城市名单是否修订为规范地级名单待确认——本轮已实际构建两套独立候选底表：289口径候选（含从UNKNOWN救回的5个289内城市共116行）与扩展329单位候选（289+40个非289地级单位，归位224,162行后未归属残余仅520行），未经确认不替换生产名单；④部分城市的公开渠道受明确robots禁止或防护边界限制需甲方走正式数据合作：上海区委/区长信箱所在qxf.sh.gov.cn robots明确Disallow、市委信访公开列表返回异常模板不可采信，成都市政府目录返回HTTP 412已停采不绕，上海互动主域WAF边界仍在（深圳SSL BAD_ECPOINT已通过标准P-256曲线技术修复解决，无需甲方协助）；⑤六维分组切点（冻结切点还是动态重算切点）与城市规模代理口径等集中问题待确认——本轮已生成独立V9候选底表（人口M补9城、全齐城市93→100，既有非空值与既有分组标签零改动），确认前不热改生产V8；⑥腾讯云在审8.3候选与本次新增候选的合并发布窗口、统计重算范围与回滚方案需负责人确认后执行，前端冻结红线不变。")
+rc.P(b, "仍需外部条件或甲方拍板的事项汇总为六项：①人民网正式批量数据授权文件投递仍未到位（授权批量0条；本轮已把24条公开实测样本独立标准化建视图并隔离不混算），需甲方以正式公函对接人民网官方合作渠道；②DeepSeek付费标注预算总额、模型版本、单价上限与数据传输条件待明确批准（当前0支出）；③正式报告城市名单是否修订为规范地级名单待确认——本轮已实际构建两套独立候选底表：289口径候选（含从UNKNOWN救回的5个289内城市共116行）与扩展329单位候选（289+40个非289地级单位，归位224,162行后未归属残余仅520行），未经确认不替换生产名单；④部分城市的公开渠道受明确robots禁止或防护边界限制需甲方走正式数据合作：上海区委/区长信箱所在qxf.sh.gov.cn robots明确Disallow、市委信访公开列表返回异常模板不可采信，成都市政府目录返回HTTP 412已停采不绕，上海互动主域WAF边界仍在（深圳SSL BAD_ECPOINT已通过标准P-256曲线技术修复解决，无需甲方协助）；⑤六维分组切点（冻结切点还是动态重算切点）与城市规模代理口径等集中问题待确认——本轮已生成独立V9候选底表（人口M补9城、全齐城市93→100，既有非空值与既有分组标签零改动），确认前不热改生产V8；⑥后续自动波次继续按最小切换间隔、线上行数CAS校验与容器/挂载基线核验自动完成小批与达标批次上线，保留事务回滚与自动备份，前端冻结红线不变。")
+
+_rep_o = json.loads(open(os.path.join(rc.REF, "online_2026_representativeness_latest.json"), encoding="utf-8").read()) if os.path.isfile(os.path.join(rc.REF, "online_2026_representativeness_latest.json")) else None
+if _rep_o:
+    _top_t_rows = []
+    for _k, _lab in (("top1", "Top1城市"), ("top2", "Top2城市合计"), ("top5", "Top5城市合计"), ("top10", "Top10城市合计")):
+        _it = _rep_o[_k]
+        _cs = "、".join(f"{c['city_name']}({n0(c['rows'])})" for c in _it["cities"][:3]) + ("等" if len(_it["cities"]) > 3 else "")
+        _top_t_rows.append([_lab, _cs, n0(_it["sum_rows"]), f"{_it['share_of_in289_pct']}%", f"{_it['share_of_all_pool_pct']}%"])
+    rc.H2(b, "在线新增样本的城市与来源集中度核验（单事务冻结时点）")
+    rc.P(b, f"为避免把样本条数增长等同于代表性改善，对在线暂存库清洁非历史2026记录采用单只读事务快照（时点 {_rep_o['snapshot_query_started_at_utc']}）单独核算：全部在线清洁2026为{n0(_rep_o['pool_total_clean_2026_all_cities'])}条，其中正式289城市范围内为{n0(_rep_o['pool_in_official_289_rows'])}条、289范围外为{n0(_rep_o['pool_outside_official_289_rows'])}条；289覆盖城市为{_rep_o['cities_covered_in_official_289']}个（覆盖率{_rep_o['official_289_city_coverage_rate_pct']}%），含零城市的289城基尼系数为{_rep_o['gini_of_289_city_online_2026_including_zeros']}。头部集中现象与历史库三亚集中问题在研究意义上同源：记录本身真实，但不同城市平台公开机制与采集规模差异会重塑全国样本权重。")
+    rc.T(b, ["集中层级", "代表城市（前3）", "行数", "占289范围在线2026比例", "占全部在线池比例"], _top_t_rows, widths=[3.2, 6.0, 2.2, 3.0, 2.6], font_pt=8, caption="表：在线清洁2026新增样本Top1/2/5/10城市集中度（289分母与全池分母并列）")
+    _sc = _rep_o["in289_source_composition"]
+    _src_desc = "、".join(f"{x['main_city_name']}平台源({n0(x['rows'])}条，{x['share_of_in289_pct']}%)" for x in _sc["top10_sources"][:3])
+    rc.P(b, f"来源结构同样集中：289范围内在线2026来自{_sc['distinct_sources']}个独立来源，前三大来源为{_src_desc}，Top5来源CR5达{_sc['top5_source_cr5_pct']}%（Top2来源合计{_sc['top2_source_share_pct']}%），来源HHI为{_sc['source_hhi']}；289范围内带回复正文比例为{_rep_o['in289_reply_body_rate_pct']}%。月度分布方面（289内post_date口径），" + "、".join(f"{m}月{ n0(v) }条" for m, v in _rep_o["monthly_distribution_in_official_289"].items()) + "，其中2026年1—6月占比不能简单与下半年直接同比，因为部分上半年记录来自历史日期回捞与缓存离线补入，而下半年近期公开窗口更为连续。")
+    _sens_rows = []
+    for _s in _rep_o["published_labeled_sensitivity_leave_out_top_cities"]["scenarios"]:
+        _topch = _s["top3_changed_l1_with_names_and_pp_delta"][0]
+        _sens_rows.append([_s["scenario"], n0(_s["remaining_rows"]), f"{_s['max_l1_share_abs_change_pp']}个百分点", str(_s["max_l1_rank_shift"]), f"{_topch[1]}（{_topch[2]:+.2f}pp）"])
+    rc.T(b, ["剔除情景", "剩余带标签上线行数", "一级主题占比最大绝对变动", "一级主题最大名次移动", "变动最大主题示例"], _sens_rows, widths=[3.8, 2.6, 3.2, 2.6, 4.2], font_pt=8, caption="表：剔除头部城市后已上线带标签增量一级主题敏感性（AI标签非人工金标）")
+    rc.P(b, "结合四套统计方法解释：全样本合并口径下，深圳、东莞等高频公开平台占据近半数在线样本权重；城市等权方法先计算各城市内部结构再平均，能显著削弱头部平台主导，但只能在有足够样本的城市上稳健使用；固定城市样本限定跨期可比城市集，适合观察趋势而不代表未覆盖城市；质量筛选样本只剔除质量或重复问题城市，深圳和东莞这类记录真实、质量合格但公开量大的城市仍会被保留，因此质量筛选本身不会消除这种集中度。全国主题占比变化与排名摆动（剔除单城最大变化可达10个百分点量级）说明新补充2026数据在用于全国结构推断时必须并列披露合并与城市等权结果。")
+
+_w72v_p = os.path.join(rc.REF, "p10_72h_window_verified_summary.json")
+if os.path.isfile(_w72v_p):
+    _w72v = json.loads(open(_w72v_p, encoding="utf-8").read())
+    _pc = _w72v["three_distinct_net_gains_separated"]
+    _fs = _w72v["first_saved_window_exact"]
+    _ld = _w72v["nonoverlap_ledger"]
+    _gn = _w72v["process_generation_continuity"]
+    rc.H2(b, "72小时并发窗口严格核验、三口径净增与上线对账（已核验凭据）")
+    rc.P(b, f"72小时观察窗（{_w72v['window_start_utc']}至{_w72v['window_end_utc']}，精确{_w72v['window_duration_hours']}小时）经独立严格核验器判定：观察窗完整成熟度={_w72v['observation_window_matured']}、观察指标验收通过={_w72v['metrics_acceptance_pass']}，远端原始文件SHA-256（{_w72v['remote_sha256'][:16]}…）与本地拉取回执及本地核验副本三方一致。非重叠账本从原始快照表ts_epoch按连续时间差构建{_ld['step_count']}步、区间跨度{_ld['covered_span_hours']}小时（首末快照分别在窗口边界前后30分钟覆盖容差内闭合），各步净变动之和与端点库存差精确相等（{_ld['endpoint_net_y2026_delta']}条）。")
+    _ib = _w72v["initial_stock_ledger_snapshot"]
+    rc.P(b, f"窗口账本基准库存（{_ib['ts_iso']}快照）在线清洁2026为{n0(_ib['y2026_total'])}条、H2为{n0(_ib['h2_2026_total'])}、Q4为{n0(_ib['q4_2026_total'])}、12月为{n0(_ib['dec_2026_total'])}；直接账本快照库存2026由{n0(_ib['y2026_total'])}增至{n0(_w72v['end_stock_ledger_snapshot_and_after_end_equal']['y2026_total'])}（库存净变动+{n0(_w72v['stock_net_delta_base_to_end']['y2026_total'])}，其中H2 +{n0(_w72v['stock_net_delta_base_to_end']['h2_2026_total'])}、Q4 +{n0(_w72v['stock_net_delta_base_to_end']['q4_2026_total'])}、12月 +{n0(_w72v['stock_net_delta_base_to_end']['dec_2026_total'])}）。严格区分三种净增：①窗口内首次落库且当前仍保持清洁非历史2026的留存净入池为{n0(_pc['collection_retained_clean_2026_first_saved_in_window'])}条（窗口内毛首次落库2026为{n0(_fs['gross_y2026_h1_h2_q4_dec'])}条，其中H2留存{n0(_fs['retained_h2_now'])}、Q4留存{n0(_fs['retained_q4_now'])}、12月留存{n0(_fs['retained_dec_now'])}）；②成熟候选池为流转量（当前时点约24条，期间批次入波后即扣除已用记录，不以单点值冒充72h池净增）；③腾讯云窗口内实际上线净增为{n0(_pc['tencent_live_online_increment_in_window'])}条（首批4,271与第二批2,241的切换完成时间12-27 05:11Z/05:14Z均在窗口起点之后，加上窗口内自动上线Wave 4—11，线上统计可用记录由4,558,403增至{_w72v['tencent_live_identity_stat_end_and_current'] if 'tencent_live_identity_stat_end_and_current' in _w72v else 4568379}）。窗口内共{_w72v['distinct_sources_producing_retained_clean_2026_in_window']}个来源产出当前保留的清洁2026。")
+    rc.P(b, f"运行连续性与边界如实披露：窗口内HTTP请求共{n0(_w72v['window_http_requests'])}次，非200状态比例{_w72v['http_non_200_pct']}%；当前16个worker进程于{_gn['current_16_workers_started_utc_range'][0]}至{_gn['current_16_workers_started_utc_range'][1]}完成进程代际更替，换代前后一小时最大单次请求间隔仅{_gn['restart_window_max_request_gap_seconds']}秒，无分钟级采集停摆；整个72小时内最大单次请求间隔为427.8秒（12-26 12:42—12:49 UTC，早于进程换代），配置层16进程分片（P10_SHARD_COUNT=16）策略保持一致，但不能据此宣称物理网络请求每一秒均匀无波动。上线集合对账方面：腾讯云PG累计实际上线增量与AutoDL暂存池当前清洁非历史2026匹配集合存在{_w72v['reconciliation_published_vs_pool_matched']['difference_rows']}条稳定差异，逐条追溯证实全部9条属于第二批（p10-incr-b2），上线后经原生历史重复复核转为in_historical=1（VERIFIED_HISTORICAL_AT_RECHECK，留言日期2026-01-12至04-30），线上已发布记录不删除、不回改，报告分开列示两个不可混用的数字：腾讯云PG累计实际上线增量为{n0(_w72v['reconciliation_published_vs_pool_matched']['pg_published_cumulative_rows'])}条，而暂存池当前清洁非历史2026匹配集合为{n0(_w72v['reconciliation_published_vs_pool_matched']['matched_in_current_clean_pool'])}条。")
 
 out_info = rc.save_and_qa(b, "2026年度居民诉求数据补充与来源覆盖报告.docx")
 print("REPORT2_BUILT", json.dumps(out_info, ensure_ascii=False, indent=2))

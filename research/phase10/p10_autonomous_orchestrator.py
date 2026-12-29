@@ -90,6 +90,12 @@ AUTODL_WHITELIST = {
         "accept": lambda r: r.get("statistics_eligible_for_official_stats") is False and isinstance(r.get("discovered_candidates"), list)
         and r.get("proxy_env_cleaned_after_subprocess") is True,
     },
+    "ZERO_CITY_PRECISE_XPATH_REGISTER": {
+        "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_zero_city_precise_xpath.py"), "timeout_s": 900, "max_attempts": 3,
+        "build_args": lambda p: ["--max-registrations", str(max(1, min(int(p.get("max_registrations", 20)), 40))), "--out-json", "{out_json}"],
+        "accept": lambda r: r.get("network_calls_by_this_script") == 0 and isinstance(r.get("native_registration_outcomes"), dict)
+        and r.get("new_queued_registrations_this_run") is not None,
+    },
     "MILESTONE_72H_REMOTE_MATURE_VERIFY": {
         "execution_target": "AUTODL", "script": SELF_SCRIPT, "timeout_s": 180, "max_attempts": 48,
         "build_args": lambda p: ["--builtin-worker", "verify_72h_remote", "--out-json", "{out_json}"],
@@ -306,7 +312,7 @@ def compute_yield_value(task_type, summary):
         return None
     if task_type in ("OFFLINE_CACHE_DETAIL_RECOVERY", "OFFLINE_CACHE_LIST_INLINE_RECOVERY"):
         return float((summary.get("delta") or {}).get("clean_nonhist_2026") or 0)
-    if task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY"):
+    if task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY", "ZERO_CITY_PRECISE_XPATH_REGISTER"):
         return float(summary.get("new_queued_registrations_this_run") or 0)
     if task_type == "INCREMENTAL_PRIVACY_RECOVERY":
         return float(summary.get("net_new_override_record_ids_added_to_parquet") or 0)
@@ -830,6 +836,14 @@ def run_scheduling_cycle(conn, state, test_mode=False, cycle_idx=0):
         if metrics["native_pending_list"] < 40 and now - float(kv_get(conn, "cooldown_source_offline_reg", 0) or 0) >= cd_reg:
             enqueue_task(conn, "SOURCE_CANDIDATE_OFFLINE_REGISTER", f"reg_{int(now // cd_reg)}", {"max_registrations": 20}, priority=60)
             kv_set(conn, "cooldown_source_offline_reg", now)
+
+        # 2b. Zero/low-coverage city precise parent XPath offline-proven registration (skips active URLs only)
+        _, zx_mult = zero_yield_streak_and_mult(conn, "SOURCE_CANDIDATE_OFFLINE_REGISTER")
+        # Use its own yield metric mapping (new_queued_registrations) via compute_yield_value generic branch
+        cd_zx = 7200.0
+        if now - float(kv_get(conn, "cooldown_zero_city_xp", 0) or 0) >= cd_zx:
+            enqueue_task(conn, "ZERO_CITY_PRECISE_XPATH_REGISTER", f"zx_{int(now // cd_zx)}", {"max_registrations": 20}, priority=42)
+            kv_set(conn, "cooldown_zero_city_xp", now)
 
         # 3. True new official source discovery (link-graph + transient non-refused native reprobe) cooldown 45m * mult
         _, nd_mult = zero_yield_streak_and_mult(conn, "NEW_OFFICIAL_SOURCE_DISCOVERY")

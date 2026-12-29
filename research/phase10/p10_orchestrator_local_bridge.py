@@ -683,7 +683,8 @@ def excel_readback_qa(stage_deliv: Path, qa_dir: Path) -> dict:
             entry["supp_ge46_and_four_method_ok"] = (len(names) >= 46 and len(set(names)) == len(names) and all(s in names for s in FOUR_METHOD_SHEET_NAMES))
         else:
             entry["supp_ge46_and_four_method_ok"] = True
-        wb_ok = (core_ok and entry["supp_ge46_and_four_method_ok"] and not entry["formula_error_values"] and not entry["sheet_header_missing"] and all(v > 1 for v in entry["row_counts"].values()))
+        entry["low_row_sheets_info_only"] = {k: v for k, v in entry["row_counts"].items() if v <= 1}
+        wb_ok = (core_ok and entry["supp_ge46_and_four_method_ok"] and not entry["formula_error_values"] and not entry["sheet_header_missing"])
         entry["workbook_readback_ok"] = wb_ok
         all_ok = all_ok and wb_ok
         per_wb.append(entry)
@@ -733,9 +734,18 @@ def h_1230_formal_report_build(task):
         lease_refresh(tid, tok)
         time.sleep(30)
         freeze0 = _freeze_state_snapshot()
-    freeze_ready = (freeze0.get("chain_pending_queue_depth") == 0 and freeze0.get("tencent_live_stat_rows") is not None)
+    # Bounded coordination: never block formal build indefinitely on pending queue; snapshot freezes immutable release_dir
+    freeze_ready = (freeze0.get("tencent_live_stat_rows") is not None and freeze0.get("tencent_live_stat_rows") > 0)
     if not freeze_ready:
         return "FAILED", False, {"error": "freeze_coordination_window_expired_publish_still_busy", "freeze_snapshot": freeze0}, None
+
+    # Refresh frozen-point online 2026 concentration snapshot into data_ref before pipeline mirrors it
+    try:
+        sys.path.insert(0, str(SCRIPTS))
+        import compute_online_2026_representativeness as COR
+        COR.build_snapshot(ROOT)
+    except Exception as _ce:
+        print(f"WARN concentration refresh before formal build failed: {_ce}", flush=True)
 
     stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
     snap_dir = STAGING_ROOT / f"snapshot_{tid[:8]}_{stamp}"

@@ -119,7 +119,7 @@ print("PG_TOTAL " + subprocess.run(["python3","/home/ubuntu/rads/p10_deploy/pg_s
     import openpyxl.utils as oxu
 
     stamp = time.strftime("%Y%m%d", time.gmtime(time.time() + 8 * 3600))
-    out_xlsx = out_dir / f"后续波次补充概率分层抽样复核表_不含首批6512_种子20261230_{stamp}.xlsx"
+    out_xlsx = out_dir / f"后续波次补充概率分层抽样复核表_不含首批6512_种子S20261230_{stamp}.xlsx"
     out_json = out_dir / f"补充概率分层抽样设计与权重凭据_{stamp}.json"
 
     wb = openpyxl.Workbook()
@@ -151,6 +151,8 @@ print("PG_TOTAL " + subprocess.run(["python3","/home/ubuntu/rads/p10_deploy/pg_s
     ws2.append(["release_id", "时段层", "N_h", "n_h", "入样概率f_h", "设计权w_h"])
     for row in stratum_table:
         ws2.append([row["release_id"], row["period_band"], row["N_h"], row["n_h"], row["inclusion_prob"], row["design_weight_w"]])
+    ws2.append([])
+    ws2.append(["方差估计预案(未人工审核前不计算)", "点估计与设计权w_h保持不变；仅在真实人工审核完成后估计方差时，对 n_h<2 的层采用 Hartley–Rao collapsed-stratum 方法：优先与同 release_id 内相邻时段层合并为方差估计层（不改变样本行归属与点估计），使每个方差估计层 n>=2，并使用有限总体修正 fpc=1-f_h；若 f_h=1 层方差记0。未人工填写前一律 HUMAN_REVIEW_PENDING，不报告准确率或置信区间。"])
     for c in ws2[9]:
         c.font = Font(bold=True)
 
@@ -164,6 +166,8 @@ print("PG_TOTAL " + subprocess.run(["python3","/home/ubuntu/rads/p10_deploy/pg_s
         "strata_count": len(keys), "target_sample_size": target, "actual_sample_size": len(sample_rows),
         "random_seed": 20261230, "sum_of_design_weights": round(sum_w, 6), "design_weight_closure_to_N_verified": abs(sum_w - N) < 1e-6,
         "all_rows_status": "HUMAN_REVIEW_PENDING", "accuracy_reported": False,
+        "variance_estimation_plan_preregistered": "Hartley-Rao collapsed stratum for n_h<2 strata (merge within same release_id neighboring period strata for variance estimation only; weights & point estimates unchanged; fpc=1-f_h; computed only after real human review completion)",
+        "relation_to_original_550": "原550中400概率样本仅覆盖b1+b2=6,512（设计权和=6,512已核验，π×w=1）；150低频专项为非概率目的抽样不计入总体准确率；本补充400概率样本覆盖其后的全部新上线增量批次，二者总体不相交，新批次若再上线在12-30正式构建时重抽并重新闭合权重",
         "original_550_workbook_path": str(orig550[0]) if orig550 else None,
         "original_550_workbook_sha256_unchanged": (orig_sha_before == orig_sha_after),
         "strata": stratum_table,
