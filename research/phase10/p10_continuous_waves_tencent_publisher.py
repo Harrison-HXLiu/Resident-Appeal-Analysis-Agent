@@ -28,6 +28,11 @@ MIN_SWITCH_GAP_S = 900  # 15 min min gap between ra-app-data recreations
 EXPECTED_WEB_ID = "83c1954904b8206d33d76a51fdb54c86891689d3c6b65d94e38a260ebb545476"
 EXPECTED_BACKEND_ID = "343862ceb2f5fe143f04bc912d0cd965e1592e5caf09ffa5698cd691e19711ec"
 EXPECTED_WEB_INDEX_SHA256 = "6c975810335a6ec9ff21c9eac8b6144376c391e01320aaeb0abbed5a40cbaefd"
+EXPECTED_WEB_IMAGE = "sha256:c5024ea2100fd5daf1affaae766d890431ddfbd44ea78b713ffc7752a02fac25"
+EXPECTED_WEB_STATIC_TREE_SHA256 = "cd3552dbd2f974f6d42b0f7ae46074e5fb603c371019f71839ade6b1573822b8"
+EXPECTED_WEB_STATIC_FILE_COUNT = 79
+EXPECTED_WEB_STARTED_PREFIX = "2026-12-23T04:49:58"
+EXPECTED_BACKEND_STARTED_PREFIX = "2026-12-23T01:34:34"
 DEFAULT_EXPECTED_DATA_MOUNT = "/home/ubuntu/rads/releases/rads-product-8.3.0-candidate-p10-b2"
 
 
@@ -39,7 +44,8 @@ def ins(name, fmt):
 ms = json.loads(subprocess.run(["sudo","-n","docker","inspect","ra-app-data"], capture_output=True, text=True, check=True).stdout)[0]["Mounts"]
 src = next((m["Source"] for m in ms if m["Destination"]=="/srv/rads/candidate"), None)
 idx_sha = subprocess.run(["sudo","-n","docker","exec","ra-app-web","sha256sum","/usr/share/nginx/html/index.html"], capture_output=True, text=True, check=True).stdout.split()[0]
-print(json.dumps({"web_id": ins("ra-app-web","{{.Id}}"), "backend_id": ins("ra-app-backend","{{.Id}}"), "web_started": ins("ra-app-web","{{.State.StartedAt}}"), "data_mount_src": src, "web_index_sha256": idx_sha}))
+tree_out = subprocess.run(["sudo","-n","docker","exec","ra-app-web","sh","-c","find /usr/share/nginx/html -type f | sort | xargs sha256sum | sha256sum && find /usr/share/nginx/html -type f | wc -l"], capture_output=True, text=True, check=True).stdout.strip().splitlines()
+print(json.dumps({"web_id": ins("ra-app-web","{{.Id}}"), "backend_id": ins("ra-app-backend","{{.Id}}"), "web_image": ins("ra-app-web","{{.Image}}"), "web_started": ins("ra-app-web","{{.State.StartedAt}}"), "backend_started": ins("ra-app-backend","{{.State.StartedAt}}"), "data_mount_src": src, "web_index_sha256": idx_sha, "web_static_tree_sha256": tree_out[0].split()[0], "web_static_file_count": int(tree_out[1])}))
 '''
     return json.loads(run_cmd(["bash", TCSH, "python3 -"], input_bytes=code.encode("utf-8"), timeout=60).stdout.decode("utf-8").strip())
 
@@ -53,6 +59,16 @@ def baseline_mismatches(st, snap):
         bad["backend_id_changed"] = snap.get("backend_id")
     if snap.get("web_index_sha256") != EXPECTED_WEB_INDEX_SHA256:
         bad["web_index_sha256_changed"] = snap.get("web_index_sha256")
+    exp_tree = st.get("expected_web_static_tree_sha256") or EXPECTED_WEB_STATIC_TREE_SHA256
+    exp_scnt = int(st.get("expected_web_static_file_count") or EXPECTED_WEB_STATIC_FILE_COUNT)
+    if snap.get("web_static_tree_sha256") != exp_tree or int(snap.get("web_static_file_count") or 0) != exp_scnt:
+        bad["web_static_tree_or_count_changed"] = {"obs": snap.get("web_static_tree_sha256"), "cnt": snap.get("web_static_file_count")}
+    if snap.get("web_image") and snap.get("web_image") != EXPECTED_WEB_IMAGE:
+        bad["web_image_changed"] = snap.get("web_image")
+    if snap.get("web_started") and not str(snap.get("web_started")).startswith(EXPECTED_WEB_STARTED_PREFIX):
+        bad["web_started_at_changed"] = snap.get("web_started")
+    if snap.get("backend_started") and not str(snap.get("backend_started")).startswith(EXPECTED_BACKEND_STARTED_PREFIX):
+        bad["backend_started_at_changed"] = snap.get("backend_started")
     if snap.get("data_mount_src") != exp_mount:
         bad["data_mount_src_changed"] = {"observed": snap.get("data_mount_src"), "expected": exp_mount}
     return bad
