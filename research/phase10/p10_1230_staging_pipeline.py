@@ -999,6 +999,12 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
         bnotes.insert(0, "【隔离预演产物】本目录由 staging pipeline 在隔离暂存目录生成用于验证构建链路，非正式外发交付版本。")
     cand_info = UPLAN.execute_candidate_dataset_copy(plan, cand_sub, deliverables_root_forbidden=work / "deliverables", boundary_notes=bnotes)
 
+    # 6.5 Lossless internal-path & dict-string sanitizer on staged xlsx/csv BEFORE manifest & QA
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import p10_1230_deliverable_sanitizer as _SAN
+    _san_res = _SAN.sanitize_deliverables_internal_strings(s_deliv)
+    print('Deliverable sanitizer summary:', json.dumps(_san_res, ensure_ascii=False)[:600], flush=True)
+
     # 7. Manifest + full p10_1231 acceptance
     mpath = write_manifest_csv(s_deliv)
     acc_res = VER.run_full_acceptance(s_deliv)
@@ -1012,6 +1018,7 @@ def _run_staging_pipeline_impl(work: str | Path, stage_dir: str | Path, pack_jso
         "manifest_files": acc_res["manifest_verification"]["manifest_rows"],
         "docx_qa": docx_qa,
         "pdf_pages": [p.get("page_count") for p in pdf_summary],
+        "deliverable_sanitizer": _san_res,
         "added_supp_sheets": added_supp,
         "added_four_method_sheets": added_four_method_sheets,
         "added_ledger_sheets": added_led,
