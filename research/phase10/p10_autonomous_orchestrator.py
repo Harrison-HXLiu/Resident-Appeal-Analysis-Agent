@@ -325,7 +325,7 @@ def compute_yield_value(task_type, summary):
 def record_yield_and_evaluate_throttle(conn, row, summary):
     yv = compute_yield_value(row["task_type"], summary)
     if yv is None and row["task_type"] == "NATIVE_UNFETCHED_PAGE_ENQUEUE":
-        conn.execute("INSERT OR REPLACE INTO yield_log(task_id, task_type, finished_at, metric_name, yield_value, evaluated) VALUES(?,?,?,?,0,0)",
+        conn.execute("INSERT OR REPLACE INTO yield_log(task_id, task_type, finished_at, metric_name, yield_value, evaluated) VALUES(?,?,?,'clean_pool_delta_20min_pending',0,0)",
                      (row["task_id"], row["task_type"], time.time()))
     elif yv is not None:
         conn.execute("INSERT OR REPLACE INTO yield_log(task_id, task_type, finished_at, metric_name, yield_value, evaluated) VALUES(?,?,?,?,?,1)",
@@ -397,7 +397,12 @@ def finalize_autodl_result(conn, row_dict, rc, output_path, started_at, test_mod
         )
         log_event(conn, "TASK_SUCCEEDED_VERIFIED", row_dict["task_id"], {"task_type": task_type, "attempts": row_dict["attempts"]})
         if not test_mode:
-            record_yield_and_evaluate_throttle(conn, row_dict, summary)
+            try:
+                record_yield_and_evaluate_throttle(conn, row_dict, summary)
+            except Exception as _yerr:
+                if conn.in_transaction:
+                    conn.rollback()
+                log_event(conn, "YIELD_RECORD_NONFATAL_ERROR", row_dict["task_id"], {"error": str(_yerr)[:200]})
         try:
             if task_type == "NATIVE_UNFETCHED_PAGE_ENQUEUE":
                 arr = kv_get(conn, "track_native_batches", []) or []

@@ -748,17 +748,40 @@ def h_1230_formal_report_build(task):
         print(f"WARN concentration refresh before formal build failed: {_ce}", flush=True)
 
     stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
-    snap_dir = STAGING_ROOT / f"snapshot_{tid[:8]}_{stamp}"
+    reuse_snap_arg = str((task.get("payload") or {}).get("reuse_snapshot_dir") or "").strip()
     stage_dir = STAGING_ROOT / f"stage_{tid[:8]}_{stamp}"
     before_sig = dir_signature(ROOT / "deliverables")
 
-    min_cut = "2026-12-29T16:00:00Z"  # 2026-12-30 00:00 Beijing
-    cmd1 = [PULSE_PY, "-s", "-X", "utf8", str(SCRIPTS / "p10_1230_pull_snapshot_inputs.py"),
-            "--out-dir", str(snap_dir), "--run-orchestrator", "--formal-day",
-            "--min-pack-collected-after-utc", min_cut, "--min-pack-built-after-utc", min_cut]
-    rc1, dur1 = run_popen_monitored(cmd1, run_log_dir / "pull_snapshot.log", 4500, tid, tok)
-    if rc1 != 0:
-        return "FAILED", False, {"stage1_pull_rc": rc1, "duration_s": dur1, "log_tail": (run_log_dir / "pull_snapshot.log").read_text(encoding="utf-8", errors="replace")[-1500:], "error": "snapshot pull failed"}, None
+    if reuse_snap_arg:
+        reuse_p = Path(reuse_snap_arg).resolve()
+        stg_root_res = STAGING_ROOT.resolve()
+        if stg_root_res not in reuse_p.parents or not reuse_p.is_dir() or not (reuse_p / "p10_unified_frozen_pack.json").is_file():
+            return "FAILED_PERMANENT", False, {"error": f"invalid reuse_snapshot_dir outside staging_1230 or missing pack: {reuse_p}"}, None
+        snap_dir = reuse_p
+        pack_chk = snap_dir / "p10_unified_frozen_pack.json"
+        side_p = Path(str(pack_chk) + ".sha256")
+        if not side_p.is_file():
+            return "FAILED_PERMANENT", False, {"error": "reused snapshot missing .sha256 sidecar"}, None
+        exp_sha = side_p.read_text(encoding="utf-8").strip().split()[0].lower()
+        if sha256_file(pack_chk) != exp_sha:
+            return "FAILED_PERMANENT", False, {"error": "reused snapshot pack sha256 sidecar mismatch (snapshot modified)"}, None
+        rc1, dur1 = 0, 0.0
+        (run_log_dir / "pull_snapshot_reuse_note.txt").write_text(f"Reused verified immutable snapshot: {snap_dir}\npack_sha256: {exp_sha}\n", encoding="utf-8")
+        # Stage dir name must be new/empty for assert_stage_isolation
+        stage_dir = STAGING_ROOT / f"stage_{tid[:8]}_{int(time.time())}_reuse"
+        before_sig = dir_signature(ROOT / "deliverables")
+    else:
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+        snap_dir = STAGING_ROOT / f"snapshot_{tid[:8]}_{stamp}"
+        stage_dir = STAGING_ROOT / f"stage_{tid[:8]}_{stamp}"
+        before_sig = dir_signature(ROOT / "deliverables")
+        min_cut = "2026-12-29T16:00:00Z"  # 2026-12-30 00:00 Beijing
+        cmd1 = [PULSE_PY, "-s", "-X", "utf8", str(SCRIPTS / "p10_1230_pull_snapshot_inputs.py"),
+                "--out-dir", str(snap_dir), "--run-orchestrator", "--formal-day",
+                "--min-pack-collected-after-utc", min_cut, "--min-pack-built-after-utc", min_cut]
+        rc1, dur1 = run_popen_monitored(cmd1, run_log_dir / "pull_snapshot.log", 4500, tid, tok)
+        if rc1 != 0:
+            return "FAILED", False, {"stage1_pull_rc": rc1, "duration_s": dur1, "log_tail": (run_log_dir / "pull_snapshot.log").read_text(encoding="utf-8", errors="replace")[-1500:], "error": "snapshot pull failed"}, None
 
     pack_p = snap_dir / "p10_unified_frozen_pack.json"
     ledger_dir = snap_dir / "ledger_exports"
@@ -818,7 +841,7 @@ def h_1230_formal_report_build(task):
         "target_tree_sha256_at_build": PM.compute_target_tree_sha256(ROOT / "deliverables"),
         "freeze_binding": {"before_build": freeze0, "after_build": freeze1, "no_publish_during_freeze_build_verified": freeze_no_unrecorded_publish},
         "pack_collected_at_utc": json.loads(pack_p.read_text(encoding="utf-8")).get("pack", {}).get("collected_at_utc"),
-        "promotion_attempted_in_build_step": False, "real_deliverables_69_unchanged": deliverables_untouched,
+        "promotion_attempted_in_build_step": False, "real_deliverables_69_unchanged": deliverables_untouched, "reused_verified_snapshot_from_earlier_freeze_today": bool(reuse_snap_arg), "snapshot_pack_sha256": sha256_file(pack_p),
     }
     atomic_json(LATEST_1230_POINTER, pointer)
 
