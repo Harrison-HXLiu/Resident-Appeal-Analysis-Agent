@@ -96,6 +96,12 @@ AUTODL_WHITELIST = {
         "accept": lambda r: r.get("network_calls_by_this_script") == 0 and isinstance(r.get("native_registration_outcomes"), dict)
         and r.get("new_queued_registrations_this_run") is not None,
     },
+    "REJECTED_SOURCE_ADAPTER_REPAIR": {
+        "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_rejected_source_adapter_repair.py"), "timeout_s": 1200, "max_attempts": 3,
+        "build_args": lambda p: ["--max-registrations", str(max(1, min(int(p.get("max_registrations", 24)), 40))), "--out-json", "{out_json}"],
+        "accept": lambda r: r.get("network_calls_by_this_script") == 0 and isinstance(r.get("native_registration_outcomes"), dict)
+        and r.get("new_queued_registrations_this_run") is not None and r.get("blocked_refused_hosts_touched") is False,
+    },
     "MILESTONE_72H_REMOTE_MATURE_VERIFY": {
         "execution_target": "AUTODL", "script": SELF_SCRIPT, "timeout_s": 180, "max_attempts": 48,
         "build_args": lambda p: ["--builtin-worker", "verify_72h_remote", "--out-json", "{out_json}"],
@@ -312,7 +318,7 @@ def compute_yield_value(task_type, summary):
         return None
     if task_type in ("OFFLINE_CACHE_DETAIL_RECOVERY", "OFFLINE_CACHE_LIST_INLINE_RECOVERY"):
         return float((summary.get("delta") or {}).get("clean_nonhist_2026") or 0)
-    if task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY", "ZERO_CITY_PRECISE_XPATH_REGISTER"):
+    if task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY", "ZERO_CITY_PRECISE_XPATH_REGISTER", "REJECTED_SOURCE_ADAPTER_REPAIR"):
         return float(summary.get("new_queued_registrations_this_run") or 0)
     if task_type == "INCREMENTAL_PRIVACY_RECOVERY":
         return float(summary.get("net_new_override_record_ids_added_to_parquet") or 0)
@@ -408,13 +414,16 @@ def finalize_autodl_result(conn, row_dict, rc, output_path, started_at, test_mod
                 arr = kv_get(conn, "track_native_batches", []) or []
                 arr = (arr + [{"task_id": row_dict["task_id"], "t0": now, "urls": (summary.get("inserted_queue_urls") or [])[:120]}])[-6:]
                 kv_set(conn, "track_native_batches", arr)
-            elif task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY"):
+            elif task_type in ("SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY", "ZERO_CITY_PRECISE_XPATH_REGISTER", "REJECTED_SOURCE_ADAPTER_REPAIR"):
                 sks = [x.get("new_sk") for x in (summary.get("registrations") or []) if isinstance(x, dict) and x.get("new_sk")]
                 arr = kv_get(conn, "track_reg_batches", []) or []
                 arr = (arr + [{"task_id": row_dict["task_id"], "t0": now, "sks": sks[:60]}])[-6:]
                 kv_set(conn, "track_reg_batches", arr)
-        except Exception:
-            pass
+            if task_type in ("REJECTED_SOURCE_ADAPTER_REPAIR", "ZERO_CITY_PRECISE_XPATH_REGISTER", "SOURCE_CANDIDATE_OFFLINE_REGISTER", "NEW_OFFICIAL_SOURCE_DISCOVERY") and int(summary.get("new_queued_registrations_this_run") or 0) > 0:
+                _rtid, _rnew = enqueue_task(conn, "OFFLINE_CACHE_DETAIL_RECOVERY", f"postreg_{row_dict['task_id']}", {}, priority=36, next_run_at=now + 360.0)
+                log_event(conn, "POST_REGISTRATION_DELAYED_DETAIL_RESCUE_ENQUEUED", row_dict["task_id"], {"rescue_task_id": _rtid, "next_run_delay_s": 360, "trigger_new_registrations": int(summary.get("new_queued_registrations_this_run") or 0)})
+        except Exception as _ferr:
+            log_event(conn, "POST_REGISTRATION_FOLLOWUP_NONFATAL_ERROR", row_dict["task_id"], {"error": str(_ferr)[:200]})
         state = "SUCCEEDED"
     else:
         if int(row_dict["attempts"]) >= int(row_dict["max_attempts"]):
@@ -850,6 +859,14 @@ def run_scheduling_cycle(conn, state, test_mode=False, cycle_idx=0):
             enqueue_task(conn, "ZERO_CITY_PRECISE_XPATH_REGISTER", f"zx_{int(now // cd_zx)}", {"max_registrations": 20}, priority=42)
             kv_set(conn, "cooldown_zero_city_xp", now)
 
+        # 2b. Rejected source adapter repair with offline detail body XPath proof (60m base * zero-yield mult)
+        _, rp_mult = zero_yield_streak_and_mult(conn, "REJECTED_SOURCE_ADAPTER_REPAIR")
+        cd_rp = 3600.0 * rp_mult
+        if now - float(kv_get(conn, "cooldown_rej_adapter_repair", 0) or 0) >= cd_rp:
+            enqueue_task(conn, "REJECTED_SOURCE_ADAPTER_REPAIR", f"rp_{int(now // cd_rp)}", {"max_registrations": 24}, priority=38)
+            kv_set(conn, "cooldown_rej_adapter_repair", now)
+            log_event(conn, "TRIGGER_FIRED_REJECTED_SOURCE_ADAPTER_REPAIR", None, {"throttle_mult": rp_mult})
+
         # 3. True new official source discovery (link-graph + transient non-refused native reprobe) cooldown 45m * mult
         _, nd_mult = zero_yield_streak_and_mult(conn, "NEW_OFFICIAL_SOURCE_DISCOVERY")
         cd_nd = 2700.0 * nd_mult
@@ -899,11 +916,10 @@ def run_scheduling_cycle(conn, state, test_mode=False, cycle_idx=0):
         if now - float(kv_get(conn, "cooldown_offline_detail", 0) or 0) >= cd_d:
             enqueue_task(conn, "OFFLINE_CACHE_DETAIL_RECOVERY", f"det_{int(now // cd_d)}", {}, priority=70)
             kv_set(conn, "cooldown_offline_detail", now)
-        _, li_mult = zero_yield_streak_and_mult(conn, "OFFLINE_CACHE_LIST_INLINE_RECOVERY")
-        cd_li = 5400.0 * li_mult
-        if now - float(kv_get(conn, "cooldown_offline_list_inline", 0) or 0) >= cd_li:
-            enqueue_task(conn, "OFFLINE_CACHE_LIST_INLINE_RECOVERY", f"lin_{int(now // cd_li)}", {}, priority=75)
-            kv_set(conn, "cooldown_offline_list_inline", now)
+        # Disabled 2026-12-30 after forensic proof: inline list re-ingest downgraded 33 detail/original clean rows
+        # (9 already published) to VERIFIED_HISTORICAL_AT_RECHECK via variant-hash recheck + detail_url fallback update.
+        # Kept out of automatic scheduling; manual audit only.
+        kv_set(conn, "offline_list_inline_periodic_disabled_reason", "proven_detail_flag_downgrade_20261230_02_43Z")
 
     state["mode"] = mode
     state["last_cycle_at_utc"] = utc_now_s()
