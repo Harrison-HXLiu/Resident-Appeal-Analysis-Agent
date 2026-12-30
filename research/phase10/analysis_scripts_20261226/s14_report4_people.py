@@ -60,13 +60,26 @@ rc.P(b, "第三个陷阱是主题分类体系不同：人民网官方图解明�
 rc.P(b, "此外还有字段随网站改版而历史断档的风险。根据公开的数据整理文献说明，人民网留言页面在2020年之前并不存在“解决程度评分、办理态度评分、办理速度评分”三项满意度评分字段，这三项评分是后续改版才出现的字段（该说明来自第三方数据集整理文档，未来需在正式交接的数据字典中再次核实）；不同年份的列表页字段结构也发生过调整（如留言ID、留言属地、留言对象、链接字段名称随年代变化）。这意味着未来正式交接的人民网历史数据必然存在“字段非空率随年份阶梯式变化”的特征，做跨期评分比较时只能从2020年（或实际启用评分年份）起算，不能把早年缺失当0分处理。")
 
 rc.H1(b, "四、当前跨平台实测对比矩阵（区分授权批量0条与实测样本24条）")
+
+
+def _map_status_lbl(k):
+    s = str(k)
+    if "MATCHED_289_REPORT_CITY" in s:
+        return "明确归属289城市"
+    if "PROVINCE_LEVEL" in s:
+        return "省级平台未细分地市"
+    if "OTHER_PREFECTURE" in s:
+        return "归属其他非289地市"
+    return s
+
+
 comp_rows = [
     ["逐条记录数（资产口径）", f"授权批量0条；公开实测验证样本已标准化{n0(peo_p['rows'])}条（独立58列视图）", f"{n0(of['clean_nonhist_total'])}条（在线暂存净非历史候选，冻结事务时点）", f"{n0(s4['in_289_elig_rows'])}条（289名单生产统计资格）"],
     ["回复正文率", f"{peo_p['reply_body_rate_pct']}%（24条近两周新样本实测；窗口短未回复占比高属正常办理周期现象）", f"{of['with_reply_body_rate_pct']}%（在线净候选实测）", "城市间差异极大（历史广州0%、上海100%、天津64.23%等）"],
     ["回复日期率", "随样本中已回复记录提供（样本中valid_for_reply=True为6条）", f"{of['with_reply_date_rate_pct']}%（在线净候选实测）", "来源间差异大（历史天津0%、北京100%等）"],
     ["正文与字段有效率", "24条均结构化非空正文与留言时间（text_values_are_masked=True）", "候选入库均经正文有效性门禁", "289城均值95.60%、中位99.87%（11城低于50%）"],
     ["年份覆盖与2026量", f"全部为2026年样本（{peo_v2['sample_provenance']['post_date_range'][0]}至{peo_v2['sample_provenance']['post_date_range'][1]}）", f"2026年留言{n0(of['y2026_all_caliber'])}条，H2有{n0(of['y2026_h2_jul_dec'])}条", f"2026年含未归属统计资格共{n0(s4['national_2026_elig_eff_rows_all_incl_unknown'])}条，H2历史归档极少"],
-    ["城市归属可用性", f"24条中归属信息可用为{peo_p['valid_for_city_true_rows']}条（对应{peo_p['distinct_reporting_city_ids_valid_city_only']}个289报告城市ID）；归属分布：" + "、".join(f"{ {'MATCHED_289_REPORT_CITY': '明确归属289城市', 'PROVINCE_LEVEL_BOARD_NO_PROVINCE': '省级平台未细分地市', 'MATCHED_OTHER_PREFECTURE_NOT_IN_289': '归属其他非289地市'}.get(str(k), str(k)) }{v}条" for k, v in peo_p['mapping_status_counts'].items()), f"含2026留言覆盖{of['y2026_distinct_cities']}个城市名称字段", "289报告城市名单（另有45单位归位候选可处理224,162行UNKNOWN）"],
+    ["城市归属可用性", f"24条中归属信息可用为{peo_p['valid_for_city_true_rows']}条（对应{peo_p['distinct_reporting_city_ids_valid_city_only']}个289报告城市ID）；归属分布：" + "、".join(f"{_map_status_lbl(k)}{v}条" for k, v in peo_p['mapping_status_counts'].items()), f"含2026留言覆盖{of['y2026_distinct_cities']}个城市名称字段", "289报告城市名单（另有45单位归位候选可处理224,162行UNKNOWN）"],
     ["主题标签来源", "官方自带《网上群众工作数据分类标准体系》，非本项目标签；样本标签字段亦保留待统一体系标注", "待标注（PENDING_ANNOTATION）；已对固定release 17,229条做V3研究性推理", "存量为冻结V3模型标签(phase41-taxonomy-1.1.0)"],
     ["跨源重复与净增实测", f"24条content_date_hash互异（内部0重复）；与{n0(peo_c['local_gov_only_rows'])}条地方独立视图输入按content_date_hash比对重叠{peo_c['people_rows_matching_any_local_content_date_hash']}条、与4,582,548条历史库重叠0条", "在线暂存已按历史索引去重", "跨文件平行复制严重（V2确认排除1,915,326行非代表重复，99.16%跨文件）"],
 ]
