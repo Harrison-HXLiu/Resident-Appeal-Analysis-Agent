@@ -196,7 +196,7 @@ def main():
     n_raw = pq.ParquetFile(raw_pq).metadata.num_rows
     n_clean = pq.ParquetFile(clean_pq).metadata.num_rows
     n_cross = pq.ParquetFile(cross_pq).metadata.num_rows
-    n_lab = int(len(lab_cur))
+    n_lab = pq.ParquetFile(lab_clean_pq).metadata.num_rows
     assert n_clean == int(vc["clean_canonical_rows"]) == n_lab and n_cross == int(vc["cross_source_dedup_net_new_rows"]), (n_raw, n_clean, n_cross, vc)
 
     # Exact row-wise mutually exclusive state ledger (sum MUST equal exact row count)
@@ -239,7 +239,7 @@ def main():
         "built_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "version_dir": str(work),
         "source_session_dirs_count": len(sdirs),
-        "clean_rows": n_clean, "raw_unique_rows": n_raw, "cross_net_new_rows": n_cross, "labeled_clean_rows": n_lab,
+        "clean_rows": n_clean, "raw_unique_rows": n_raw, "cross_net_new_rows": n_cross, "labeled_clean_rows": n_lab, "ai_labeled_clean_canonical_rows": int(len(lab_cur)), "unlabeled_privacy_held_clean_rows": int(n_clean - len(lab_cur)),
         "new_clean_rows_vs_prev_bundle": n_clean - prev_clean_n if prev_clean_n else n_clean,
         "prev_bundle_clean_rows": prev_clean_n,
         "y2026_rows": y2026_n, "h2_2026_rows": h2_n, "q4_2026_rows": q4_n, "dec_2026_rows": dec_n, "y2027_rows": y2027_n,
