@@ -63,6 +63,35 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=36)
     ap.add_argument("--constrained", action="store_true")
     args = ap.parse_args()
+    # Phase 10 R2 GPU singleton lock: serialize Qwen GPU inference across wave labeler & People classifier to prevent CUDA OOM.
+    import fcntl as _fcntl
+    from pathlib import Path as _PathGL
+    _deploy_marker_p = _PathGL("/root/autodl-tmp/r2_gpu_lock_deploy_ts.txt")
+    _deploy_ts = float(_deploy_marker_p.read_text().strip()) if _deploy_marker_p.exists() else time.time()
+    _gpu_lock_fh = open("/root/autodl-tmp/rads_qwen_gpu_bench_singleton.lock", "w")
+    _lt0 = time.time()
+    _fcntl.flock(_gpu_lock_fh.fileno(), _fcntl.LOCK_EX)
+    # Drain any pre-patch unprotected bench_infer.py processes (started before deploy marker) so no overlap during cutover
+    while time.time() - _lt0 < 900:
+        _old_alive = False
+        for _proc in _PathGL("/proc").iterdir():
+            if not _proc.name.isdigit() or int(_proc.name) == os.getpid():
+                continue
+            try:
+                _cmd = (_proc / "cmdline").read_bytes().replace(bytes([0]), b" ").decode("utf-8", "replace")
+                if "bench_infer.py" not in _cmd:
+                    continue
+                _st = _proc.stat().st_mtime
+                if _st < _deploy_ts - 1.0:
+                    _old_alive = True
+                    break
+            except Exception:
+                continue
+        if not _old_alive:
+            break
+        time.sleep(3.0)
+    _waited_s = round(time.time() - _lt0, 2)
+    print(f"[gpu_singleton_lock] acquired after wait_s={_waited_s}", flush=True)
     from transformers import AutoTokenizer, AutoModelForImageTextToText, LogitsProcessorList
     from peft import PeftModel
     from constrained_decode import LabelGrammarLogitsProcessor

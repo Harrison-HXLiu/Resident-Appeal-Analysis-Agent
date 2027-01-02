@@ -2095,6 +2095,40 @@ class MessageExtension:
                 if probe_iso:
                     finish_queue("DONE_MSG_PARSER_MISMATCH_STOPPED", {"info": parsed.get("info", "")[:150], "probe_iso": True, "page": page_num})
                     return True
+                pinfo_s = str(parsed.get("info") or "")
+                is_transient_parse = (pinfo_s == "errcode=419") or pinfo_s.startswith("json_decode_error")
+                if is_transient_parse:
+                    # errcode=419 is stale CSRF token (not login refusal; login/permission already routed to outcome=refused upstream).
+                    # Invalidate cached token so the retry warms a fresh CSRF token immediately.
+                    if pinfo_s == "errcode=419" and fam == "sz_hdjlpt":
+                        try:
+                            warm_u = cfg.get("csrf_bootstrap_url") or referer or "https://www.sz.gov.cn/hdjlpt/published?via=pc"
+                            hk = urllib.parse.urlparse(warm_u).hostname or warm_u
+                            bh = getattr(self, "_sz_csrf_by_host", None)
+                            if isinstance(bh, dict):
+                                bh.pop(hk, None)
+                        except Exception:
+                            pass
+                    net_rc = 0
+                    try:
+                        net_rc = int(extra.get("net_retry_count") or 0)
+                    except Exception:
+                        net_rc = 0
+                    if net_rc < 2:
+                        extra_next = dict(extra) if isinstance(extra, dict) else {}
+                        extra_next["net_retry_count"] = net_rc + 1
+                        self.set_source_status(source_key, "PAGINATING", note=f"transient parse ({pinfo_s[:40]}) backoff retry {net_rc + 1}/2 queued")
+                        self.con.execute(
+                            "UPDATE queue SET status='PENDING', priority=705.0, msg_extra=?, note=?, fetched_at=NULL WHERE url=?",
+                            (json.dumps(extra_next, ensure_ascii=False), f"transient_parse_backoff_retry_{net_rc + 1}_of_2", qurl),
+                        )
+                        self.con.commit()
+                        gc.heartbeat("RUNNING", last_url=req_url, last_status="BACKOFF_RETRY_PENDING", last_note=f"transient_parse_retry_{net_rc + 1}_of_2")
+                        return True
+                    self.set_source_status(source_key, "PAGINATING", note=f"transient parse after 3 attempts ({pinfo_s[:40]}); page skipped, source preserved")
+                    self.con.commit()
+                    finish_queue("SKIPPED_NETWORK_MAX_RETRY", {"transient_parse_exhausted": True, "info": pinfo_s[:80], "net_retry_count": net_rc, "page": page_num})
+                    return True
                 if page_num > 1:
                     finish_queue("PARSER_MISMATCH_PAGE_SKIP", {"info": parsed.get("info", "")[:150], "page": page_num, "deep_parse_skip_source_preserved": True})
                     return True

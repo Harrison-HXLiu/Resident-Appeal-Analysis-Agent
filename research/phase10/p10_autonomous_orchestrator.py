@@ -33,8 +33,8 @@ SCTL = "/root/miniconda3/bin/supervisorctl"
 SUP_CONF = "/root/autodl-tmp/p93_persistent/supervisor/supervisord.conf"
 DB_CRAWL = "/ssd/rads_phase91/online_crawl/crawl_state.sqlite"
 STOP_FILE_NAME = "STOP_ORCHESTRATOR"
-MAINTENANCE_START_EPOCH = datetime.datetime(2026, 12, 31, 16, 0, 0, tzinfo=datetime.timezone.utc).timestamp()  # 2027-01-01 00:00 BJ
-MAX_CONCURRENT_AUTODL_TASKS = 2
+MAINTENANCE_START_EPOCH = datetime.datetime(2027, 1, 4, 10, 22, 56, tzinfo=datetime.timezone.utc).timestamp()  # original 72h window end 2027-01-04 18:22:56 BJ
+MAX_CONCURRENT_AUTODL_TASKS = 3
 
 OFF289_PARQ = "/root/autodl-tmp/rads/outputs/phase83/taxonomy_update/full_build_attr_v2/package/statistics/city.parquet"
 SELF_SCRIPT = str(Path(__file__).resolve())
@@ -106,6 +106,31 @@ AUTODL_WHITELIST = {
         "execution_target": "AUTODL", "script": SELF_SCRIPT, "timeout_s": 180, "max_attempts": 48,
         "build_args": lambda p: ["--builtin-worker", "verify_72h_remote", "--out-json", "{out_json}"],
         "accept": lambda r: r.get("observation_window_matured") is True and r.get("metrics_acceptance_pass") is True,
+    },
+    "PEOPLE_WEB_BROWSER_CYCLE": {
+        "execution_target": "AUTODL", "python_bin": "/root/autodl-tmp/rads_people_browser_venv/bin/python",
+        "script": str(WORK_DIR / "p10_orch_people_web_cycle.py"), "timeout_s": 2400, "max_attempts": 2,
+        "build_args": lambda p: ["--duration-sec", str(max(600, min(int(p.get("duration_sec", 1200)), 1500))), "--out-json", "{out_json}"],
+        "accept": lambda r: r.get("network_rules_respected") is True and isinstance(r.get("new_unique_tids_added"), int)
+        and isinstance(r.get("reply_enriched_browser_rows"), int) and int(r.get("new_unique_tids_added") or 0) >= 0,
+    },
+    "PEOPLE_VIEWS_AND_GPU_CLASSIFY": {
+        "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_people_views_gpu.py"), "timeout_s": 2400, "max_attempts": 3,
+        "build_args": lambda p: ["--out-json", "{out_json}"],
+        "accept": lambda r: r.get("status") in ("OK", "SKIPPED_SINGLETON_LOCK_HELD") and r.get("views_row_counts_verified") is True
+        and isinstance(r.get("clean_rows"), int) and int(r.get("clean_rows") or 0) >= 0,
+    },
+    "SANYA_DETAIL_AND_INGEST_CYCLE": {
+        "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_sanya_detail_cycle.py"), "timeout_s": 900, "max_attempts": 2,
+        "build_args": lambda p: ["--max-details", str(max(5, min(int(p.get("max_details", 25)), 40))),
+                                 "--daily-ingest-cap", str(max(100, int(p.get("daily_ingest_cap", 600)))), "--out-json", "{out_json}"],
+        "accept": lambda r: r.get("network_rules_respected") is True and isinstance(r.get("new_details_fetched"), int)
+        and isinstance(r.get("native_ingested_new_clean_rows"), int),
+    },
+    "SUBSTANTIVE_SUMMARY_SNAPSHOT": {
+        "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_substantive_ledger.py"), "timeout_s": 600, "max_attempts": 2,
+        "build_args": lambda p: ["--mode", str(p.get("mode", "6h") if p.get("mode", "6h") in ("6h", "24h") else "6h"), "--out-json", "{out_json}"],
+        "accept": lambda r: r.get("status") == "OK" and isinstance(r.get("metrics_now"), dict) and "local_online_2026_clean_in289" in r["metrics_now"],
     },
 }
 
@@ -325,6 +350,12 @@ def compute_yield_value(task_type, summary):
     if task_type == "NATIVE_UNFETCHED_PAGE_ENQUEUE":
         # Evaluated later (20 min after insertion) from real clean pool growth -> mark pending here
         return None
+    if task_type == "PEOPLE_WEB_BROWSER_CYCLE":
+        return float(summary.get("new_tids_2026") or 0) + 0.5 * float(summary.get("reply_enriched_browser_rows") or 0)
+    if task_type == "SANYA_DETAIL_AND_INGEST_CYCLE":
+        return float(summary.get("native_ingested_new_clean_rows") or summary.get("new_details_fetched") or 0)
+    if task_type == "PEOPLE_VIEWS_AND_GPU_CLASSIFY":
+        return float(summary.get("new_ai_classified_rows") or 0)
     return None
 
 
