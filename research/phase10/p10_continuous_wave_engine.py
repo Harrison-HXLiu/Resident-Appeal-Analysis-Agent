@@ -13,6 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, "/root/autodl-tmp/p10_offline_work/p10_batch3_labels")
 import p10_batch3_autodl_watcher as B3W  # proven selection + DS gate helpers (main guarded)
+sys.path.insert(0, "/root/autodl-tmp/p10_offline_work")
+from p10_chain_monotonic import ChainStore
 import pandas as pd
 import pyarrow.parquet as pq
 
@@ -54,82 +56,17 @@ def confirmed_or_pending_wave_dirs(chain):
     return ok_dirs
 
 
-def reconcile_pending_queue(chain):
-    # Keep ALL currently queued waves (with or without ack) until main loop consumes ack and removes them explicitly
-    q = []
-    for dstr in chain.get("pending_tencent_queue", []):
-        wd = Path(dstr)
-        if (wd / "WAVE_RELEASE_DONE.json").is_file():
-            if str(wd.resolve()) not in [str(Path(x).resolve()) for x in q]:
-                q.append(str(wd.resolve()))
-    # Add orphan built wave dirs not in published chain, not abandoned, not already queued
-    pub_ids = {int(w["wave_id"]) for w in chain.get("tencent_published_waves", [])}
-    aban = {str(Path(x).resolve()) for x in chain.get("abandoned_wave_dirs", [])}
-    for wd_p in sorted(ROOT_W.glob("wave_*")):
-        if not wd_p.is_dir():
-            continue
-        if not (wd_p / "WAVE_RELEASE_DONE.json").is_file():
-            continue
-        try:
-            wid = int(wd_p.name.split("_")[-1])
-        except Exception:
-            continue
-        wres = str(wd_p.resolve())
-        if wid not in pub_ids and wres not in aban and wres not in [str(Path(x).resolve()) for x in q]:
-            q.append(wres)
-    def _wkey(x):
-        nm = Path(x).name.split("_")[-1]
-        return int(nm) if nm.isdigit() else 999999
-    q.sort(key=_wkey)
-    chain["pending_tencent_queue"] = q
-    if q:
-        oldest = Path(q[0])
-        rel_done = json.loads((oldest / "WAVE_RELEASE_DONE.json").read_text(encoding="utf-8"))
-        chain["awaiting_tencent_wave"] = int(rel_done["wave_id"])
-        chain["awaiting_wave_dir"] = str(oldest)
-        atomic_write_json(POINTER_P, {"wave_id": int(rel_done["wave_id"]), "wave_dir": str(oldest), "m_wave_published": rel_done["m_wave_published"], "queue_depth": len(q)})
-    else:
-        chain["awaiting_tencent_wave"] = None
-        chain.pop("awaiting_wave_dir", None)
-        if POINTER_P.exists():
-            POINTER_P.unlink()
-    atomic_write_json(CHAIN_P, chain)
-    return chain
+def reconcile_pending_queue(chain=None):
+    return ChainStore(ROOT_W).reconcile_pending_queue()
 
 
-def consume_oldest_ack_if_ready(chain):
-    q = chain.get("pending_tencent_queue", [])
-    if not q:
-        return chain, False
-    wd0 = Path(q[0])
-    ack_p = wd0 / "TENCENT_PUBLISH_RESULT.json"
-    if not ack_p.exists():
-        return chain, False
-    ack = json.loads(ack_p.read_text(encoding="utf-8"))
-    rel_done = json.loads((wd0 / "WAVE_RELEASE_DONE.json").read_text(encoding="utf-8"))
-    wid0 = int(rel_done["wave_id"])
-    # Remove from queue BEFORE mutating baseline atomically
-    chain["pending_tencent_queue"] = q[1:]
-    if ack.get("status") == "PASS_INCREMENT_PUBLISHED_ON_TENCENT":
-        # Idempotency guard: only append if wave_id not already recorded
-        if not any(int(w["wave_id"]) == wid0 for w in chain.get("tencent_published_waves", [])):
-            chain["tencent_published_waves"].append({
-                "wave_id": wid0,
-                "published_rows_parquet": str(wd0 / "wave_published_rows_for_pg.parquet"),
-                "labels_parquet": str(wd0 / "wave_labels_for_release.parquet"),
-            })
-        chain["last_live_pkg"] = str(wd0 / "package")
-        chain["last_live_stat_rows"] = int(ack["verified_live_stat_rows_after"])
-        chain["consecutive_errors"] = 0
-        print(f"WAVE_{wid0}_CONFIRMED_ON_TENCENT chain_stat={chain['last_live_stat_rows']} remaining_q={len(chain['pending_tencent_queue'])}", flush=True)
-    else:
-        wres = str(wd0.resolve())
-        if wres not in chain.get("abandoned_wave_dirs", []):
-            chain.setdefault("abandoned_wave_dirs", []).append(wres)
-        print(f"WAVE_{wid0}_NOT_PUBLISHED status={ack.get('status')} (released back to pool, chain baseline unchanged)", flush=True)
-    atomic_write_json(CHAIN_P, chain)
-    chain = reconcile_pending_queue(chain)
-    return chain, True
+def consume_oldest_ack_if_ready(chain=None):
+    c, did = ChainStore(ROOT_W).consume_oldest_ack_if_ready()
+    if did and c.get("last_consumed_ack"):
+        la = c["last_consumed_ack"]
+        print(f"WAVE_ACK_PROCESSED wave_id={la.get('wave_id')} dup={la.get('is_duplicate_ack')} baseline_advanced={la.get('baseline_advanced')} chain_stat={c.get('last_live_stat_rows')} queue={len(c.get('pending_tencent_queue') or [])}", flush=True)
+    return c, did
+
 
 def wave_prior_used_pairs(chain):
     used_rids, used_nb, used_ch = set(), set(), set()
@@ -186,7 +123,8 @@ def main():
             last_poll = 0.0
             continue
         if chain.get("pending_tencent_queue"):
-            qdirs = chain["pending_tencent_queue"]
+            chain = ChainStore(ROOT_W).load()
+            qdirs = chain.get("pending_tencent_queue") or []
             wd0 = Path(qdirs[0])
             wid0 = int((json.loads((wd0 / "WAVE_RELEASE_DONE.json").read_text(encoding="utf-8")))["wave_id"])
             write_status({"state": "AWAITING_TENCENT_PUBLISH_ACK", "wave_id": wid0, "queue_depth": len(qdirs)})
@@ -199,6 +137,13 @@ def main():
             time.sleep(30)
             continue
         last_poll = time.time()
+        # Reload durable chain from disk so external baseline alignment / publisher updates are never overwritten by stale memory
+        try:
+            chain = ChainStore(ROOT_W).load()
+        except Exception:
+            pass
+        wd = None
+        wave_id = None
         try:
             ok_all, n_held, skip = B3W.select_and_gate(off289_set, hist_hashes)
             wr, wnb, wch = wave_prior_used_pairs(chain)
@@ -212,7 +157,18 @@ def main():
             if len(fresh) < TRIGGER_MIN and not timeout_trigger:
                 time.sleep(30)
                 continue
-            chain["last_wave_trigger_epoch"] = time.time()
+            if chain.get("baseline_alignment_pending"):
+                write_status({"state": "PAUSED_BASELINE_ALIGNMENT_PENDING", "detail": chain.get("baseline_alignment_pending")})
+                time.sleep(60)
+                continue
+            chain = reconcile_pending_queue(chain)
+            if chain.get("pending_tencent_queue"):
+                time.sleep(30)
+                continue
+
+            def _mark_trig(_c):
+                _c["last_wave_trigger_epoch"] = time.time()
+            chain = ChainStore(ROOT_W).update_cas(_mark_trig, "WAVE_TRIGGER_MARK")
 
             wave_id = int(chain["next_wave_id"])
             wd = ROOT_W / f"wave_{wave_id:03d}"
@@ -244,9 +200,11 @@ def main():
             if not rel_done.get("all_hard_checks_pass") or int(rel_done.get("m_wave_published") or 0) <= 0:
                 raise RuntimeError(f"wave {wave_id} hard checks failed or empty batch: {rel_done.get('hard_checks')} m={rel_done.get('m_wave_published')}")
 
-            chain["next_wave_id"] = wave_id + 1
+            def _bump_next(_c, _wid=wave_id):
+                _c["next_wave_id"] = max(int(_c.get("next_wave_id") or 0), _wid + 1)
+                _c["consecutive_errors"] = 0
             atomic_write_json(wd / "AUTODL_WAVE_READY.json", rel_done)
-            atomic_write_json(CHAIN_P, chain)
+            chain = ChainStore(ROOT_W).update_cas(_bump_next, "WAVE_BUILD_COMPLETE_NEXT_ID")
             chain = reconcile_pending_queue(chain)
             write_status({"state": "WAVE_READY_FOR_TENCENT", "wave_id": wave_id, "m_wave": rel_done["m_wave_published"], "pending_queue_depth": len(chain.get("pending_tencent_queue", []))})
             print(f"WAVE_{wave_id}_READY m_wave={rel_done['m_wave_published']}", flush=True)
@@ -255,20 +213,19 @@ def main():
             tb = traceback.format_exc()
             (ROOT_W / f"engine_error_{int(time.time())}.log").write_text(tb, encoding="utf-8")
             print("WAVE_CYCLE_ERROR", str(e)[:300], flush=True)
-            chain["consecutive_errors"] = int(chain.get("consecutive_errors") or 0) + 1
-            if "wd" in locals() and not (Path(wd) / "WAVE_RELEASE_DONE.json").exists() and str(Path(wd).resolve()) not in chain.get("abandoned_wave_dirs", []):
-                chain.setdefault("abandoned_wave_dirs", []).append(str(Path(wd).resolve()))
-            # If wave_id was allocated/incremented, skip cleanly to next id (input rows already in exclusion ledger)
-            if "wave_id" in locals():
-                chain["next_wave_id"] = max(int(chain["next_wave_id"]), int(wave_id) + 1)
-            atomic_write_json(CHAIN_P, chain)
-            if POINTER_P.exists():
-                POINTER_P.unlink()
+            def _on_err(_c):
+                _c["consecutive_errors"] = int(_c.get("consecutive_errors") or 0) + 1
+                if wd is not None and not (Path(wd) / "WAVE_RELEASE_DONE.json").exists() and str(Path(wd).resolve()) not in _c.get("abandoned_wave_dirs", []):
+                    _c.setdefault("abandoned_wave_dirs", []).append(str(Path(wd).resolve()))
+                if wave_id is not None:
+                    _c["next_wave_id"] = max(int(_c.get("next_wave_id") or 0), int(wave_id) + 1)
+            chain = ChainStore(ROOT_W).update_cas(_on_err, "WAVE_CYCLE_ERROR_CAS")
+            chain = reconcile_pending_queue(chain)
             if chain["consecutive_errors"] >= 3:
                 atomic_write_json(ROOT_W / "ENGINE_HALTED_CIRCUIT_BREAKER.json", {"at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "consecutive_errors": chain["consecutive_errors"], "last_error": str(e)[:500]})
                 raise SystemExit(2)
-            time.sleep(600)
-            last_poll = time.time()
+            # Bounded 60s backoff on wave failure; keep last_poll unchanged so fresh pool is re-evaluated immediately after backoff
+            time.sleep(60)
 
     atomic_write_json(ROOT_W / "ENGINE_MAX_LIFETIME_EXIT.json", {"at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "chain_state": chain})
 

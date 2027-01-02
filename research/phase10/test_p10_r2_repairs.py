@@ -1,6 +1,7 @@
 """Offline unit tests for Phase 10 R2 substantive repairs (no network/GPU/DB)."""
 from pathlib import Path
 import importlib.util
+import ast
 
 ROOT = Path(__file__).resolve().parents[2]
 P10 = ROOT / "research" / "phase10"
@@ -44,8 +45,29 @@ def test_collector_transient_retry_and_bench_gpu_lock_present():
     assert "rads_qwen_gpu_bench_singleton.lock" in b and "_fcntl.LOCK_EX" in b
 
 
+def test_gpu_lock_block_has_no_unbound_local_names():
+    import builtins
+    src = (ROOT / "research" / "phase81" / "bench_infer.py").read_text(encoding="utf-8")
+    a0 = src.index("    import fcntl as _fcntl")
+    b0 = src.index("    from transformers import AutoTokenizer", a0)
+    snippet = "\n".join(line[4:] if line.startswith("    ") else line for line in src[a0:b0].split("\n"))
+    tree = ast.parse(snippet)
+    bound = {"args", "time"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bound.add(node.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                bound.add((alias.asname or alias.name).split(".")[0])
+    builtin_names = set(dir(builtins))
+    loaded = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    missing = loaded - bound - builtin_names
+    assert not missing, f"unbound names in GPU lock block: {missing}"
+
+
 if __name__ == "__main__":
     test_representation_script_placeholder_compile_and_18key_precedence()
     test_18_label_rank_shift_never_hits_99_sentinel()
     test_collector_transient_retry_and_bench_gpu_lock_present()
+    test_gpu_lock_block_has_no_unbound_local_names()
     print("ALL_R2_UNIT_TESTS_PASSED")

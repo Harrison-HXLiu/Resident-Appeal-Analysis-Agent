@@ -65,6 +65,7 @@ def main():
     args = ap.parse_args()
     # Phase 10 R2 GPU singleton lock: serialize Qwen GPU inference across wave labeler & People classifier to prevent CUDA OOM.
     import fcntl as _fcntl
+    import os as _osGL
     from pathlib import Path as _PathGL
     _deploy_marker_p = _PathGL("/root/autodl-tmp/r2_gpu_lock_deploy_ts.txt")
     _deploy_ts = float(_deploy_marker_p.read_text().strip()) if _deploy_marker_p.exists() else time.time()
@@ -75,7 +76,7 @@ def main():
     while time.time() - _lt0 < 900:
         _old_alive = False
         for _proc in _PathGL("/proc").iterdir():
-            if not _proc.name.isdigit() or int(_proc.name) == os.getpid():
+            if not _proc.name.isdigit() or int(_proc.name) == _osGL.getpid():
                 continue
             try:
                 _cmd = (_proc / "cmdline").read_bytes().replace(bytes([0]), b" ").decode("utf-8", "replace")
