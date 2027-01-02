@@ -129,7 +129,7 @@ AUTODL_WHITELIST = {
     },
     "SUBSTANTIVE_SUMMARY_SNAPSHOT": {
         "execution_target": "AUTODL", "script": str(WORK_DIR / "p10_orch_substantive_ledger.py"), "timeout_s": 600, "max_attempts": 2,
-        "build_args": lambda p: ["--mode", str(p.get("mode", "6h") if p.get("mode", "6h") in ("6h", "24h") else "6h"), "--out-json", "{out_json}"],
+        "build_args": lambda p: ["--mode", str(p.get("mode", "6h") if p.get("mode", "6h") in ("6h", "24h", "48h", "72h") else "6h"), "--out-json", "{out_json}"],
         "accept": lambda r: r.get("status") == "OK" and isinstance(r.get("metrics_now"), dict) and "local_online_2026_clean_in289" in r["metrics_now"],
     },
 }
