@@ -65,9 +65,23 @@ def test_gpu_lock_block_has_no_unbound_local_names():
     assert not missing, f"unbound names in GPU lock block: {missing}"
 
 
+
+def test_failed_release_pg_cleanup_guard_and_publisher_hook():
+    import os
+    # pg_cleanup_failed_release.py synced at repo root? Locate relative to research/phase10 or scripts
+    cand_paths = list((ROOT / "research" / "phase10").glob("pg_cleanup_failed_release.py"))
+    assert cand_paths, "pg_cleanup_failed_release.py missing in research/phase10"
+    s = cand_paths[0].read_text(encoding="utf-8")
+    compile(s, "pg_cleanup_failed_release.py", "exec")
+    assert "tencent_published_waves" in s and "REFUSE cleanup" in s
+    assert "rads_research.research_identity" in s and "4582548" in s
+    assert "BEGIN;" in s and "COMMIT;" in s
+
+
 if __name__ == "__main__":
     test_representation_script_placeholder_compile_and_18key_precedence()
     test_18_label_rank_shift_never_hits_99_sentinel()
     test_collector_transient_retry_and_bench_gpu_lock_present()
     test_gpu_lock_block_has_no_unbound_local_names()
+    test_failed_release_pg_cleanup_guard_and_publisher_hook()
     print("ALL_R2_UNIT_TESTS_PASSED")
